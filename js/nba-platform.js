@@ -115,7 +115,7 @@
     function badges(p) { return [...(p.records?.keys() || [])].map(id => team(id)?.alias || 'NBA').join(' / '); }
     function face(p) { const wrap = E('div', 'api-face', playerName(p).split(' ').map(w => w[0]).slice(0, 2).join('')); if (/^\d+$/.test(String(p.reference || ''))) {
         const img = E('img');
-        img.src = `https://cdn.nba.com/headshots/nba/latest/260x190/${p.reference}.png`;
+        img.src = `assets/players/${p.reference}.png`;
         img.alt = playerName(p);
         img.loading = 'lazy';
         img.onerror = () => img.remove();
@@ -240,6 +240,7 @@
             box.append(achievement);
         }
         box.prepend(media.avatar(data, 'team', true));
+        if(data.archiveSubset) note(box,'Архивын статистикт байгаа тоглогчдын хэсэгчилсэн жагсаалт — одоогийн бүрэн бүрэлдэхүүн биш.');
         note(box, `Current roster · Venue: ${data.venue?.name || 'Unavailable'} · Coaches: ${(data.coaches || []).map(c => c.full_name || [c.first_name, c.last_name].join(' ')).join(', ') || 'Unavailable'}`);
         box.append(table(['Player', 'Position', '#', 'Status'], (data.players || []).map(p => [playerLink(p), p.primary_position || p.position, p.jersey_number, p.status])));
         area.append(box);
@@ -255,7 +256,7 @@
         if (token === profileToken && area.isConnected)
             area.replaceChildren(E('p', 'api-message', e.message));
     } }
-    function renderDashboard() { const root = title('dashboard', 'Know the game. Follow the numbers.', 'Official NBA feeds · choose the season above · current schedules and injuries shown separately.'); root.append(CourtStudio.hero(), CourtStudio.journey()); const grid = E('div', 'api-two'); const leaderCard = card('League top 10'); leaderCard.append(select('Per-game category', [['points', 'Points'], ['rebounds', 'Rebounds'], ['assists', 'Assists'], ['steals', 'Steals'], ['blocks', 'Blocks'], ['three_points_made', '3-pointers made']], state.leader, v => { state.leader = v; renderDashboard(); })); const cat = leaders?.categories?.find(c => c.name === state.leader && c.type === 'average'); if (cat?.ranks?.length)
+    function renderDashboard() { if(window.IQExtra) { window.IQExtra.home(sections.dashboard); return; } const root = title('dashboard', 'Know the game. Follow the numbers.', 'Official NBA feeds · choose the season above · current schedules and injuries shown separately.'); root.append(CourtStudio.hero(), CourtStudio.journey()); const grid = E('div', 'api-two'); const leaderCard = card('League top 10'); leaderCard.append(select('Per-game category', [['points', 'Points'], ['rebounds', 'Rebounds'], ['assists', 'Assists'], ['steals', 'Steals'], ['blocks', 'Blocks'], ['three_points_made', '3-pointers made']], state.leader, v => { state.leader = v; renderDashboard(); })); const cat = leaders?.categories?.find(c => c.name === state.leader && c.type === 'average'); if (cat?.ranks?.length)
         leaderCard.append(table(['Rank', 'Player', 'Average'], cat.ranks.slice(0, 10).map(r => [r.rank, playerLink(r.player), N(r.score)])));
     else
         note(leaderCard, 'No qualified leaders returned for this season/category.'); grid.append(leaderCard); const spot = card("Today's Player"); const candidates = [...pool.values()].filter(p => p.total?.games_played >= 20 && p.average?.points >= 3 && p.average?.points <= 15).sort((a, b) => a.id.localeCompare(b.id)); if (completed === teamList.length && candidates.length) {
@@ -308,7 +309,7 @@
         alert('Өөр өөр хоёр тоглогч сонгоно уу.');
         renderDuel();
         return;
-    } state.duel[i] = v; renderDuel(); }))); root.append(c); comparison(root, [pool.get(state.duel[0])], [pool.get(state.duel[1])], true); }
+    } state.duel[i] = v; renderDuel(); }))); root.append(c); comparison(root, [pool.get(state.duel[0])], [pool.get(state.duel[1])], true); root.append(button('◈ Matchup Lab руу →', () => { window.IQPlayground?.setDuel(state.duel); navigate('lab'); }, 'btn')); }
     function renderLineup() { const root = title('compare', 'Build your 5v5 matchup.', 'Choose five distinct players per side from the selected-season player pool.'); const items = poolItems(); const c = card('Add a player'); state.draftTeam ||= 'all'; c.append(select('Season team', [['all', 'All teams'], ...teamItems()], state.draftTeam, v => { state.draftTeam = v; state.draftPlayer = ''; renderLineup(); })); const used = state.lineups.flat(), available = items.filter(([id]) => !used.includes(id) && (state.draftTeam === 'all' || pool.get(id).records.has(state.draftTeam))); if (!available.some(p => p[0] === state.draftPlayer))
         state.draftPlayer = available[0]?.[0] || ''; c.append(select('Player', available, state.draftPlayer, v => state.draftPlayer = v)); for (let side = 0; side < 2; side++) {
         const b = button('Add to ' + (side ? 'B' : 'A'), () => { if (state.draftPlayer && !state.lineups.flat().includes(state.draftPlayer) && state.lineups[side].length < 5) {
@@ -327,10 +328,10 @@
         }
         grid.append(box);
     } root.append(grid); if (state.lineups.every(l => l.length === 5))
-        comparison(root, state.lineups[0].map(id => pool.get(id)), state.lineups[1].map(id => pool.get(id)));
+        { comparison(root, state.lineups[0].map(id => pool.get(id)), state.lineups[1].map(id => pool.get(id))); root.append(button('◈ Open lineup in Matchup Lab →', () => { window.IQPlayground?.importLineups(state.lineups); navigate('lab'); }, 'btn')); }
     else
         message(root, 'Select five players on each side to compare.'); }
-    function renderPredict() { const root = title('predict', 'Player Projections', 'A transparent baseline from actual season averages, adjusted for opponent points allowed.'); const items = poolItems(); if (!items.length) {
+    function renderPredict() { if(window.IQExtra?.gate(sections.predict)) return; const root = title('predict', 'Player Projections', 'A transparent baseline from actual season averages, adjusted for opponent points allowed.'); const items = poolItems(); if (!items.length) {
         message(root, 'Player season data is loading.');
         return;
     } if (!pool.has(state.predictPlayer))
@@ -343,10 +344,23 @@
         note(box, `Scoring multiplier: opponent points allowed (${N(allowed)}) ÷ mean team points allowed (${N(mean)}), limited to 0.85–1.15. Shooting makes use the same multiplier; other statistics retain the season average. Not trained or validated; no injury or lineup adjustment.`);
         note(box, `Sample: ${p.total?.games_played ?? '—'} games · ${label()}. This is an exploratory estimate, not an official prediction.`);
     } root.append(box); }
+    // Read-only integration bridge for the extension. No independent fake player database.
+    window.CourtsideBridge = {
+        players: () => [...pool.values()].map(p => ({ reference:p.reference, id: p.id, name: playerName(p), position: p.primary_position || p.position || '', average: { ...(p.average || {}) }, games: p.total?.games_played || 0, team: badges(p) })),
+        teams: () => teamList.map(t => ({ id:t.id, name:name(t), alias:t.alias })),
+        schedule: () => seasonGames.map(g => ({ id:g.id, date:g.scheduled, status:g.status, home:{id:g.home?.id,name:name(g.home),points:g.home_points ?? g.home?.points}, away:{id:g.away?.id,name:name(g.away),points:g.away_points ?? g.away?.points} })),
+        lineup: () => state.lineups.map(l => [...l]),
+        setLineup: sides => { if (!Array.isArray(sides) || sides.length !== 2) return; const ids = new Set(pool.keys()); const picked = new Set(); state.lineups = sides.map(side => (Array.isArray(side) ? side : []).filter(id => { if (!ids.has(id) || picked.has(id) || picked.size >= 10) return false; picked.add(id); return true; }).slice(0,5)); renderLineup(); },
+        setDuel: ids => { if (Array.isArray(ids) && ids.length === 2 && ids.every(id => pool.has(id)) && ids[0] !== ids[1]) { state.duel = ids; renderDuel(); } },
+        setPredictPlayer: id => { if (pool.has(id)) { state.predictPlayer = id; renderPredict(); } },
+        season: () => label(),
+        isSnapshot: () => NBAData.mode === 'snapshot'
+    };
+    window.dispatchEvent(new Event('courtside-data'));
     const renderers = { dashboard: renderDashboard, players: renderPlayers, teams: renderTeams, standings: renderStandings, compare: renderLineup, duel: renderDuel, predict: renderPredict };
     function renderAll() { for (const fn of Object.values(renderers))
         fn(); }
-    function progress() { loading.textContent = `${label()} · ${completed}/${teamList.length} team feeds · ${pool.size} players${failed ? ' · ' + failed + ' unavailable' : ''}`; }
+    function progress() { loading.textContent = `${label()} · ${completed}/${teamList.length} team feeds · ${pool.size} players${failed ? ' · ' + (completed-failed) + ' complete team statistics feeds' : ''}`; }
     async function boot() {
         const gen = ++version;
         pool = new Map();
@@ -358,6 +372,7 @@
         injuries = null;
         seasonGames = [];
         state.lineups = [[], []];
+        window.dispatchEvent(new Event('courtside-data'));
         profileToken++;
         closeDetail();
         renderAll();
@@ -420,7 +435,15 @@
                     renderers[active]();
             }
         }
+        if(gen === version && leaders) {
+            for(const category of leaders.categories || []) for(const r of category.ranks || []) {
+                if(!r.player?.id || pool.has(r.player.id) || !r.average || !r.total) continue;
+                const p={...r.player,total:r.total,average:r.average,records:new Map((r.teams||[]).map(t=>[t.id,{total:r.total,average:r.average}]))};
+                pool.set(p.id,p);media.register(p);
+            }
+        }
         if (gen === version) {
+            window.dispatchEvent(new Event('courtside-data'));
             progress();
             for (const [id, fn] of Object.entries(renderers))
                 if (id !== 'players' || !document.getElementById('api-profile')?.children.length)
@@ -432,5 +455,6 @@
             renderers[id](); }).observe(root, { attributes: true, attributeFilter: ['class'] });
     window.NBAPlatformModel = { combine, rating };
     boot();
-    navigate(['dashboard', 'players', 'teams', 'compare', 'duel', 'predict', 'standings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : document.querySelector('#live.active,#replays.active')?.id || 'dashboard');
+    const initialRoute = location.hash.slice(1);
+    navigate(document.getElementById(initialRoute)?.classList.contains('view') ? initialRoute : 'dashboard');
 })();

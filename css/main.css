@@ -13,3 +13,5 @@
 .data-notice a {
   text-decoration: underline;
 }
+
+@import url("iq-playground.css");

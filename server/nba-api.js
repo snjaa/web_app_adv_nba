@@ -37,7 +37,7 @@ async function nbaAPI(request, env) {
     if (hit && hit.until > Date.now())
         return Response.json(hit.body, { headers: { 'Cache-Control': 'private, max-age=10' } });
     try {
-        const res = await fetch('https://api.sportradar.com/nba/trial/v8/en/' + path, { headers: { 'x-api-key': env.SPORTRADAR_API_KEY, 'accept': 'application/json' }, signal: AbortSignal.timeout(18000) });
+        const res = await fetch('https://api.sportradar.com/nba/' + (env.SPORTRADAR_ACCESS_LEVEL === 'production' ? 'production' : 'trial') + '/v8/en/' + path, { headers: { 'x-api-key': env.SPORTRADAR_API_KEY, 'accept': 'application/json' }, signal: AbortSignal.timeout(18000) });
         if (!res.ok) {
             const status = res.status === 429 ? 429 : res.status === 404 ? 404 : 502;
             return Response.json({ error: res.status === 429 ? 'NBA request limit reached. Wait a minute and retry.' : [401, 403].includes(res.status) ? 'The key does not currently authorize this NBA feed.' : res.status === 404 ? 'No NBA data is available for this selection.' : 'NBA feed is temporarily unavailable.' }, { status });

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   let user = null, loading = true, available = true, nextPage = location.hash === '#account' ? 'account' : null, mode = 'login', authRevision = 0;
-  const publicPages = new Set(['dashboard', 'replays']);
+  const publicPages = new Set(["dashboard", "match", "live", "replays", "lab", "fantasy", "challenge", "season82", "players", "teams", "standings", "duel", "compare", "predict", "injuries", "leaderboard", "media", "plans"]);
   const dialog = document.getElementById('auth-dialog');
   const form = document.getElementById('auth-form');
   const notice = document.getElementById('auth-message');

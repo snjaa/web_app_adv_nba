@@ -1,0 +1,34 @@
+/* Restore the original navy/cyan identity. Light mode uses the same blue accents. */
+:root{color-scheme:dark;--bg:#050915;--panel:#0c1529;--panel2:#0f1c33;--line:rgba(153,193,255,.16);--muted:#92a6c6;--text:#eff6ff;--blue:#37b7ff;--teal:#25f1c7;--violet:#a274ff;--focus-input:#102039;--focus-shadow:0 12px 35px #0003;}
+:root[data-theme=light]{color-scheme:light;--bg:#f0f6fd;--panel:#fff;--panel2:#e8f1fc;--line:#b9cfe9;--muted:#506b89;--text:#172f50;--blue:#0879c4;--teal:#087f95;--violet:#7256bf;--focus-input:#f3f8ff;--focus-shadow:0 8px 25px #27476912;}
+[data-theme=light] body,[data-theme=light] .app{background:var(--bg);color:var(--text);}
+[data-theme=light] :is(.side,.sidebar,.topbar,.data-notice,.panel,.card,.stat-card,.iq-panel,.extra-card,.player-card,.team-card,.comp-card,.lineup-card,.search,.api-player-card,.auth-dialog,.learn-dialog){background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:var(--focus-shadow);}
+[data-theme=light] .hero{background:linear-gradient(125deg,#fafdff,#e5f2ff 55%,#ede8fc)!important;color:var(--text);border-color:var(--line);}
+[data-theme=light] .hero-copy p,[data-theme=light] :is(.secinfo,.subtle,.meta,.muted-note){color:var(--muted);}
+[data-theme=light] :is(.form,.formcontrol,.iq-select,input:not([type=checkbox]):not([type=range]),select,textarea){background:var(--focus-input)!important;color:var(--text)!important;border-color:var(--line)!important;}
+[data-theme=light] nav button{color:var(--muted);}
+[data-theme=light] nav button.active{background:linear-gradient(100deg,#d4ecff,#e6e5fa)!important;color:#134a73!important;box-shadow:inset 3px 0 #168fda;}
+[data-theme=light] :is(.iq-button.ghost,.btn.alt,.pillbtn){color:#245178!important;background:#e7f1fc!important;border-color:var(--line)!important;}
+[data-theme=light] .auth-close{color:var(--text);}
+.focused-home{grid-template-columns:minmax(0,1fr) 280px!important;}
+.home-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+.home-features{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+.focus-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start;}
+.focus-sidebar{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.focus-sidebar :is(.focus-score,.focus-readout,.focus-leaders,.focus-note){position:static;inset:auto;max-width:none;width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;backdrop-filter:none;box-shadow:none;}
+.focus-sidebar .focus-score{flex-direction:column;align-items:flex-start;gap:6px;}
+.focus-sidebar :is(small,p){color:var(--muted);}
+.focus-sidebar .focus-readout h4{font-size:14px;}
+.focus-sidebar .focus-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.focus-sidebar .focus-metrics b{font-size:20px;}
+.focus-sidebar .focus-metrics small{font-size:10px;color:var(--muted);}
+.focus-sidebar .focus-note{font-size:12px;}
+.focus-sidebar .focus-formula{display:block;}
+.focus-layout .focus-stage:not(:fullscreen):not(.focus-expanded) .nba-court{top:10%;height:70%;}
+.focus-layout .focus-stage{background:radial-gradient(ellipse at 50% 40%,#102442,#060d1c);}
+.focus-sidebar [hidden]{display:none!important;}
+@media(max-width:1050px){.focus-layout{grid-template-columns:minmax(0,1fr) 220px;gap:10px;}.focused-home{grid-template-columns:1fr!important;}}
+@media(max-width:700px){.focus-layout{grid-template-columns:minmax(0,1fr);}.focus-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.focus-sidebar .focus-readout{grid-column:1/-1;}.focus-sidebar .focus-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}.focus-sidebar .focus-leaders{grid-column:1/-1;}.focus-sidebar .focus-note{font-size:10px;}.focus-layout .focus-stage:not(:fullscreen):not(.focus-expanded) .nba-court{top:9%;height:65%;}.home-metrics,.home-features{grid-template-columns:1fr!important;}}
+
+[data-theme=light] #nav button{color:#4b6380!important;}
+[data-theme=light] #nav button.active{color:#123e69!important;}

@@ -33,7 +33,7 @@ assert.equal((await request('/api/account/delete',{currentPassword:'NewPassword1
 assert.equal((await request('/api/account',undefined,c1)).status,401);
 assert.equal((await request('/api/auth/login',{email:'new@example.com',password:'NewPassword123'})).status,401);
 for(const file of ['/private/accounts.sqlite','/server/auth.js','/.env','/server.js'])assert.equal((await fetch(origin+file)).status,404);
-assert.equal((await fetch(origin+'/api/nba?type=profile')).status,401);
+assert.equal((await fetch(origin+'/api/nba?type=profile')).status,400);
 for(let i=0;i<16;i++)r=await request('/api/auth/login',{email:'limit@example.com',password:'wrong'});
 assert.equal(r.status,429);
 console.log('PASS signup, validation, CSRF, duplicate, wrong password, profile, password/session rotation, email, persistence, logout, delete, private files, rate limits');

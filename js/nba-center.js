@@ -89,7 +89,7 @@
             legacy.after(this.root);
             this.root.innerHTML = `<div class="sectionhead nba-heading"><div><span class="rp-kicker">SPORTRADAR NBA / ${live ? 'LIVE EVENTS' : 'REPLAY ROOM'}</span><h2>${live ? 'Live Game Center' : 'Replay the game.'}</h2><p>Real scores, recorded lineups and event locations. Tap a player to explore their game.</p></div><span class="livechip">NBA API CONNECTED</span></div><div class="card nba-picker"><label>Schedule date · US Eastern<input class="formcontrol" type="date" data-n="date"></label><button class="primary" data-n="load">Find games</button><label class="nba-game-label">Matchup<select class="formcontrol" data-n="games"><option>Choose a date</option></select></label><button class="pillbtn" data-n="refresh">Refresh</button><button class="pillbtn" data-n="previous-date">Previous day</button></div><p data-n="status" class="nba-status" role="status" aria-live="polite">Choose a date to load NBA games.</p><div data-n="content"><div class="grid2 nba-layout"><div class="card"><div class="cardtitle"><h3 data-n="title"></h3><span class="nba-badge" data-n="clock"></span></div><div class="nba-score"><span data-n="home"></span><strong data-n="score"></strong><span data-n="away"></span></div><div class="nba-court" data-n="court">${courtSVG}<span class="nba-location" data-n="location" hidden></span><span class="nba-ball" data-n="ball" hidden></span></div><div class="nba-event" data-n="description"></div><div class="nba-controls"><button class="primary" data-n="play">▶ Play</button><button class="pillbtn" data-n="prev">‹ Previous</button><button class="pillbtn" data-n="next">Next ›</button><label>Speed <select class="formcontrol" data-n="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>${live ? '<button class="pillbtn" data-n="latest">Follow latest</button>' : ''}</div><input type="range" min="0" max="0" value="0" data-n="seek" aria-label="Seek to game event"><div class="nba-meta"><span data-n="progress"></span><span data-n="possession"></span></div><p class="secinfo">Outlined dot = recorded event location. Player paths and ball flight are reconstructed, not measured tracking. Нэг үйл явдлыг 1× хурданд 3.2 секундээр товчилж дүрслэнэ.</p><p class="secinfo" data-n="lineup-note"></p></div><div class="card"><div class="cardtitle"><h3>Play-by-play</h3><span data-n="feed-tag" class="subtle"></span></div><div class="nba-timeline" data-n="timeline"></div></div></div><div class="card nba-player-card"><div class="cardtitle"><h3>Follow a player</h3><span class="nba-badge">STATS THROUGH SELECTED EVENT</span></div><label>Player <select data-n="player" class="formcontrol"></select></label><p data-n="player-info"></p><div data-n="stats" class="nba-stats"></div><div data-n="actions" class="nba-actions"></div></div></div><p class="secinfo">${live ? 'Updates every 30 seconds while this page is visible. Polling is subject to feed availability and API limits.' : 'Choose a historical date to retrieve a full game directly from the NBA API.'} Source: Sportradar NBA v8.</p>`;
             this.n = k => this.root.querySelector(`[data-n="${k}"]`);
-            this.n('date').value = live ? easternDate() : '2025-10-21';
+            this.n('date').value = live && NBAData.mode==='live' ? easternDate() : '2025-10-21';
             this.n('load').onclick = () => this.loadSchedule();
             this.n('previous-date').onclick = () => { const d = new Date(this.n('date').value + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); this.n('date').value = d.toISOString().slice(0, 10); this.loadSchedule(); };
             this.n('refresh').onclick = () => this.events.length ? this.loadGame(false) : this.loadSchedule();
@@ -120,7 +120,7 @@
                     this.loadGame(false);
             } }, 30000);
         }
-        emptyCourt(message, game = this.scheduledGame) { this.pause(); this.moment = null; if (this.trail)
+        emptyCourt(message, game = this.scheduledGame) { window.MatchFocus?.clear(this,message); this.pause(); this.moment = null; if (this.trail)
             this.trail.setAttribute('d', ''); this.n('moment').className = 'arena-event'; this.n('moment').replaceChildren(make('span', '', '◉'), make('p', '', message)); this.n('content').hidden = false; this.location = null; this.actor = null; for (const v of this.points.values())
             v.el.remove(); this.points.clear(); this.n('court').querySelectorAll('.nba-person').forEach(el => el.remove()); this.n('location').hidden = true; this.n('ball').hidden = true; this.n('title').textContent = game ? `${game.away.name} — ${game.home.name}` : 'NBA Game Center'; for (const side of ['home', 'away']) {
             this.n(side).replaceChildren();
@@ -276,6 +276,7 @@
                 this.n('latest').disabled = false;
             this.n('content').hidden = false;
             this.buildTimeline();
+            this.renderBoxScore();
             this.render();
             this.status(`${this.data.status.toUpperCase()} · ${this.events.length} recorded events · Retrieved ${new Date(r.fetchedAt).toLocaleTimeString()}${this.live ? ' · Auto-refresh every 30s' : ''}`);
         }
@@ -359,6 +360,28 @@
             v.el.classList.toggle('selected', id === this.selected);
             v.el.setAttribute('aria-pressed', String(id === this.selected));
         } }
+        renderBoxScore() {
+            this.root.querySelector('.extra-boxscore')?.remove();
+            const box=make('section','card extra-boxscore');
+            box.append(make('h3','','Box score · Тоглолтын нийт үзүүлэлт'));
+            box.append(make('p','secinfo','Үйл явдлын бүртгэлээс тооцсон дүн. Гарааны тавыг эхний бүртгэгдсэн 5 тоглогчоор харуулав.'));
+            const first=courtLineup(this.events,Math.min(2,this.events.length-1)).players;
+            for(const side of ['home','away']) {
+                box.append(make('h3','',this.data[side].market+' '+this.data[side].name));
+                const starters=make('div','extra-starters');
+                first.filter(p=>p.side===side&&!p.unknown).forEach(p=>{
+                    const item=make('div','');item.append(media.avatar(p),make('span','',p.full_name));starters.append(item);
+                });box.append(starters);
+                const wrap=make('div','api-table-scroll'), table=make('table','standtable'),head=make('thead'),hr=make('tr');
+                ['Player','PTS','REB','AST','STL','BLK','TO','PF','FG','3PT','FT'].forEach(k=>{const th=make('th','',k);th.dataset.sourceText='';hr.append(th);});head.append(hr);table.append(head);
+                const body=make('tbody');
+                [...this.roster.values()].filter(p=>p.side===side).forEach(p=>{
+                    const stat=playerStats(this.events,p.id),row=make('tr');
+                    [p.full_name,...['PTS','REB','AST','STL','BLK','TO','PF','FG','3PT','FT'].map(k=>stat[k])].forEach(v=>row.append(make('td','',v)));body.append(row);
+                });table.append(body);wrap.append(table);box.append(wrap);
+            }
+            this.n('content').append(box);
+        }
         renderPlayer() { const p = this.roster?.get(this.selected); this.n('player-info').replaceChildren(); if (p)
             this.n('player-info').append(media.label(p, 'player', p.full_name), document.createTextNode(' · ' + (this.points.has(p.id) ? 'On court in displayed lineup' : 'Not in displayed lineup')));
         else
@@ -371,7 +394,7 @@
             b.onclick = () => this.seek(i);
             actions.append(b);
         } if (!history.length)
-            actions.textContent = 'No statistical actions recorded for this player up to this event.'; }
+            actions.textContent = 'No statistical actions recorded for this player up to this event.'; window.MatchFocus?.update(this); }
         animate(now) { if (!this.events.length || !this.active())
             return; const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, t = reduced ? 1 : this.playing ? Math.min(1, (now - this.animationStart) / (this.duration / +this.n('speed').value)) : this.pausedProgress, ease = t * t * (3 - 2 * t), right = this.basket === 'right'; let actorPos = null, assistPos = null; const assistId = (this.events[this.index].statistics || []).find(s => s.type === 'assist')?.player?.id; for (const [id, v] of this.points) {
             const j = v.i % 5;
@@ -429,6 +452,7 @@
             b.y += Math.abs(Math.sin(t * 22)) * 3; this.trail?.setAttribute('d', trail); this.n('ball').style.left = b.x + '%'; this.n('ball').style.top = b.y + '%'; }
     }
     const centers = [new Center('replays', false), new Center('live', true)];
+    window.CourtsideCenters = centers;
     let initial = centers.find(c => c.wasActive) || centers.find(c => '#' + c.root.id === location.hash);
     if (initial)
         navigate(initial.root.id);

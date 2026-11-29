@@ -8,7 +8,7 @@
         const img = document.createElement('img');
         img.alt = '';
         img.loading = 'lazy';
-        img.src = kind === 'team' ? `https://cdn.nba.com/logos/nba/${p.reference}/primary/L/logo.svg` : `https://cdn.nba.com/headshots/nba/latest/260x190/${p.reference}.png`;
+        img.src = kind === 'team' ? `assets/teams/${p.reference}.svg` : `assets/players/${p.reference}.png`;
         img.onerror = () => img.remove();
         wrap.append(img);
     } return wrap; }
