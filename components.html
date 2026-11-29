@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COURTSIDE IQ — Component сан</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="component-page">
+  <a href="index.html">← Сайт руу буцах</a>
+  <h1>Token → Component → Page</h1>
+  <p>Энэ хуудас API шаардахгүй. css/tokens.css дэх --red утгыг солиход үндсэн товч болон сайтын брэнд өнгө хамт өөрчлөгдөнө.</p>
+  <section>
+    <h2>Товч · .btn</h2>
+    <button class="btn">Үндсэн товч</button>
+    <button class="btn btn--secondary">Хоёрдогч</button>
+    <button class="btn btn--outline">Хүрээтэй</button>
+    <button class="btn" disabled>Идэвхгүй</button>
+  </section>
+  <section>
+    <h2>Статистикийн карт · .stat-card</h2>
+    <div class="component-grid">
+      <article class="stat-card"><span class="stat-card__label">Онооны дундаж · жишээ</span><strong class="stat-card__value">24.8</strong><span class="badge">Нэг тоглолтод</span></article>
+      <article class="stat-card"><span class="stat-card__label">Гэмтлийн төлөв · жишээ</span><strong class="stat-card__value">Тодорхойгүй</strong><span class="badge badge--warning">Шинэчлэл хүлээж байна</span></article>
+    </div>
+  </section>
+  <section>
+    <h2>Оролт · .formcontrol</h2>
+    <label>Тоглогч хайх <input class="formcontrol" placeholder="Нэр бичих…"></label>
+    <label>Улирал <select class="formcontrol"><option>2025–26</option><option>2024–25</option></select></label>
+  </section>
+  <section><h2>Харьцуулалт · .compare-metric</h2><p>Дараах тоонууд нь component-ийг үзүүлэх зохиомол жишээ.</p><div id="comparison-example"></div></section>
+  <script src="js/studio.js"></script>
+  <script>document.getElementById('comparison-example').append(CourtStudio.compare({points:24,rebounds:8,assists:6,turnovers:2},{points:20,rebounds:10,assists:4,turnovers:3},'А тоглогч','Б тоглогч'));</script>
+</body>
+</html>

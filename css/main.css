@@ -1,0 +1,15 @@
+/* Import order is intentional: tokens → base → components → page composition. */ @import url("tokens.css");
+@import url("base.css");
+@import url("components.css");
+@import url("pages.css");
+.data-notice {
+  padding: var(--space-3) var(--space-6);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-sm);
+  position: relative;
+  z-index: 30;
+}
+.data-notice a {
+  text-decoration: underline;
+}
