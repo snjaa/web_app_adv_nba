@@ -256,7 +256,12 @@
         if (token === profileToken && area.isConnected)
             area.replaceChildren(E('p', 'api-message', e.message));
     } }
-    function renderDashboard() { if(window.IQExtra) { window.IQExtra.home(sections.dashboard); return; } const root = title('dashboard', 'Know the game. Follow the numbers.', 'Official NBA feeds · choose the season above · current schedules and injuries shown separately.'); root.append(CourtStudio.hero(), CourtStudio.journey()); const grid = E('div', 'api-two'); const leaderCard = card('League top 10'); leaderCard.append(select('Per-game category', [['points', 'Points'], ['rebounds', 'Rebounds'], ['assists', 'Assists'], ['steals', 'Steals'], ['blocks', 'Blocks'], ['three_points_made', '3-pointers made']], state.leader, v => { state.leader = v; renderDashboard(); })); const cat = leaders?.categories?.find(c => c.name === state.leader && c.type === 'average'); if (cat?.ranks?.length)
+    let liveStandouts;
+    function renderDashboard() { if(window.IQExtra) {
+        if (NBAData.mode === 'live') liveStandouts ||= window.HomeStandouts.loadLive(api).catch(() => null);
+        window.IQExtra.home(sections.dashboard, liveStandouts);
+        return;
+    } const root = title('dashboard', 'Know the game. Follow the numbers.', 'Official NBA feeds · choose the season above · current schedules and injuries shown separately.'); root.append(CourtStudio.hero(), CourtStudio.journey()); const grid = E('div', 'api-two'); const leaderCard = card('League top 10'); leaderCard.append(select('Per-game category', [['points', 'Points'], ['rebounds', 'Rebounds'], ['assists', 'Assists'], ['steals', 'Steals'], ['blocks', 'Blocks'], ['three_points_made', '3-pointers made']], state.leader, v => { state.leader = v; renderDashboard(); })); const cat = leaders?.categories?.find(c => c.name === state.leader && c.type === 'average'); if (cat?.ranks?.length)
         leaderCard.append(table(['Rank', 'Player', 'Average'], cat.ranks.slice(0, 10).map(r => [r.rank, playerLink(r.player), N(r.score)])));
     else
         note(leaderCard, 'No qualified leaders returned for this season/category.'); grid.append(leaderCard); const spot = card("Today's Player"); const candidates = [...pool.values()].filter(p => p.total?.games_played >= 20 && p.average?.points >= 3 && p.average?.points <= 15).sort((a, b) => a.id.localeCompare(b.id)); if (completed === teamList.length && candidates.length) {
@@ -363,6 +368,7 @@
     function progress() { loading.textContent = `${label()} · ${completed}/${teamList.length} team feeds · ${pool.size} players${failed ? ' · ' + (completed-failed) + ' complete team statistics feeds' : ''}`; }
     async function boot() {
         const gen = ++version;
+        liveStandouts = null;
         pool = new Map();
         teamData = new Map();
         completed = 0;

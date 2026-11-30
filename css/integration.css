@@ -65,6 +65,9 @@ input::placeholder { color:var(--muted); }
 .lost { background:#ff738322; color:#ff7383; }
 video { width:100%; max-height:280px; background:#030712; margin-top:16px; }
 .api-card,.stat-card,.api-player,.api-team,.api-team-card,.iq-panel,.nba-card,.api-player-card,.compare-insight,.visual-compare,.learn-item,.account-head { background:var(--panel); color:var(--text); border-color:var(--line); box-shadow:var(--shadow); }
+.visual-compare { box-shadow:none; }
+.api-player .api-mini > span:not(.nba-identity) { background:var(--panel2); color:var(--text); }
+.api-seasonbar .api-loading { color:var(--muted); }
 .api-card h3,.api-player h3,.api-team h3,.iq-panel h3,.sec-title,.api-title,.visual-compare h3 { color:var(--text); }
 .api-card p,.api-player p,.api-subtitle,.secinfo,.subtle,.iq-panel p { color:var(--muted); }
 .api-stat-grid>div,.iq-metric,.iq-slot,.api-selection-preview,.nba-avatar,.api-face { background:var(--panel2); color:var(--text); border-color:var(--line); }

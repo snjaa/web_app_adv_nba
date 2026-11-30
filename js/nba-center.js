@@ -4,6 +4,31 @@
         e.className = cls; if (text !== undefined)
         e.textContent = text; return e; };
     const media = window.NBAIdentity;
+    function teamPalette(team) {
+        const stored = window.IQExtra?.teams.find(t => t.id === team?.id || t.alias === team?.alias);
+        const colors = team?.team_colors || stored?.team_colors || [];
+        return ['primary', 'secondary'].map(type => colors.find(c =>
+            c.type === type && /^#[0-9a-f]{6}$/i.test(c.hex_color))?.hex_color);
+    }
+    const rgb = hex => hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+    function jerseyInk(color) {
+        const [r, g, b] = rgb(color).map(n => {
+            const v = n / 255;
+            return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+        });
+        return .2126 * r + .7152 * g + .0722 * b > .179 ? '#000000' : '#ffffff';
+    }
+    function applyCourtColors(root, game) {
+        const [home = '#007dc3'] = teamPalette(game.home);
+        const [primary = '#ce1141', secondary] = teamPalette(game.away);
+        const base = rgb(home);
+        const away = [primary, secondary].find(color => color &&
+            Math.hypot(...rgb(color).map((channel, i) => channel - base[i])) >= 115) || jerseyInk(home);
+        for (const [side, fill] of [['home', home], ['away', away]]) {
+            root.style.setProperty('--' + side + '-jersey', fill);
+            root.style.setProperty('--' + side + '-ink', jerseyInk(fill));
+        }
+    }
     const easternDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const courtSVG = '<svg viewBox="0 0 1128 600" aria-hidden="true"><rect width="1128" height="600" fill="#c58a55"/><g stroke="#fce5c9" stroke-width="3" fill="none"><rect x="2" y="2" width="1124" height="596"/><path d="M564 0V600M0 204H228V396H0M1128 204H900V396H1128M0 36H170A285 285 0 0 1 170 564H0M1128 36H958A285 285 0 0 0 958 564H1128M48 264V336M1080 264V336"/><circle cx="564" cy="300" r="72"/><circle cx="228" cy="300" r="72"/><circle cx="900" cy="300" r="72"/><circle cx="63" cy="300" r="9"/><circle cx="1065" cy="300" r="9"/></g></svg>';
     function normalize(data) { const seen = new Map(); for (const p of data.periods || [])
@@ -233,6 +258,7 @@
                 return;
             const oldId = this.events[this.index]?.id;
             this.data = r.data;
+            applyCourtColors(this.root, this.data);
             this.events = normalize(r.data);
             if (!this.events.length) {
                 this.emptyCourt(`Game status: ${r.data.status || 'scheduled'}. Play-by-play is not available yet.`, { ...this.scheduledGame, ...r.data });

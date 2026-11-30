@@ -1,6 +1,6 @@
 /* Restore the original navy/cyan identity. Light mode uses the same blue accents. */
-:root{color-scheme:dark;--bg:#050915;--panel:#0c1529;--panel2:#0f1c33;--line:rgba(153,193,255,.16);--muted:#92a6c6;--text:#eff6ff;--blue:#37b7ff;--teal:#25f1c7;--violet:#a274ff;--focus-input:#102039;--focus-shadow:0 12px 35px #0003;}
-:root[data-theme=light]{color-scheme:light;--bg:#f0f6fd;--panel:#fff;--panel2:#e8f1fc;--line:#b9cfe9;--muted:#506b89;--text:#172f50;--blue:#0879c4;--teal:#087f95;--violet:#7256bf;--focus-input:#f3f8ff;--focus-shadow:0 8px 25px #27476912;}
+:root{color-scheme:dark;--bg:#050915;--panel:#0c1529;--panel2:#0f1c33;--line:rgba(153,193,255,.16);--muted:#92a6c6;--text:#eff6ff;--blue:#37b7ff;--teal:#25f1c7;--violet:#a274ff;--focus-input:#102039;--focus-shadow:var(--shadow);}
+:root[data-theme=light]{color-scheme:light;--bg:#f0f6fd;--panel:#fff;--panel2:#e8f1fc;--line:#b9cfe9;--muted:#506b89;--text:#172f50;--blue:#0879c4;--teal:#087f95;--violet:#7256bf;--focus-input:#f3f8ff;--shadow:0 3px 12px rgb(39 71 105 / 6%);}
 [data-theme=light] body,[data-theme=light] .app{background:var(--bg);color:var(--text);}
 [data-theme=light] :is(.side,.sidebar,.topbar,.data-notice,.panel,.card,.stat-card,.iq-panel,.extra-card,.player-card,.team-card,.comp-card,.lineup-card,.search,.api-player-card,.auth-dialog,.learn-dialog){background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:var(--focus-shadow);}
 [data-theme=light] .hero{background:linear-gradient(125deg,#fafdff,#e5f2ff 55%,#ede8fc)!important;color:var(--text);border-color:var(--line);}

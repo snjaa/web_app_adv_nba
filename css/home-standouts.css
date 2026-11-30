@@ -1,0 +1,87 @@
+.home-standouts {
+  min-width: 0;
+  container-type: inline-size;
+}
+.standout-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.standout-heading h3 { margin: 0; }
+.standout-date, .standout-row small {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+.standout-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.standout-row {
+  --skill: var(--blue);
+  flex: 1 1 142px;
+  min-width: 0;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px;
+  overflow: hidden;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.standout-row[data-skill="REB"] { --skill: var(--teal); }
+.standout-row[data-skill="AST"] { --skill: var(--violet); }
+.standout-row .nba-avatar {
+  width: 100%;
+  height: clamp(104px, 22cqi, 144px);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel2);
+  background-image: radial-gradient(ellipse at bottom, color-mix(in srgb, var(--skill) 22%, transparent), transparent 78%);
+  color: var(--skill);
+  font-size: 2rem;
+}
+.standout-row .nba-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  background: transparent;
+}
+.standout-player, .standout-value { display: grid; gap: 3px; padding-inline: 8px; }
+.standout-player strong { color: var(--text); font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.standout-value { margin-top: auto; }
+.standout-value b { color: var(--skill); font-size: 1.65rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.standout-scene {
+  width: 76px;
+  max-width: 100%;
+  color: var(--skill);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.standout-scene svg { display: block; width: 100%; height: auto; }
+.standout-ball {
+  offset-distance: 100%;
+  offset-rotate: 0deg;
+  animation: standout-play 3.2s ease-in-out infinite;
+}
+@keyframes standout-play {
+  0%, 16% { offset-distance: 0%; }
+  72%, 100% { offset-distance: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .standout-ball { animation: none; }
+}

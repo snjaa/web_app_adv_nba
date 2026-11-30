@@ -1,6 +1,6 @@
 .focus-tabs{display:flex;gap:8px;padding:0 0 14px;flex-wrap:wrap;}
 .focus-tabs button,.theme-toggle,.quiet-pro{padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);cursor:pointer;white-space:nowrap;}
-.theme-toggle{margin-left:8px;font-size:12px;}
+.theme-toggle{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;padding:0;margin-left:8px;font-size:20px;line-height:1;}
 #season82{display:none!important;}
 .match-mode .api-seasonbar,.match-mode .nba-heading,.match-mode .footer,.match-mode .nba-status{display:none;}
 .nba-center .nba-layout,.nba-center .nba-player-card,.nba-center>.secinfo,.nba-center .arena-controls{display:none!important;}
@@ -48,9 +48,9 @@
 @keyframes match-signal{0%{box-shadow:inset 0 0 65px var(--signal);}100%{box-shadow:inset 0 0 0 transparent;}}
 /* Flat fallback keeps the same labelled square bubbles when WebGL is unavailable. */
 .focus-stage .nba-person:before,.focus-stage .nba-person:after,.focus-stage .nba-person>span:before{display:none;}
-.focus-stage .nba-person{background:#263951;border:1px solid #b1c3dc;border-radius:10px;height:30px;min-width:42px;}
-.focus-stage .nba-person>span{position:static;transform:none;color:#fff;font-size:11px;}
-.focus-stage .nba-person.has-ball{background:#a46b1e;}
+.focus-stage .nba-person{--jersey:var(--home-jersey);--number-ink:var(--home-ink);background:var(--jersey);border:1px solid #b1c3dc;border-radius:10px;height:30px;min-width:42px;}
+.focus-stage .nba-person>span{position:static;transform:none;color:var(--number-ink);font-size:11px;}
+
 .focus-stage .nba-person.focus-picked{outline:3px solid #79c9ff;}
 .focus-stage .nba-person.focus-dim{opacity:.4;}
 @media(prefers-reduced-motion:reduce){.focus-stage:after{animation:none!important;}}
@@ -60,8 +60,8 @@
 .focus-stage .nba-court{position:absolute;left:4%;top:17%;width:92%;height:61%;aspect-ratio:auto;transform:rotateX(var(--court-tilt)) rotateZ(var(--court-yaw));transform-origin:center;transition:transform .35s;box-shadow:0 7px 0 #151d30,0 13px 0 #090d18,0 24px 35px #0008;}
 .focus-stage .nba-court>svg:first-child{position:absolute;width:100%;height:100%;inset:0;}
 .focus-stage .nba-person{transform:translate(-50%,-50%) translateZ(14px);z-index:5;}
-.focus-stage .nba-person.away{background:#514a66;}
-.focus-stage .nba-person.has-ball,.focus-stage .nba-person.away.has-ball{background:#b47b2c;border-color:#ffd18a;box-shadow:0 0 12px #f9ba4a50;}
+.focus-stage .nba-person.away{--jersey:var(--away-jersey);--number-ink:var(--away-ink);}
+.focus-stage .nba-person.has-ball,.focus-stage .nba-person.away.has-ball{border-color:#ffd18a;box-shadow:0 0 12px #f9ba4a50;}
 .focus-stage .nba-person.has-ball:after{display:block;content:'●';position:absolute;right:-4px;top:-7px;color:#ffd18a;font-size:9px;}
 .focus-camera{position:absolute;right:12px;bottom:95px;z-index:8;display:flex;gap:4px;}
 .focus-camera button{background:#121c2ccc;color:#e4edf8;border:1px solid #7c8c9f60;border-radius:6px;width:28px;height:28px;cursor:pointer;}
@@ -84,3 +84,14 @@
 .focus-picker>summary{font-size:11px;color:var(--muted);cursor:pointer;padding:6px 0;}
 .focus-stage{height:clamp(360px,calc(100dvh - 300px),760px);}
 @media(max-width:700px){.focus-stage{height:56dvh;min-height:365px!important;}.focus-toolbar{margin-bottom:8px;}.focus-readout{font-size:10px;}.tracking-missing{font-size:9px!important;}}
+
+.focus-match-score::before,.focus-match-score::after {
+  content:"";
+  display:inline-block;
+  width:.65em;
+  height:.65em;
+  border:1px solid #a5b5c9;
+  border-radius:3px;
+}
+.focus-match-score::before {background:var(--home-jersey);margin-right:.4em;}
+.focus-match-score::after {background:var(--away-jersey);margin-left:.4em;}

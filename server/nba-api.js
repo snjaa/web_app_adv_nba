@@ -17,7 +17,7 @@ function nbaPath(url) {
         return `teams/${team}/profile.json`;
     if (kind === 'profile' && uuid(player))
         return `players/${player}/profile.json`;
-    if (/^\d{4}$/.test(season || '') && +season >= 1990 && +season <= new Date().getUTCFullYear() + 1 && ['REG', 'PRE', 'PST'].includes(stage)) {
+    if (/^\d{4}$/.test(season || '') && +season >= 1990 && +season <= new Date().getUTCFullYear() + 1 && (['REG', 'PRE', 'PST'].includes(stage) || (kind === 'season-schedule' && ['IST', 'PIT'].includes(stage)))) {
         if (['standings', 'leaders', 'season-schedule'].includes(kind))
             return `seasons/${season}/${stage}/${kind === 'season-schedule' ? 'schedule' : kind}.json`;
         if (kind === 'team-stats' && uuid(team))

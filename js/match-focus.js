@@ -35,7 +35,7 @@
  for(const side of ['home','away'])u.scope.querySelector(`option[value="${side}"]`).textContent=c.data[side].alias||c.data[side].name;
  const ps=[...c.roster.values()],chosen=ps.filter(p=>u.scope.value==='all'||u.scope.value==='player'&&p.id===c.selected||p.side===u.scope.value),ids=new Set(chosen.map(p=>p.id));const until=c.events.slice(0,c.index+1),s=stats(until,ids);
  const title=u.scope.value==='player'?(c.roster.get(c.selected)?.full_name||'Тоглогч'):u.scope.value==='all'?'Тоглолтын нийт':c.data[u.scope.value].name;
- u.score.replaceChildren(el('span','',`${c.data.home.alias}  ${event.home_points??0} : ${event.away_points??0}  ${c.data.away.alias}`),el('small','',`${event.periodLabel} · ${event.clock||'—'}`));
+ u.score.replaceChildren(el('span','focus-match-score',`${c.data.home.alias}  ${event.home_points??0} : ${event.away_points??0}  ${c.data.away.alias}`),el('small','',`${event.periodLabel} · ${event.clock||'—'}`));
  u.readout.replaceChildren(el('h4','',title));const metrics=el('div','focus-metrics');const keys=[...selectedMetrics].filter(k=>k==='TRACK'||k in s);
  for(const k of keys){if(k==='TRACK')continue;const cell=el('div');cell.append(el('small','',k),el('b','',String(s[k])));cell.title=metricNames[k];metrics.append(cell);}u.readout.append(metrics);
  if(keys.includes('TRACK'))u.readout.append(el('p','tracking-missing','Хурд / гүйсэн зай / дээд хурд: —\nХэмжсэн tracking өгөгдөл ирээгүй.'));
