@@ -44,19 +44,105 @@
     const pct=t=>t.win_pct ?? t.wins/(t.wins+t.losses);
     return Math.max(8,Math.min(92,Math.round(100/(1+Math.exp(-(.72*(diff(A)-diff(B))/12+1.8*(pct(A)-pct(B))))))));
   }
-  function court(){
-    const roster = players.filter(p=>p.reference).slice(0,10);
-    const pos=[[16,25],[31,70],[38,38],[21,81],[45,18],[63,20],[79,67],[70,45],[88,23],[58,84]];
-    return `<div class="court-wrap"><div class="court-perspective" style="transform:rotateX(55deg) rotateZ(-8deg)"><div class="court-midline"></div><div class="court-center"></div><div class="keyline left"></div><div class="keyline right"></div><div class="arc left"></div><div class="arc right"></div>${roster.map((p,i)=>`<button class="marker ${i>4?'team-b':''}" data-extra-go="lab" style="--marker:${i>4?'#b080ff':'#24ebc7'};left:${pos[i][0]}%;top:${pos[i][1]}%" title="${esc(full(p))}">${photo(p)}<b>${esc(full(p).split(' ').slice(-1)[0])}</b></button>`).join('')}</div></div>`;
+  function dribbler() {
+    return `<svg class="home-dribbler" viewBox="0 0 380 414" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="dribble-skin" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#cb8054"/><stop offset=".6" stop-color="#ad603f"/><stop offset="1" stop-color="#804434"/>
+        </linearGradient>
+        <linearGradient id="dribble-jersey" x2=".9" y2=".7">
+          <stop stop-color="#9ef6fa"/><stop offset=".45" stop-color="#35c2e1"/><stop offset="1" stop-color="#167cae"/>
+        </linearGradient>
+        <radialGradient id="dribble-leather" cx=".33" cy=".25" r=".85">
+          <stop stop-color="#ffc05d"/><stop offset=".6" stop-color="#ee822f"/><stop offset="1" stop-color="#ba501e"/>
+        </radialGradient>
+      </defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.3" opacity=".33">
+        <ellipse cx="190" cy="371" rx="175" ry="25"/><path d="M16 371h348m-170-24-18 49"/>
+      </g>
+      <ellipse cx="184" cy="367" rx="76" ry="6" fill="#102f53" opacity=".2"/>
+      <ellipse class="dribble-shadow" cx="292" cy="369" rx="23" ry="4" fill="#15375b" opacity=".32"/>
+      <!-- Feet stay planted under the hips throughout the bounce. -->
+      <g stroke-linejoin="round">
+        <path fill="url(#dribble-skin)" d="M151 225l31 4-17 56q0 22-9 43l-3 14-16-1 3-30q-5-14-2-30z"/>
+        <path fill="url(#dribble-skin)" d="m188 229 30-5 12 54q5 17 0 33l3 29-16 3-6-23q-7-18-6-37z"/>
+        <path fill="#192e48" d="m140 267 28 3-5 26-25-3z"/>
+        <path fill="none" stroke="#42637a" stroke-width="2" d="m141 273 24 3m-24 10 21 2"/>
+        <path fill="none" stroke="#814930" stroke-width="2" stroke-linecap="round" d="M212 279q6 4 12 0m-4 15 2 13"/>
+        <path fill="#edf7fc" d="m137 323 19 1-3 23-18 1zm76 1 18-2 3 24-18 2z"/>
+        <path fill="none" stroke="#499eb7" stroke-width="2" d="m138 329 16 1m62-1 14-2"/>
+        <g fill="#203958" stroke="#12283f" stroke-width="2">
+          <path d="m134 339 20 1 3 14q2 10-3 12h-34q-6-1-5-6 1-6 10-9z"/>
+          <path d="m214 340 20-1 8 12q10 4 10 12 0 3-5 3h-32q-5-2-3-10z"/>
+        </g>
+        <g fill="none" stroke-linecap="round">
+          <path stroke="#80e6ee" stroke-width="4" d="M117 363q16 3 37 0m60 0q19 3 35 0"/>
+          <path stroke="#e4f5fa" stroke-width="2" d="m133 347 10 3m-14 2 11 3m84-5 10-3m-6 8 10-3"/>
+        </g>
+      </g>
+      <g class="dribble-body">
+        <!-- Relaxed right arm and the upper part of the dribbling arm. -->
+        <path fill="url(#dribble-skin)" d="M155 106q-13-3-19 12l-12 36q-3 9-3 20l-3 24-5 9-1 11q1 3 4 0l2-9 1 11q2 3 4-1l1-9 3 5q3 1 3-3l-3-13 9-30 18-34z"/>
+        <path fill="#243952" d="m123 159 14 5-8 31-12-3 3-20z"/>
+        <path fill="url(#dribble-skin)" d="M211 105q12-3 18 10l17 35q6 11-2 17-8 5-15-4l-21-30z"/>
+        <path fill="none" stroke="#dc9462" stroke-width="3" stroke-linecap="round" d="M220 114q5 6 8 15"/>
+        <!-- Front of the uniform. -->
+        <path fill="#192e4d" stroke="#152942" stroke-width="2" d="M148 189q35 4 71 0l7 55-35 4-8-21-7 21-35-4z"/>
+        <path fill="#223b58" d="m152 195 32 2-9 44-26-2z"/>
+        <path fill="none" stroke="#4dd5df" stroke-width="4" d="m143 239 31 4m19 0 31-4"/>
+        <path fill="url(#dribble-skin)" d="M171 81h24l1 16 12 7-24 18-25-18 12-7z"/>
+        <path fill="#854d38" d="M171 85h24l1 11q-12 7-25-3z"/>
+        <path fill="url(#dribble-jersey)" stroke="#175574" stroke-width="2" d="m148 105 18-7q3 10 17 13 13-3 18-13l17 7q-4 19 6 31l-5 59q-35 6-72 0l-5-59q10-12 6-31z"/>
+        <path fill="#16769a" d="m143 138 8-10 6 60q8 4 22 8l-31-2z"/>
+        <g fill="none" stroke-linejoin="round">
+          <path stroke="#dcfcfa" stroke-width="3" d="M166 99q4 11 17 14 14-3 19-14m-53 8q3 17-6 29m74-29q-3 19 6 29"/>
+          <path stroke="#176385" stroke-width="2" opacity=".7" d="m151 184 17 5m29 2 15-4"/>
+        </g>
+        <path fill="#f4fbff" stroke="#185b79" stroke-width="1.5" stroke-linejoin="round" d="M169 134h28v6l-16 29h-10l17-28h-19z"/>
+        <!-- Both eyes and shoulders face the viewer. -->
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <path fill="#ad6948" d="M164 64q-9-7-9 2 0 9 9 11zm38 0q9-7 9 2 0 9-9 11z"/>
+          <path fill="url(#dribble-skin)" stroke="#75432f" stroke-width="1.3" d="M162 52q2-18 21-18t21 18l-1 19q-1 9-8 16-6 6-12 6t-13-6q-7-7-8-16z"/>
+          <path fill="#242633" d="M161 65q-5-2-4-10-5-4-1-10-2-6 4-9 0-6 7-7 3-6 10-4 5-5 11-1 7-3 12 2 6-1 9 5 6 2 5 9 5 6 0 11 1 7-7 14l-2 5-2-14-1-7q-7 1-10-4-5 5-11 3-5 4-11 1l-4 6-2 13z"/>
+          <path fill="none" stroke="#34303a" stroke-width="2.5" d="M161 40q1-6 7-6m9-4q5-3 9 0m9 1q6-1 8 4"/>
+          <path fill="none" stroke="#422d2c" stroke-width="2.3" d="M167 57q5-2 10 0m12 0q5-2 10 0"/>
+          <path fill="#fff0da" d="M167 63q5-4 10 0-5 3-10 0zm22 0q5-4 10 0-5 3-10 0z"/>
+          <g fill="#2c292b"><circle cx="172" cy="62.7" r="1.8"/><circle cx="194" cy="62.7" r="1.8"/></g>
+          <path fill="none" stroke="#86492f" stroke-width="1.6" d="m183 65-2 8q2 2 5 0"/>
+          <path fill="none" stroke="#60392f" stroke-width="1.8" d="M176 80q7 3 14 0"/>
+        </g>
+        <!-- Forearm hinges at the elbow; fingertips meet the top of the ball. -->
+        <g class="dribble-arm">
+          <path fill="url(#dribble-skin)" d="M234 151q4-3 12 1l25 12 12 3q6 0 10 4l9 10q2 4-2 4l-10-9-2 1 8 9q1 4-3 2l-11-10-6-1-8-2-32-7q-8-2-7-9 0-5 5-8z"/>
+          <path fill="none" stroke="#df9867" stroke-width="2" stroke-linecap="round" d="m243 155 21 10"/>
+          <path stroke="#192f4d" stroke-width="5" d="m271 164-3 10"/>
+        </g>
+      </g>
+      <g class="dribble-ball">
+        <circle cx="292" cy="207" r="20" fill="url(#dribble-leather)" stroke="#6d391f" stroke-width="1.7"/>
+        <g fill="none" stroke="#783e21" stroke-width="1.65">
+          <path d="m275 197 34 20m-27 7 20-34m-29 14q19 8 17 23m5-40q0 15 17 20"/>
+        </g>
+      </g>
+    </svg>`;
   }
   function wire(root){root.querySelectorAll('[data-extra-go]').forEach(n=>n.onclick=()=>go(n.dataset.extraGo));root.querySelectorAll('img').forEach(i=>i.onerror=()=>{i.hidden=true;});}
   function home(root, liveStandouts){
     const A=standings.find(t=>t.alias===a), B=standings.find(t=>t.alias===b);const p=predict(A,B);
-    root.innerHTML=`<div class="hero"><div class="hero-copy"><span class="eyebrow">BEYOND THE BOX SCORE</span><h1>Тоглолтыг ойлго.<br><span class="gradient-text">Өөрийн тавыг бүтээ.</span></h1><p>Хэн хожих вэ? Хэн юугаараа илүү вэ? NBA-ийн тоог тайлбартай харж, бүрэлдэхүүнээ 3D талбайд турш.</p><div class="hero-buttons"><button class="btn" data-extra-go="match">Ялалтын таамаг →</button><button class="btn alt" data-extra-go="replays">Тоглолтын явц · 3D →</button></div><div class="mini-nav"><span class="pill green">${teams.length} NBA TEAMS</span><span class="pill purple">3D INTERACTIVE</span>
+    root.innerHTML=`<div class="hero home-hero"><div class="hero-copy"><span class="eyebrow">BEYOND THE BOX SCORE</span><h1>Тоглолтыг ойлго.<br><span class="gradient-text">Өөрийн тавыг бүтээ.</span></h1><p>Хэн хожих вэ? Хэн юугаараа илүү вэ? NBA-ийн тоог тайлбартай харж, бүрэлдэхүүнээ 3D талбайд турш.</p><div class="hero-buttons"><button class="btn" data-extra-go="match">Ялалтын таамаг →</button><button class="btn alt" data-extra-go="replays">Тоглолтын явц · 3D →</button></div><div class="mini-nav"><span class="pill green">${teams.length} NBA TEAMS</span><span class="pill purple">3D INTERACTIVE</span>
       <span class="pill green">${players.length} PLAYERS</span>
-      <span class="pill purple">${data.pbp.periods.reduce((count, period) => count + period.events.length, 0)} ARCHIVED EVENTS</span></div></div><div class="hero-court">${court()}</div><div class="hero-pred"><div class="panel-head"><h3>⚡ Хэн хожих вэ?</h3><span class="pill">АРХИВ</span></div><div class="duo"><div>${logo(A)}<strong>${A.alias}</strong><span class="meta">${A.wins}–${A.losses}</span></div><span class="vs">VS</span><div>${logo(B)}<strong>${B.alias}</strong><span class="meta">${B.wins}–${B.losses}</span></div></div><div class="row"><strong class="teal">${p}%</strong><span class="meta">ЗАГВАРЫН ТООЦОО</span><strong class="violet">${100-p}%</strong></div><div class="probbar" style="--percent:${p}%"></div><p class="muted-note">Улирлын статистикт суурилсан туршилтын загвар</p><button class="btn alt" data-extra-go="match">Тооцооллыг үзэх →</button></div></div>
+      <span class="pill purple">${data.pbp.periods.reduce((count, period) => count + period.events.length, 0)} ARCHIVED EVENTS</span></div></div>${dribbler()}<div class="hero-pred"><div class="panel-head"><h3>⚡ Хэн хожих вэ?</h3><span class="pill">АРХИВ</span></div><div class="duo"><div>${logo(A)}<strong>${A.alias}</strong><span class="meta">${A.wins}–${A.losses}</span></div><span class="vs">VS</span><div>${logo(B)}<strong>${B.alias}</strong><span class="meta">${B.wins}–${B.losses}</span></div></div><div class="row"><strong class="teal">${p}%</strong><span class="meta">ЗАГВАРЫН ТООЦОО</span><strong class="violet">${100-p}%</strong></div><div class="probbar" style="--percent:${p}%"></div><p class="muted-note">Улирлын статистикт суурилсан туршилтын загвар</p><button class="btn alt" data-extra-go="match">Тооцооллыг үзэх →</button></div></div>
     <div class="grid g3"><article class="panel"><div class="panel-head"><h3>♛ Fantasy баг</h3><span class="pill green">5 ТОГЛОГЧ</span></div><p>Таван тоглогч сонго. PTS, REB, AST зэрэг улирлын үзүүлэлтээр fantasy оноогоо хар.</p><div class="mini-nav">${['PG','SG','SF','PF','C'].map(r=>`<span class="pill">${r}</span>`).join('')}</div><button class="btn alt" data-extra-go="fantasy">Багаа бүрдүүлэх →</button></article><article class="panel"><div class="panel-head"><h3>◎ Өдрийн таамаг</h3><span class="pill purple">АРХИВЫН ДАСГАЛ</span></div><p>Хадгалсан тоглолтын ялагчийг сонгоод үр дүнтэй харьцуул. Өөрийн зөв таамгийн тоог хяна.</p><button class="btn alt" data-extra-go="challenge">Таамаг хийх →</button></article><article class="panel"><div class="panel-head"><h3>✦ 82–0 тоглоом</h3><span class="pill warn">ШИНЭ</span></div><p>Санамсаргүй сонголтоос таван байрлал дүүргэ. Улирлын симуляцаа ажиллуулж рекордоо хадгал.</p><button class="btn alt" data-extra-go="season82">Улирлаа эхлүүлэх →</button></article></div>
-    <div class="grid g2 home-bottom"><article class="panel"><div class="panel-head"><h3>Архивын тоглолт</h3><span class="pill">2025.10.22 · УБ</span></div><div class="duo"><div>${logo(data.pbp.home)}<strong>OKC</strong></div><strong class="big-num">125 : 124</strong><div>${logo(data.pbp.away)}<strong>HOU</strong></div></div><p>Хоёр нэмэлт үе · Box score, гарааны тав, үйл явдал бүрийг үз.</p><button class="btn" data-extra-go="replays">Тоглолтыг нээх →</button></article><article class="panel home-standouts"></article></div>`;
+    <div class="grid g2 home-bottom"><article class="panel archive-game">
+      <div class="panel-head"><h3>Архивын тоглолт</h3><span class="pill">2025.10.22 · УБ</span></div>
+      <div class="duo">
+        <div>${logo(data.pbp.home)}<strong>OKC</strong></div>
+        <strong class="big-num">125 : 124</strong>
+        <div>${logo(data.pbp.away)}<strong>HOU</strong></div>
+      </div>
+      <p>Хоёр нэмэлт үе · Box score, гарааны тав, үйл явдал бүрийг үз.</p>
+      <button class="btn" data-extra-go="replays">Тоглолтыг нээх →</button>
+    </article><article class="panel home-standouts"></article></div>`;
     wire(root);
     window.HomeStandouts.render(root.querySelector('.home-standouts'), liveStandouts);
   }

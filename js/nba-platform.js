@@ -57,6 +57,9 @@
     yearSelect.onchange = stageSelect.onchange = () => { year = yearSelect.value; stage = stageSelect.value; boot(); };
     const footer = document.querySelector('.footer');
     footer.replaceChildren(E('span', '', '© COURTSIDE IQ · Not affiliated with the NBA'), E('span', '', 'Source: Sportradar NBA · Predictions and movement are estimates'));
+    const modeLink = E('a', '', NBAData.mode === 'snapshot' ? 'API горим' : 'Жишээ горим');
+    modeLink.href = NBAData.mode === 'snapshot' ? '?data=live' : '?data=snapshot';
+    footer.append(modeLink);
     const oldSearch = document.getElementById('globalSearch'), search = oldSearch.cloneNode(true);
     oldSearch.replaceWith(search);
     search.placeholder = 'Search NBA players…';

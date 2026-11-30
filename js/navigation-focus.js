@@ -18,8 +18,19 @@
  setTheme(currentTheme === 'light' ? 'light' : 'dark');
  theme.onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
  const navigateOriginal=window.navigate;window.navigate=id=>navigateOriginal(['season82'].includes(id)?'dashboard':id);
+ const home = document.getElementById('dashboard');
+ function sizeHomeHero() {
+   if (!home.offsetParent) return;
+   // Use layout offsets so scrolling and the page entrance animation do not change the height.
+   let top = 0;
+   for (let el = home; el; el = el.offsetParent) top += el.offsetTop;
+   home.style.setProperty('--home-top', top + 'px');
+ }
+ const headerSizes = new ResizeObserver(sizeHomeHero);
+ document.querySelectorAll('.topbar, .api-seasonbar').forEach(el => headerSizes.observe(el));
  function refresh(){const id=location.hash.slice(1)||'dashboard';const group=groups.findIndex(g=>g[1].some(i=>i[0]===id));buttons.forEach((b,i)=>{b.classList.toggle('active',i===group);if(i===group)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});tabs.replaceChildren();for(const [target,title]of groups[group]?.[1]||[]){const b=document.createElement('button');b.textContent=title;b.classList.toggle('active',target===id);b.onclick=()=>navigate(target);tabs.append(b);}tabs.hidden=(groups[group]?.[1].length||0)<2;document.body.classList.toggle('match-mode',['live','replays'].includes(id));
- const home=document.getElementById('dashboard');home.querySelectorAll('[data-extra-go="season82"],[data-extra-go="media"]').forEach(b=>b.closest('article')?.remove());home.querySelectorAll('.hero-court').forEach(n=>n.hidden=true);home.querySelector('.hero')?.classList.add('focused-home');
+ home.querySelectorAll('[data-extra-go="season82"],[data-extra-go="media"]').forEach(b=>b.closest('article')?.remove());
+ if (id === 'dashboard') sizeHomeHero();
  }
  window.addEventListener('iq-route',refresh);window.addEventListener('courtside-data',()=>requestAnimationFrame(refresh));new MutationObserver(()=>{const home=document.getElementById('dashboard');if(home.querySelector('[data-extra-go="season82"]'))refresh();}).observe(document.getElementById('dashboard'),{childList:true,subtree:true});refresh();
 })();

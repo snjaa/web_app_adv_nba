@@ -45,12 +45,4 @@
         return Object.hasOwn(d, type) ? result(d[type]) : missing();
     }
     window.NBAData = { mode, fetch: request };
-    const notice = document.getElementById('data-notice');
-    notice.append(document.createTextNode(mode === 'snapshot'
-        ? 'ХАДГАЛСАН ЖИШЭЭ · 2025–26 улирал · Шууд мэдээлэл биш. 30 багийн хүснэгт, тоглогчдын улирлын үзүүлэлт, 2025-10-22 (УБ) тоглолтын бүртгэл. '
-        : 'API ГОРИМ · Дотоод JavaScript серверээр өгөгдөл авна. '));
-    const link = document.createElement('a');
-    link.href = mode === 'snapshot' ? '?data=live' : '?data=snapshot';
-    link.textContent = mode === 'snapshot' ? 'API горим' : 'Жишээ горим';
-    notice.append(link);
 })();

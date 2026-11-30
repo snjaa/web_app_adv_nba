@@ -319,8 +319,34 @@
                 this.busy = false;
             this.lastPoll = Math.max(this.lastPoll, Date.now());
         } }
-        buildTimeline() { const list = this.n('timeline'); list.replaceChildren(); this.events.forEach((e, i) => { const b = make('button', 'nba-event-row'); b.type = 'button'; b.append(make('time', '', `${e.periodLabel} ${e.clock || '—'}`), make('span', '', CourtStudio.classify(e).title), make('b', '', `${e.home_points ?? '—'}–${e.away_points ?? '—'}`)); const actor = (e.statistics || []).find(s => s.player)?.player; if (actor)
-            b.querySelector('span').append(media.avatar(this.roster.get(actor.id) || actor)); b.onclick = () => this.seek(i); list.append(b); }); this.filterTimeline(); }
+        buildTimeline() {
+            const list = this.n('timeline');
+            list.replaceChildren();
+            this.events.forEach((event, index) => {
+                const row = make('button', 'nba-event-row');
+                row.type = 'button';
+                const play = CourtStudio.classify(event);
+                const description = make('span', 'timeline-play', play.title);
+                const stats = event.statistics || [];
+                const action = play.shot || stats.find(s => play.kind === 'foul'
+                    ? s.type?.endsWith('foul') : s.type === play.kind);
+                const actor = action ? action.player : stats.find(s => s.player)?.player;
+                if (actor) {
+                    const player = { ...this.roster.get(actor.id), ...actor };
+                    const name = player.full_name || [player.first_name, player.last_name].filter(Boolean).join(' ');
+                    const number = player.jersey_number;
+                    const label = [name, number != null && number !== '' ? '#' + number : ''].filter(Boolean).join(' ');
+                    const identity = make('span', 'timeline-player');
+                    identity.append(make('span', 'timeline-player-name', label), media.avatar(player));
+                    description.append(identity);
+                }
+                row.append(make('time', '', `${event.periodLabel} ${event.clock || '—'}`), description,
+                    make('b', '', `${event.home_points ?? '—'}–${event.away_points ?? '—'}`));
+                row.onclick = () => this.seek(index);
+                list.append(row);
+            });
+            this.filterTimeline();
+        }
         render() {
             const e = this.events[this.index];
             if (!e)
