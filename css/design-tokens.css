@@ -1,14 +1,40 @@
-:root{color-scheme:dark;
---bg:#050915;
---panel:#0c1529;
---panel2:#0f1c33;
---line:rgba(153,193,255,.16);
---muted:#92a6c6;
---text:#eff6ff;
---blue:#37b7ff;
---teal:#25f1c7;
---violet:#a274ff;
---gold:#ffba55;
---red:#ff7383;
---radius:19px;
---shadow:0 4px 16px rgb(0 0 0 / 16%)}
+/* Components use paired surface and ink colors when the theme changes. */
+:root {
+  color-scheme: dark;
+  --bg: #050915;
+  --panel: #0c1529;
+  --panel2: #0f1c33;
+  --line: rgba(153,193,255,.16);
+  --text: #eff6ff;
+  --muted: #a4b6ce;
+  --blue: #57c2ff;
+  --teal: #47e6c3;
+  --violet: #bc9aff;
+  --gold: #ffca78;
+  --danger-ink: #ffacb7;
+  --focus-input: #102039;
+  --radius: 19px;
+  --shadow: 0 4px 16px rgb(0 0 0 / 16%);
+  --focus-shadow: var(--shadow);
+  --headline-gradient: linear-gradient(95deg, #7bcbff, #c391ff);
+  --action-fill: linear-gradient(105deg, #1064af, #5943b5);
+  --action-hover: linear-gradient(105deg, #12589a, #503aa9);
+  --on-action: #fff;
+}
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #f0f6fd;
+  --panel: #fff;
+  --panel2: #e8f1fc;
+  --line: #b9cfe9;
+  --text: #172f50;
+  --muted: #49627e;
+  --blue: #095f9e;
+  --teal: #00685e;
+  --violet: #6843a5;
+  --gold: #82500d;
+  --danger-ink: #9d334c;
+  --focus-input: #f3f8ff;
+  --shadow: 0 3px 12px rgb(39 71 105 / 6%);
+  --headline-gradient: linear-gradient(95deg, #1266a3, #7044a9);
+}

@@ -7,12 +7,14 @@
   const form = document.getElementById('auth-form');
   const notice = document.getElementById('auth-message');
   const account = document.getElementById('account');
+  const photoForm = document.getElementById('photo-form');
+  let photoOwner = null;
   const text = (id, value) => { document.getElementById(id).textContent = value; };
-  async function api(path, data) {
+  async function api(path, data, headers = {}) {
     let response;
     try { response = await fetch(path, { method: data === undefined ? 'GET' : 'POST', credentials: 'same-origin',
-      headers: data === undefined ? {} : { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
-      body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' }); }
+      headers: data === undefined ? {} : { 'Content-Type': data instanceof Blob ? data.type : 'application/json', 'X-CSRF-Protection': '1', ...headers },
+      body: data instanceof Blob ? data : JSON.stringify(data), cache: 'no-store' }); }
     catch { throw new Error('Сервертэй холбогдож чадсангүй. node server.js ажиллаж байгаа эсэхийг шалгана уу.'); }
     let body;
     try { body = await response.json(); }
@@ -36,7 +38,20 @@
     text('auth-submit', tab === 'register' ? 'Аккаунт үүсгэх' : 'Нэвтрэх');
     dialog.querySelectorAll('[data-auth-tab]').forEach(b => { b.classList.toggle('active', b.dataset.authTab === tab); b.setAttribute('aria-pressed', String(b.dataset.authTab === tab)); });
   }
+  function renderPhoto() {
+    for (const img of document.querySelectorAll('[data-account-photo]')) {
+      img.hidden = !user?.avatarUrl;
+      if (img.hidden) img.removeAttribute('src');
+      else if (img.getAttribute('src') !== user.avatarUrl) img.src = user.avatarUrl;
+    }
+    if (photoOwner !== user?.id) {
+      photoOwner = user?.id;
+      photoForm.reset();
+      photoForm.querySelector('[role=status]').textContent = '';
+    }
+  }
   function render() {
+    renderPhoto();
     document.body.classList.toggle('is-member', !!user);
     document.querySelectorAll('[data-nav]').forEach(b => {
       const locked = !publicPages.has(b.dataset.nav) && !user;
@@ -44,6 +59,8 @@
       if (locked) b.setAttribute('title', 'Нэвтэрч ашиглах'); else b.removeAttribute('title');
     });
     document.getElementById('account-entry').hidden = !user;
+    document.getElementById('logout-button').hidden = !user;
+    if (!user) document.getElementById('logout-message').hidden = true;
     document.getElementById('guest-entry').hidden = !!user;
     text('session-label', loading ? 'Шалгаж байна…' : user ? user.name : 'Зочин');
     text('member-greeting', user ? user.name : 'Миний аккаунт');
@@ -94,6 +111,51 @@
   dialog.addEventListener('cancel', () => { nextPage = null; });
   document.getElementById('guest-entry').onclick = () => open();
   document.getElementById('account-entry').onclick = () => window.navigate('account');
+  async function preparePhoto(file) {
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+      throw new Error('JPG, PNG эсвэл WebP зураг сонгоно уу.');
+    if (file.size > 5 * 1024 * 1024) throw new Error('5 МБ хүртэлх хэмжээтэй зураг сонгоно уу.');
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+      image.src = url;
+      await image.decode();
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 320;
+      canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2,
+        (image.naturalHeight - side) / 2, side, side, 0, 0, 320, 320);
+      const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (png) return png;
+    } catch {
+      // Invalid or unreadable files share the same user-facing error.
+    } finally { URL.revokeObjectURL(url); }
+    throw new Error('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.');
+  }
+  photoForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const owner = user?.id;
+    if (!owner) return open('account');
+    const button = photoForm.querySelector('button');
+    const status = photoForm.querySelector('[role=status]');
+    button.disabled = true;
+    status.textContent = 'Зургийг хадгалж байна…';
+    try {
+      const png = await preparePhoto(photoForm.elements.photo.files[0]);
+      if (user?.id !== owner) return;
+      const result = await api('/api/account/avatar', png, { 'X-Account-Id': owner });
+      if (user?.id !== owner) return;
+      authRevision++;
+      user = { ...user, avatarUrl: result.user.avatarUrl };
+      renderPhoto();
+      photoForm.reset();
+      status.textContent = 'Профайл зураг хадгалагдлаа.';
+    } catch (e) {
+      if (user?.id !== owner) return;
+      status.textContent = e.message;
+      if (e.status === 401 || e.status === 409) await sync();
+    } finally { button.disabled = false; }
+  });
   form.addEventListener('submit', async e => {
     e.preventDefault(); const button = document.getElementById('auth-submit'); button.disabled = true; notice.textContent = 'Түр хүлээнэ үү…';
     const data = Object.fromEntries(new FormData(form));
@@ -119,9 +181,11 @@
     } finally { button.disabled = false; }
   }));
   document.getElementById('logout-button').onclick = async e => {
+    const status = document.getElementById('logout-message');
+    status.hidden = true;
     e.currentTarget.disabled = true;
     try { await api('/api/auth/logout', {}); signedOut(); }
-    catch (err) { text('account-message', err.message); }
+    catch (err) { status.hidden = false; status.textContent = err.message; }
     finally { document.getElementById('logout-button').disabled = false; }
   };
   window.addEventListener('hashchange', () => {

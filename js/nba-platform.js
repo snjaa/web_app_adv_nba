@@ -180,9 +180,35 @@
         injury.classList.add('injury-summary');
         note(injury, 'Төлөвийг ойлгох нь: Out — тоглохгүй; Doubtful — тоглох магадлал бага; Questionable — оролцох эсэх тодорхойгүй; Day To Day — өдөр бүр үнэлнэ. Эцсийн шийдвэр шинэчлэгдэж болно.');
         area.append(injury);
-        const career = (p.seasons || []).filter(s => s.type === 'REG').map(s => ({ year: s.year, teams: s.teams, stat: combine(s.teams || []) })).sort((a, b) => b.year - a.year);
+        const career = (p.careerSeasons ?? p.seasons ?? [])
+            .filter(s => s.type === 'REG' && s.teams?.length)
+            .map(s => ({ year: Number(s.year), teams: s.teams, stat: combine(s.teams) }))
+            .sort((a, b) => b.year - a.year);
         const history = card('Career by season');
-        history.append(table(['Season', 'Teams', 'GP', 'PTS', 'REB', 'AST'], career.map(s => [s.year + '–' + String(s.year + 1).slice(-2), (() => { const n = E('span', 'nba-match-identities'); s.teams.forEach(t => n.append(teamLabel(t, t.alias || t.name))); return n; })(), s.stat.total.games_played ?? '—', N(s.stat.average.points), N(s.stat.average.rebounds), N(s.stat.average.assists)])));
+        const seasonName = y => y + '–' + String(y + 1).slice(-2);
+        if (career.length) {
+            const rows = career.map(s => {
+                const clubs = E('span', 'nba-match-identities');
+                for (const t of s.teams) {
+                    const games = s.teams.length > 1 && Number.isFinite(t.total?.games_played)
+                        ? ' · ' + t.total.games_played + ' тоглолт' : '';
+                    clubs.append(teamLabel(t, (t.alias || t.name) + games));
+                }
+                const { total, average } = s.stat;
+                return [seasonName(s.year), clubs, total.games_played ?? '—', N(average.points), N(average.rebounds), N(average.assists)];
+            });
+            history.append(table(['Улирал', 'Баг', 'Тоглолт', 'PTS', 'REB', 'AST'], rows));
+            note(history, 'Үндсэн улирал · Оноо, самбар, дамжуулалт нь нэг тоглолтын дундаж.');
+        } else {
+            note(history, p.careerSeasons ? '2025–26 оны улирал дуустал NBA-ийн үндсэн улиралд тоглоогүй.' : 'Үндсэн улирлын замналын мэдээлэл ирээгүй байна.');
+        }
+        if (p.careerSeasons?.length) {
+            const source = E('a', '', 'Basketball Reference · Улирал бүрийн статистик');
+            source.href = 'https://www.kaggle.com/datasets/sumitrodatta/nba-aba-baa-stats';
+            const credit = E('p', 'secinfo');
+            credit.append(source);
+            history.append(credit);
+        }
         const qualifying = career.filter(s => s.stat.total.games_played >= 20).sort((a, b) => b.stat.average.points - a.stat.average.points);
         if (qualifying.length) {
             const peak = E('div', 'achievement-tile');
@@ -202,15 +228,40 @@
             area.replaceChildren(E('p', 'api-message', e.message));
     } }
     function standingTeams() { return (standings?.conferences || []).flatMap(c => (c.divisions || []).flatMap(d => (d.teams || []).map(t => ({ ...t, conference: c.name })))); }
-    function renderStandings() { const root = title('standings', 'League Standings', 'All 30 teams · selected season and phase · official conference ranks when supplied.'); if (!standings) {
-        message(root, 'Standings unavailable or loading for this season.');
-        return;
-    } const grid = E('div', 'api-two'); for (const c of standings.conferences || []) {
-        const box = card(c.name);
-        const rows = (c.divisions || []).flatMap(d => d.teams || []).sort((a, b) => (a.rank?.conference ?? 99) - (b.rank?.conference ?? 99) || (b.win_pct || 0) - (a.win_pct || 0));
-        box.append(table(['Rank', 'Team', 'W', 'L', 'PCT', 'Streak'], rows.map(t => [t.rank?.conference ?? '—', teamLabel(t), t.wins ?? '—', t.losses ?? '—', pct(t.win_pct), t.streak ? `${t.streak.kind} ${t.streak.length}` : '—'])));
-        grid.append(box);
-    } root.append(grid); note(root, `${standingTeams().length} teams returned · ${label()}`); }
+    function renderStandings() {
+        const root = title('standings', 'Лигийн хүснэгт', 'Сонгосон улирлын багуудын байр, хожил, хожигдлыг бүсээр нь харуулна.');
+        const conferences = standings?.conferences || [];
+        if (!conferences.length) {
+            message(root, 'Сонгосон улирлын хүснэгт ачаалж байна эсвэл мэдээлэл алга.');
+            return;
+        }
+        const grid = E('div', 'api-two league-standings');
+        const conferenceRank = team => team.rank?.conference ?? team.calc_rank?.conf_rank;
+        for (const conference of conferences) {
+            const conferenceName = { EASTERN: 'Зүүн бүс', WESTERN: 'Баруун бүс' }[conference.alias] || conference.name;
+            const box = card(conferenceName);
+            const teams = (conference.divisions || []).flatMap(division => division.teams || []);
+            teams.sort((a, b) => (conferenceRank(a) ?? Infinity) - (conferenceRank(b) ?? Infinity)
+                || (b.win_pct ?? 0) - (a.win_pct ?? 0));
+            const rows = teams.map(team => {
+                const streak = team.streak;
+                const streakLabel = { win: 'хожил', loss: 'хожигдол' }[streak?.kind];
+                return [
+                    conferenceRank(team) ?? '—', teamLabel(team), team.wins, team.losses, pct(team.win_pct),
+                    streakLabel ? `${streak.length} ${streakLabel}` : '—'
+                ];
+            });
+            if (rows.length) {
+                const standingsTable = table(['Байр', 'Баг', 'Хожил', 'Хожигдол', 'Хожлын хувь', 'Дараалал'], rows);
+                standingsTable.querySelector('table').setAttribute('aria-label', conferenceName);
+                box.append(standingsTable);
+            } else {
+                note(box, 'Энэ бүсийн багийн мэдээлэл алга.');
+            }
+            grid.append(box);
+        }
+        root.append(grid);
+    }
     function renderTeams() { const root = title('teams', 'Team Analytics', 'Team season averages, current rosters and recorded recent results.'); const grid = E('div', 'api-team-grid'), rows = standingTeams(); for (const t of teamList) {
         const box = card(name(t));
         box.prepend(media.avatar(t, 'team', true));
@@ -276,10 +327,77 @@
         note(spot, `${day()} · Daily selection in Ulaanbaatar time. Discovery pool: 3–15 PPG and at least 20 games; this is a statistical proxy for less prominent players.`);
     }
     else
-        note(spot, completed === teamList.length ? 'No eligible players in this season.' : 'Selecting after the league player pool finishes loading…'); grid.append(spot); root.append(grid); const sched = card('Upcoming games'); sched.id = 'api-upcoming'; root.append(sched); renderUpcoming(); const injuryBox = card('Latest injury report'); const list = injuries?.teams?.flatMap(t => (t.players || []).flatMap(p => (p.injuries || []).map(i => ({ t, p, i })))).sort((a, b) => String(b.i.update_date).localeCompare(String(a.i.update_date))).slice(0, 10); if (list?.length)
-        injuryBox.append(table(['Player', 'Team', 'Status', 'Injury', 'Report date'], list.map(({ t, p, i }) => [playerLink(p), teamLabel(t, t.alias), i.status, i.desc, i.update_date])));
-    else
-        note(injuryBox, injuries ? 'No active injury entries returned.' : 'Injury feed unavailable.'); root.append(injuryBox); }
+        note(spot, completed === teamList.length ? 'No eligible players in this season.' : 'Selecting after the league player pool finishes loading…'); grid.append(spot); root.append(grid); const sched = card('Upcoming games'); sched.id = 'api-upcoming'; root.append(sched); renderUpcoming(); }
+    const injuryStatuses = new Map([
+        ['out', 'Тоглохгүй'],
+        ['out for season', 'Улирал дуустал тоглохгүй'],
+        ['day to day', 'Өдөр бүр үнэлнэ'],
+        ['doubtful', 'Тоглох магадлал бага'],
+        ['questionable', 'Тоглох эсэх тодорхойгүй'],
+        ['probable', 'Тоглох магадлал өндөр']
+    ]);
+    const injuryCard = card();
+    injuryCard.classList.add('injury-report');
+    const injurySearch = E('input', 'formcontrol');
+    injurySearch.type = 'search';
+    injurySearch.placeholder = 'Тоглогч эсвэл баг хайх';
+    injurySearch.setAttribute('aria-label', injurySearch.placeholder);
+    injurySearch.addEventListener('input', renderInjuryReport);
+    const injuryMessage = E('p', 'api-message');
+    injuryMessage.setAttribute('role', 'status');
+    const injuryResults = E('div');
+    injuryCard.append(
+        E('h1', 'pagetitle', 'Талбайн гаднах мэдээ'),
+        E('p', 'secinfo', NBAData.mode === 'snapshot'
+            ? 'Гэмтэл, тоглох боломжийн төлөв · Архивын тайлан'
+            : 'Гэмтэл, тоглох боломжийн төлөв · Sportradar NBA'),
+        injurySearch, injuryMessage, injuryResults
+    );
+    document.getElementById('injuries').append(injuryCard);
+
+    function renderInjuryReport() {
+        injuryResults.replaceChildren();
+        injurySearch.disabled = !injuries;
+        if (!injuries) {
+            injuryMessage.textContent = injuries === null
+                ? 'Гэмтлийн тайланг ачаалж чадсангүй.'
+                : 'Гэмтлийн тайланг ачаалж байна…';
+            return;
+        }
+        const query = injurySearch.value.trim().toLowerCase();
+        const reports = (injuries.teams || []).flatMap(team => (team.players || []).flatMap(player =>
+            (player.injuries || []).map(report => ({ team, player, report }))
+        ));
+        const matching = reports.filter(({ team, player }) =>
+            [playerName(player), name(team), team.alias].join(' ').toLowerCase().includes(query)
+        ).sort((a, b) => (b.report.update_date || '').localeCompare(a.report.update_date || ''));
+        injuryMessage.textContent = matching.length ? '' : reports.length
+            ? 'Хайлтад тохирох мэдээ олдсонгүй.'
+            : 'Тайланд бүртгэгдсэн мэдээ алга.';
+        if (!matching.length)
+            return;
+        const rows = matching.map(({ team, player, report }) => {
+            const status = report.status?.trim();
+            return [
+                media.label(player, 'player', playerName(player)),
+                teamLabel(team, team.alias),
+                injuryStatuses.get(status?.toLowerCase().replaceAll('-', ' ')) || status || '—',
+                report.desc || '—',
+                report.update_date?.slice(0, 10) || '—'
+            ];
+        });
+        const reportTable = table(['Тоглогч', 'Баг', 'Төлөв', 'Шалтгаан', 'Мэдээлсэн огноо'], rows);
+        reportTable.querySelector('table').setAttribute('aria-label', 'Гэмтэл ба тоглох боломжийн тайлан');
+        injuryResults.append(reportTable);
+    }
+
+    async function loadInjuryReport(generation) {
+        const result = await api('injuries').catch(() => null);
+        if (generation !== version)
+            return;
+        injuries = result?.data ?? null;
+        renderInjuryReport();
+    }
     let upcoming = [], scheduleError = 'Loading upcoming games…';
     function renderUpcoming() { const box = document.getElementById('api-upcoming'); if (!box)
         return; box.replaceChildren(E('h3', '', 'Upcoming games · next 7 days')); if (upcoming.length)
@@ -378,7 +496,8 @@
         failed = 0;
         standings = null;
         leaders = null;
-        injuries = null;
+        injuries = undefined;
+        renderInjuryReport();
         seasonGames = [];
         state.lineups = [[], []];
         window.dispatchEvent(new Event('courtside-data'));
@@ -395,7 +514,10 @@
             renderAll();
         }
         catch (e) {
-            loading.textContent = e.message;
+            if (gen === version) {
+                loading.textContent = e.message;
+                loadInjuryReport(gen);
+            }
             return;
         }
         const jobs = [['standings', d => standings = d], ['leaders', d => leaders = d], ['season-schedule', d => seasonGames = d.games || []]];
@@ -411,16 +533,7 @@
                 return;
             renderAll();
         }
-        try {
-            const r = await api('injuries');
-            if (gen !== version)
-                return;
-            injuries = r.data;
-        }
-        catch {
-            injuries = null;
-        }
-        renderDashboard();
+        loadInjuryReport(gen);
         loadUpcoming();
         for (const t of teamList) {
             if (gen !== version)

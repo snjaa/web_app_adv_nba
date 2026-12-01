@@ -2,8 +2,21 @@
 (() => {
     'use strict';
     const mode = new URLSearchParams(location.search).get('data') === 'live' ? 'live' : 'snapshot';
-    let snapshot;
     const load = () => Promise.resolve(window.COURTSIDE_SNAPSHOT);
+    function archivedCareer(reference) {
+        const rows = window.COURTSIDE_CAREERS?.[reference];
+        if (!rows) return undefined;
+        const seasons = new Map();
+        for (const [year, alias, games_played, points, rebounds, assists] of rows) {
+            if (!seasons.has(year)) seasons.set(year, { year, type: 'REG', teams: [] });
+            const club = window.IQExtra?.teams.find(t => t.alias === alias);
+            seasons.get(year).teams.push({
+                id: club?.id, reference: club?.reference, alias,
+                total: { games_played, points, rebounds, assists }
+            });
+        }
+        return [...seasons.values()];
+    }
     const result = (data, status = 200) => new Response(JSON.stringify(status === 200
         ? { data, fetchedAt: '2026-11-02T00:00:00Z', source: 'Saved NBA response — offline snapshot' }
         : { error: data }), { status, headers: { 'Content-Type': 'application/json' } });
@@ -31,7 +44,7 @@
             if (!player)
                 return missing();
             const bio = d.roster.players.find(x => x.id === player.id) || {}; const club=player.teams?.[0] || d.roster;
-            return result({ ...player, ...bio, team: club, seasons: [{ year: 2025, type: 'REG',
+            return result({ ...player, ...bio, team: club, careerSeasons: archivedCareer(player.reference), seasons: [{ year: 2025, type: 'REG',
                         teams: [{ ...club, players: undefined, total: player.total, average: player.average }] }] });
         }
         if (type === 'schedule' || type === 'season-schedule') {

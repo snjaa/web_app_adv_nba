@@ -7,7 +7,6 @@ const path = require('node:path');
 const derive = promisify(scrypt);
 const TTL = 7 * 24 * 60 * 60 * 1000;
 const cookieName = 'courtside_session';
-const publicUser = u => ({ id: u.id, name: u.name, email: u.email, favoriteTeam: u.favorite_team, createdAt: u.created_at });
 const error = (status, message) => Object.assign(new Error(message), { status });
 function createAuth(root) {
   const directory = process.env.AUTH_DATA_DIR || path.join(root, 'private');
@@ -23,7 +22,15 @@ function createAuth(root) {
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);`);
+    CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+    CREATE TABLE IF NOT EXISTS account_photos (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      version TEXT NOT NULL, png BLOB NOT NULL);`);
+  function publicUser(u) {
+    const photo = db.prepare('SELECT version FROM account_photos WHERE user_id=?').get(u.id);
+    return { id: u.id, name: u.name, email: u.email, favoriteTeam: u.favorite_team, createdAt: u.created_at,
+      avatarUrl: photo ? '/api/account/avatar?v=' + photo.version : null };
+  }
   const teams = new Set(['', ...JSON.parse(fs.readFileSync(path.join(root, 'data/snapshot.json'), 'utf8')).hierarchy.conferences.flatMap(c => c.divisions.flatMap(d => d.teams.map(t => t.alias)))]);
   const limits = new Map();
   let activeHashes = 0;
@@ -86,13 +93,20 @@ function createAuth(root) {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(body));
   }
+  async function readBytes(req, limit) {
+    if (Number(req.headers['content-length']) > limit) throw error(413, 'Хүсэлт хэт том байна.');
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+      size += chunk.length;
+      if (size > limit) throw error(413, 'Хүсэлт хэт том байна.');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks, size);
+  }
   async function body(req) {
     if (!req.headers['content-type']?.startsWith('application/json')) throw error(415, 'JSON хүсэлт шаардлагатай.');
-    let text = ''; let bytes = 0;
-    for await (const chunk of req) {
-      bytes += chunk.length; if (bytes > 8192) throw error(413, 'Хүсэлт хэт том байна.');
-      text += chunk;
-    }
+    const text = (await readBytes(req, 8192)).toString('utf8');
     try { const value = JSON.parse(text); if (!value || Array.isArray(value) || typeof value !== 'object') throw 0; return value; }
     catch { throw error(400, 'Хүсэлтийн бүтэц буруу байна.'); }
   }
@@ -100,6 +114,15 @@ function createAuth(root) {
     try {
       res.setHeader('Cache-Control', 'no-store');
       const route = url.pathname;
+      if (req.method === 'GET' && route === '/api/account/avatar') {
+        const u = current(req);
+        if (!u) throw error(401, 'Эхлээд нэвтэрнэ үү.');
+        const photo = db.prepare('SELECT png FROM account_photos WHERE user_id=? AND version=?').get(u.id, url.searchParams.get('v'));
+        if (!photo) throw error(404, 'Зураг олдсонгүй.');
+        res.writeHead(200, { 'Content-Type': 'image/png' });
+        res.end(photo.png);
+        return;
+      }
       if (req.method === 'GET' && route === '/api/auth/me') {
         const u = current(req); send(res, 200, { user: u ? publicUser(u) : null }); return;
       }
@@ -115,6 +138,25 @@ function createAuth(root) {
         throw error(403, 'Хүсэлтийн эх сурвалж зөвшөөрөгдөөгүй.');
       const ip = req.socket.remoteAddress;
       rate(ip + ':write', 80);
+      if (route === '/api/account/avatar') {
+        const u = current(req);
+        if (!u) throw error(401, 'Эхлээд нэвтэрнэ үү.');
+        if (req.headers['x-account-id'] !== u.id) throw error(409, 'Аккаунт солигдсон байна. Хуудсаа шинэчилнэ үү.');
+        if (req.headers['content-type'] !== 'image/png') throw error(415, 'PNG зураг шаардлагатай.');
+        const png = await readBytes(req, 512 * 1024);
+        // The profile form exports a square PNG regardless of the original image format.
+        if (png.length < 57 || !png.subarray(0, 16).equals(Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')) ||
+            png.readUInt32BE(16) !== 320 || png.readUInt32BE(20) !== 320 ||
+            !png.subarray(-12).equals(Buffer.from('0000000049454e44ae426082', 'hex'))) {
+          throw error(400, 'Профайл зургийн өгөгдөл буруу байна.');
+        }
+        const owner = current(req);
+        if (owner?.id !== u.id) throw error(401, 'Дахин нэвтэрнэ үү.');
+        db.prepare(`INSERT INTO account_photos (user_id,version,png) VALUES (?,?,?)
+          ON CONFLICT(user_id) DO UPDATE SET version=excluded.version,png=excluded.png`).run(u.id, randomUUID(), png);
+        send(res, 200, { user: publicUser(owner) });
+        return;
+      }
       const b = await body(req);
       if (route === '/api/auth/register') {
         rate(ip + ':register', 10);

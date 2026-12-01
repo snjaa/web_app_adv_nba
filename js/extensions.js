@@ -175,12 +175,6 @@
   }
   function download(name,text,mime){const u=URL.createObjectURL(new Blob([text],{type:mime}));const a=E('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
   function shareRun(r){const names=r.ids.map(id=>full(records.get(id)));download('COURTSIDE-82-0.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650"><rect width="1000" height="650" fill="#050915"/><g font-family="Arial" fill="#eff6ff"><text x="60" y="80" font-size="30">COURTSIDE IQ · 82–0</text><text x="60" y="220" fill="#37b7ff" font-size="110">${r.wins} – ${82-r.wins}</text>${names.map((n,i)=>`<text x="60" y="${300+i*45}" font-size="25">${roles[i]} · ${esc(n)}</text>`).join('')}<text x="60" y="600" font-size="18">2025 archive · Simulation · Fantasy index ${fmt(r.score)}</text></g></svg>`,'image/svg+xml');}
-  function injuries(){
-    const root=$('injuries');title(root,'INJURY REPORT','Гэмтэл ба бүрэлдэхүүний мэдээ','Оруулсан архивын мэдээ. Өнөөдрийн тоглох эсэхийг батлах мэдээлэл биш.');
-    const list=data.injuries.teams.flatMap(t=>(t.players||[]).flatMap(p=>(p.injuries||[]).map(i=>({t,p,i}))));
-    const q=E('input','form');q.placeholder='Тоглогч эсвэл баг хайх';q.setAttribute('aria-label',q.placeholder);const results=E('div','grid g3 home-bottom');root.append(q,results);
-    function draw(){results.replaceChildren();list.filter(x=>(full(x.p)+' '+teamName(x.t)).toLowerCase().includes(q.value.toLowerCase())).forEach(({t,p,i})=>{const n=panel(full(p));n.append(E('p','',teamName(t)),E('strong','pill warn',({Out:'Тоглохгүй',Questionable:'Тодорхойгүй',Doubtful:'Тоглох магадлал бага',Probable:'Тоглох боломжтой'})[i.status]||i.status),E('p','',i.desc),E('small','meta',i.update_date));results.append(n);});if(!results.children.length)results.append(E('p','','Тохирох мэдээ алга.'));}q.oninput=draw;draw();
-  }
   function plans(){const root=$('plans');title(root,'COURTSIDE IQ PRO','Үзэхээс цааш — өөрийнхөөрөө шинжил','Үндсэн тоглолт, график, баг, тоглогчдын мэдээллийг бүртгэлгүй үзнэ.');
  const status=E('div','pro-status',window.Auth?.user?(state.trial?'Pro туршилт нээлттэй · төлбөргүй':'Аккаунт бэлэн · Pro туршилтаа нээгээрэй'):'Pro туршихдаа л бүртгүүлж нэвтэрнэ. Үндсэн сайт нээлттэй.');root.append(status);
  const grid=E('div','pro-cards');
@@ -198,7 +192,7 @@
  const q=panel(`Мэдлэгийн сорил · ${quizIndex+1}/${quiz.length}`,quiz[quizIndex][0]);quiz[quizIndex][1].forEach((answer,i)=>{const b=button(answer,()=>{if(answered!==null)return;answered=i;if(i===quiz[quizIndex][2])quizScore++;media();},true);b.disabled=answered!==null;q.append(b);});if(answered!==null){q.append(E('p','',answered===quiz[quizIndex][2]?'Зөв ✓':'Зөв хариулт: '+quiz[quizIndex][1][quiz[quizIndex][2]]));q.append(E('p','meta',quiz[quizIndex][3]||'Товчлолыг мэдвэл тоглолтын статистикийг илүү хялбар уншина.'));q.append(button(quizIndex===quiz.length-1?'Дахин эхлэх':'Дараагийн асуулт',()=>{if(quizIndex===quiz.length-1){quizIndex=0;quizScore=0;}else quizIndex++;answered=null;media();}));}q.append(E('p','meta',`Зөв хариулт: ${quizScore}`));root.append(q);
  const links=panel('Цааш унших · эх сурвалжаас нь');[['NBA мэдээ','https://www.nba.com/news'],['NBA статистик','https://www.nba.com/stats'],['NBA видео','https://www.nba.com/watch']].forEach(([text,url])=>{const a=E('a','btn alt',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';links.append(a);});root.append(links);}
 
-  const renderers={match,season82,injuries,plans,media};
+  const renderers={match,season82,plans,media};
   function refresh(){const id=document.querySelector('.view.active')?.id;if(renderers[id])renderers[id]();}
   window.addEventListener('iq-route',refresh);window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if($(id)?.classList.contains('view'))window.navigate(id);});
   window.IQExtra={home,players,teams,predict,simulate,rating,isPro:()=>!!window.Auth?.user&&state.trial,gate(root){if(window.Auth?.user&&state.trial)return false;root.replaceChildren(panel('Pro дэлгэрэнгүй шинжилгээ','Төлбөргүй туршилтыг нээгээд энэ хэсгийн бүх тооцоог ашиглана.'));root.append(button('Pro туршилт нээх',()=>go('plans')));return true;}};

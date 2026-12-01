@@ -16,6 +16,24 @@ assert(r.fullCookie.includes('HttpOnly'));assert(r.fullCookie.includes('SameSite
 assert.equal((await request('/api/auth/register',input)).status,409);
 assert.equal((await request('/api/auth/login',{email:input.email,password:'wrong'})).status,401);
 r=await request('/api/auth/login',input);assert.equal(r.status,200);let c2=r.cookie;assert.notEqual(c1,c2);
+const ownerId = r.body.user.id;
+const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAUAAAAFAAQAAAADl65gHAAAAI0lEQVR4nO3BAQ0AAADCoPdPbQ8HFAAAAAAAAAAAAAAAAPwaM0AAASn9scsAAAAASUVORK5CYII=', 'base64');
+const upload = (bytes, cookie, owner = ownerId) => fetch(origin + '/api/account/avatar', {
+  method: 'POST', headers: { 'Content-Type': 'image/png', 'X-CSRF-Protection': '1', 'X-Account-Id': owner, Cookie: cookie }, body: bytes
+});
+assert.equal(r.body.user.avatarUrl, null);
+assert.equal((await upload(photo, '')).status, 401);
+assert.equal((await upload(photo, c1, 'other')).status, 409);
+assert.equal((await upload(Buffer.from('invalid'), c1)).status, 400);
+assert.equal((await upload(Buffer.alloc(512 * 1024 + 1), c1)).status, 413);
+const firstPhoto = (await (await upload(photo, c1)).json()).user.avatarUrl;
+const avatarUrl = (await (await upload(photo, c1)).json()).user.avatarUrl;
+assert.notEqual(firstPhoto, avatarUrl);
+assert.equal((await fetch(origin + firstPhoto, { headers: { Cookie: c1 } })).status, 404);
+const other = await request('/api/auth/register', { ...input, email: 'other@example.com' });
+assert.equal(other.body.user.avatarUrl, null);
+assert.equal((await fetch(origin + avatarUrl, { headers: { Cookie: other.cookie } })).status, 404);
+assert.equal((await fetch(origin + avatarUrl)).status, 401);
 assert.equal((await request('/api/account/profile',{name:'Санжаа',favoriteTeam:'BOS'},c1)).body.user.name,'Санжаа');
 assert.equal((await request('/api/account/profile',{name:'Санжаа',favoriteTeam:'not-team'},c1)).status,400);
 assert.equal((await request('/api/account/password',{currentPassword:'wrong',newPassword:'NewPassword123'},c1)).status,401);
@@ -24,6 +42,10 @@ assert.equal((await request('/api/account',undefined,c2)).status,401);
 assert.equal((await request('/api/auth/login',input)).status,401);
 r=await request('/api/account/email',{email:'new@example.com',currentPassword:'NewPassword123'},c1);assert.equal(r.status,200);c1=r.cookie;
 await stop();await start();
+assert.equal((await request('/api/account', undefined, c1)).body.user.avatarUrl, avatarUrl);
+const persistedPhoto = await fetch(origin + avatarUrl, { headers: { Cookie: c1 } });
+assert.equal(persistedPhoto.headers.get('content-type'), 'image/png');
+assert.deepEqual(Buffer.from(await persistedPhoto.arrayBuffer()), photo);
 assert.equal((await request('/api/account',undefined,c1)).body.user.email,'new@example.com');
 assert.equal((await request('/api/account',undefined,c1)).body.user.favoriteTeam,'BOS');
 assert.equal((await request('/api/auth/logout',{},c1)).status,200);assert.equal((await request('/api/account',undefined,c1)).status,401);

@@ -12,7 +12,7 @@ const current=document.createElement('div');current.className='trend-value';curr
 const svg=node('svg',{viewBox:'0 0 520 210',role:'img','aria-label':current.textContent});const max=Math.max(10,...pts.map(p=>Math.abs(p.lead))),end=Math.max(2880,p.elapsed),x=v=>44+v/end*455,y=v=>mode==='lead'?96-v/max*78:174-v/100*156;
 for(const v of mode==='lead'?[-max,0,max]:[0,50,100]){svg.append(node('line',{x1:44,x2:499,y1:y(v),y2:y(v),stroke:'currentColor',opacity:.15}));const t=node('text',{x:1,y:y(v)+4,fill:'currentColor','font-size':13});t.textContent=mode==='lead'?String(v):v+'%';svg.append(t);}
 for(let q=0;q<=4;q++){const t=node('text',{x:x(q*720),y:200,fill:'currentColor','font-size':13});t.textContent=q===0?'Эхлэл':'Q'+q;svg.append(t);}
-const values=pts.map(p=>[x(p.elapsed),y(mode==='lead'?p.lead:p.probability)]);svg.append(node('polyline',{points:values.map(v=>v.join(',')).join(' '),fill:'none',stroke:'#37b7ff','stroke-width':2.5,'stroke-linejoin':'round'}));const last=values.at(-1);svg.append(node('circle',{cx:last[0],cy:last[1],r:4,fill:'#37b7ff'}));
+const values=pts.map(p=>[x(p.elapsed),y(mode==='lead'?p.lead:p.probability)]);svg.append(node('polyline',{points:values.map(v=>v.join(',')).join(' '),fill:'none',stroke:'var(--blue)','stroke-width':2.5,'stroke-linejoin':'round'}));const last=values.at(-1);svg.append(node('circle',{cx:last[0],cy:last[1],r:4,fill:'var(--blue)'}));
 const note=document.createElement('small');note.textContent=mode==='lead'?`${home} ↑ · ${away} ↓ · Сонгосон мөч хүртэлх бодит оноо`:'Зөвхөн онооны зөрүү, үлдсэн хугацааны тайлбарлах загвар. Баталгаажуулсан таамаг биш.';
 container.append(head,current,svg,note);
 };

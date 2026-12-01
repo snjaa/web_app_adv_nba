@@ -1,6 +1,3 @@
-/* Restore the original navy/cyan identity. Light mode uses the same blue accents. */
-:root{color-scheme:dark;--bg:#050915;--panel:#0c1529;--panel2:#0f1c33;--line:rgba(153,193,255,.16);--muted:#92a6c6;--text:#eff6ff;--blue:#37b7ff;--teal:#25f1c7;--violet:#a274ff;--focus-input:#102039;--focus-shadow:var(--shadow);}
-:root[data-theme=light]{color-scheme:light;--bg:#f0f6fd;--panel:#fff;--panel2:#e8f1fc;--line:#b9cfe9;--muted:#506b89;--text:#172f50;--blue:#0879c4;--teal:#087f95;--violet:#7256bf;--focus-input:#f3f8ff;--shadow:0 3px 12px rgb(39 71 105 / 6%);}
 [data-theme=light] body,[data-theme=light] .app{background:var(--bg);color:var(--text);}
 [data-theme=light] :is(.side,.sidebar,.topbar,.data-notice,.panel,.card,.stat-card,.iq-panel,.extra-card,.player-card,.team-card,.comp-card,.lineup-card,.search,.api-player-card,.auth-dialog,.learn-dialog){background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:var(--focus-shadow);}
 [data-theme=light] .hero{background:linear-gradient(125deg,#fafdff,#e5f2ff 55%,#ede8fc)!important;color:var(--text);border-color:var(--line);}
@@ -10,6 +7,118 @@
 [data-theme=light] nav button.active{background:linear-gradient(100deg,#d4ecff,#e6e5fa)!important;color:#134a73!important;box-shadow:inset 3px 0 #168fda;}
 [data-theme=light] :is(.iq-button.ghost,.btn.alt,.pillbtn){color:#245178!important;background:#e7f1fc!important;border-color:var(--line)!important;}
 [data-theme=light] .auth-close{color:var(--text);}
+
+/* Typography, badges and inset surfaces shared by dashboard, data views and dialogs. */
+.gradient-text { background-image: var(--headline-gradient); }
+:is(.hero-copy .eyebrow, .compare-insight .eyebrow, .iq-eyebrow) { color: var(--teal); }
+:is(.search span, .search kbd, .api-field, .api-stat-grid small, .nba-event-row time,
+    .compare-verdict, .achievement-tile p, .nav-caption) { color: var(--muted); }
+:is(.metric strong, .session-user, .api-selection-preview, .nba-score .nba-identity) { color: var(--text); }
+:is(.api-link, .iq-empty-mark, .iq-large-number) { color: var(--blue); }
+.iq-match-names span { color: var(--violet); }
+:is(.iq-remove, .lost) { color: var(--danger-ink); }
+
+.pill, .iq-tag {
+  color: var(--muted);
+  background: var(--panel2);
+  border-color: var(--line);
+}
+.pill.green { --badge-ink: var(--teal); }
+.pill.purple { --badge-ink: var(--violet); }
+.pill.warn, .iq-archive { --badge-ink: var(--gold); }
+.pill:is(.green, .purple, .warn), .iq-tag.iq-archive {
+  color: var(--badge-ink);
+  background: color-mix(in srgb, var(--badge-ink) 9%, var(--panel));
+  border-color: color-mix(in srgb, var(--badge-ink) 46%, var(--panel));
+}
+:is(.stat-chip, .factor, .challenge-game, .ring > div, .player-pool button,
+    .nba-stats > div, .api-profile-hero, .api-hero, .injury-summary,
+    .learn-dialog header button, .api-detail-close, .tabs button, .form option) {
+  color: var(--text);
+  background: var(--panel2);
+  border-color: var(--line);
+}
+.api-hero p, .injury-summary p { color: var(--muted); }
+.injury-summary strong { color: var(--gold); }
+.api-hero .outline { color: var(--blue); border-color: currentColor; }
+.btn--secondary, .btn--outline {
+  color: var(--text);
+  background: var(--panel2);
+  border-color: var(--line);
+}
+.badge { color: var(--teal); background: var(--panel2); }
+.badge--warning { color: var(--gold); }
+.metric-bar, .compare-track { background: color-mix(in srgb, var(--panel2) 85%, var(--muted)); }
+.compare-line.b .compare-track i { background: var(--violet); }
+
+:is(.btn:not(.alt, .danger, .btn--outline, .btn--secondary), .primary, .iq-button:not(.ghost, .selected)) {
+  color: var(--on-action);
+  background: var(--action-fill);
+}
+:is(.btn:not(.alt, .danger, .btn--outline, .btn--secondary), .primary, .iq-button:not(.ghost, .selected)):hover:not(:disabled) {
+  color: var(--on-action);
+  background: var(--action-hover);
+  filter: none;
+}
+:is(.focus-tabs, .auth-tabs, .moment-tags, .tabs) button.active,
+.iq-button.selected, .nba-timeline .nba-event-row.current, .player-row.active {
+  background: var(--hover-surface);
+  color: var(--text);
+  border-color: var(--blue);
+  box-shadow: inset 3px 0 var(--blue);
+}
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+::placeholder { color: var(--muted); opacity: 1; }
+
+#logout-button {
+  --logout-ink: #f2abb5;
+  color: var(--logout-ink);
+  background: color-mix(in srgb, var(--panel) 90%, var(--logout-ink));
+  border-color: color-mix(in srgb, var(--panel) 62%, var(--logout-ink));
+  box-shadow: none;
+}
+[data-theme=light] #logout-button { --logout-ink: #963e51; }
+#logout-button:hover {
+  background: color-mix(in srgb, var(--panel) 82%, var(--logout-ink));
+  filter: none;
+}
+
+body:has(#injuries.active) .api-seasonbar { display: none; }
+.injury-report {
+  padding: clamp(14px, 2.2vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.injury-report .pagetitle {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(20px, 2vw, 30px);
+}
+.injury-report input[type="search"] {
+  width: min(100%, 25rem);
+  margin-bottom: var(--space-4);
+}
+.injury-report .api-message:empty { display: none; }
+.injury-report .standtable { min-width: 36rem; }
+.injury-report .standtable th { font-size: 12px; }
+.injury-report .standtable td { font-size: 14px; }
+.injury-report .standtable td:first-child { font-weight: 700; }
+.injury-report .standtable td:last-child { white-space: nowrap; }
+.injury-report .nba-avatar { flex-shrink: 0; }
+
+#standings .league-standings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+.league-standings .standtable th { font-size: 12px; }
+.league-standings .standtable td {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.league-standings .standtable td:last-child { white-space: nowrap; }
+.league-standings .nba-avatar { flex-shrink: 0; }
 
 .home-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
 .home-features{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
@@ -30,7 +139,40 @@
 @media(max-width:1050px){.focus-layout{grid-template-columns:minmax(0,1fr) 220px;gap:10px;}}
 @media(max-width:700px){.focus-layout{grid-template-columns:minmax(0,1fr);}.focus-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.focus-sidebar .focus-readout{grid-column:1/-1;}.focus-sidebar .focus-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}.focus-sidebar .focus-leaders{grid-column:1/-1;}.focus-sidebar .focus-note{font-size:10px;}.focus-layout .focus-stage:not(:fullscreen):not(.focus-expanded) .nba-court{top:9%;height:65%;}.home-metrics,.home-features{grid-template-columns:1fr!important;}}
 
-[data-theme=light] #nav button{color:#4b6380!important;}
+/* Shared hover surfaces follow the sidebar palette in each theme. */
+:root {
+  --hover-surface: linear-gradient(100deg, #16345d, #182542);
+}
+:root[data-theme=light] {
+  --hover-surface: linear-gradient(100deg, #e0efff, #eef0fb);
+}
+[data-theme=light] #nav button { color: var(--muted); }
+#nav button:not(.active):is(:hover, :focus-visible) {
+  background: var(--hover-surface);
+  color: var(--text);
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+/* Paint one continuous highlight beneath the row's transparent cells. */
+.standtable tbody tr:is(:hover, :focus-within) {
+  background: var(--hover-surface);
+}
+.standtable tbody tr:is(:hover, :focus-within) > td {
+  background: transparent;
+  color: var(--text);
+}
+.standtable tbody tr:is(:hover, :focus-within) > td:first-child {
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+:is(.focus-tabs button, .focus-toolbar button, .focus-toolbar summary, .theme-toggle,
+    .icon-button, .pillbtn, .guide-open, .btn.alt, .iq-button.ghost, .api-player,
+    .api-team-select, .player-row, .journey, .moment-tags button, .nba-event-row):not(:disabled, .active, .selected, [aria-pressed="true"]):is(:hover, :focus-visible) {
+  background: var(--hover-surface) !important;
+  color: var(--text) !important;
+  border-color: var(--blue) !important;
+  filter: none;
+}
 [data-theme=light] #nav button.active{color:#123e69!important;}
 
 #dashboard { container-type:inline-size; }

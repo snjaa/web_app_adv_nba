@@ -15,16 +15,24 @@
 }
 body { background:radial-gradient(circle at 60% -20%,#193263 0,transparent 38%),var(--bg); color:var(--text); }
 .app { display:flex; }
-.side.sidebar { position:sticky; width:244px; flex:0 0 244px; padding:25px 13px; background:linear-gradient(180deg,#091223,#060c19); }
-.side .brand { color:var(--text); margin:0; padding:4px 8px 28px; }
+.side.sidebar {
+  position: sticky;
+  width: 244px;
+  flex: 0 0 244px;
+  gap: clamp(16px, 2.4dvh, 24px);
+  padding: 25px 13px;
+  background: linear-gradient(180deg,#091223,#060c19);
+}
+.side .brand { color:var(--text); margin:0; padding:4px 8px 0; }
 .brand-symbol { background:transparent; }
 .brand-iq { color:var(--blue); }
-.sidebar nav button { display:flex; align-items:center; gap:12px; border:0; width:100%; text-align:left; border-radius:13px; font-size:12px; font-weight:700; color:#bdcae0; padding:12px; margin-bottom:4px; background:transparent; }
+.sidebar nav { display:grid; gap:clamp(6px, 1.25dvh, 14px); }
+.sidebar nav button { display:flex; align-items:center; gap:12px; border:0; width:100%; text-align:left; border-radius:13px; font-size:12px; font-weight:700; color:#bdcae0; padding:12px; margin:0; background:transparent; }
 .sidebar nav button > span { font-size:20px; width:23px; text-align:center; color:#87a6d8; }
 .sidebar nav button:hover,.sidebar nav button.active { color:white; background:linear-gradient(100deg,#173d80a8,#17264b9a); box-shadow:inset 3px 0 var(--blue),0 0 20px #136ad627; }
 .side-bottom { background:var(--panel); border:1px solid var(--line); border-radius:17px; padding:18px; margin-top:20px; }
 .side-bottom h3,.side-bottom p { color:var(--text); }
-.side-account { margin-top:22px; }
+.side-account { margin-top:0; }
 .main.shell { margin-left:0; width:calc(100% - 244px); min-width:0; }
 .topbar { position:relative; color:var(--text); padding:0 32px; height:70px; background:#060d1ac9; }
 .topbar strong { font-size:13px; color:var(--text); }
@@ -35,7 +43,7 @@ input::placeholder { color:var(--muted); }
 .topstrip { display:none; }
 .data-notice { margin:0; padding:9px 24px; font-size:10px; background:#0b1b2e; color:var(--muted); }
 .body { padding:26px 32px 50px; max-width:1690px; }
-.api-seasonbar { background:var(--panel); border:1px solid var(--line); color:var(--muted); margin-bottom:18px; padding:10px 14px; font-size:11px; }
+.api-seasonbar { background:var(--panel); border:0; color:var(--muted); margin-bottom:18px; padding:10px 14px; font-size:11px; }
 .view { display:none; }
 .view.active { display:block; }
 [hidden] { display:none !important; }

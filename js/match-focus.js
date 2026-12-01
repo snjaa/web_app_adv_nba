@@ -42,6 +42,29 @@
  const bottom=el('div','focus-bottom');bottom.append(c.root.querySelector('.nba-controls'),c.n('seek'));stage.append(bottom);
  const camera=el('div','focus-camera');let yaw=0,tilt=28;const applyCamera=()=>{stage.style.setProperty('--court-yaw',yaw+'deg');stage.style.setProperty('--court-tilt',tilt+'deg');};
  for(const [text,aria,fn]of [['↶','Камер зүүн эргүүлэх',()=>yaw-=8],['↷','Камер баруун эргүүлэх',()=>yaw+=8],['◩','Камерын налалт солих',()=>tilt=tilt===28?0:28],['↺','Камер сэргээх',()=>{yaw=0;tilt=28;}]]){const b=el('button','',text);b.type='button';b.setAttribute('aria-label',aria);b.onclick=()=>{fn();applyCamera();};camera.append(b);}stage.append(camera);
+ const court = c.n('court');
+ court.title = 'Талбай дээр чирж харах өнцгийг өөрчилнө';
+ let drag = null;
+ court.addEventListener('pointerdown', event => {
+   if (!event.isPrimary || event.button !== 0 || event.target.closest('button, .nba-person')) return;
+   court.setPointerCapture(event.pointerId);
+   drag = {id: event.pointerId, x: event.clientX, y: event.clientY, yaw, tilt};
+   court.classList.add('camera-dragging');
+ });
+ court.addEventListener('pointermove', event => {
+   if (event.pointerId !== drag?.id) return;
+   yaw = drag.yaw + (event.clientX - drag.x) * 0.22;
+   tilt = Math.max(0, Math.min(65, drag.tilt - (event.clientY - drag.y) * 0.2));
+   applyCamera();
+ });
+ function endCameraDrag(event) {
+   if (event.pointerId !== drag?.id) return;
+   drag = null;
+   court.classList.remove('camera-dragging');
+ }
+ court.addEventListener('pointerup', endCameraDrag);
+ court.addEventListener('pointercancel', endCameraDrag);
+ court.addEventListener('lostpointercapture', endCameraDrag);
  const close=el('button','focus-exit','✕ Буцах');close.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();stage.classList.remove('focus-expanded');document.body.classList.remove('focus-lock');full.textContent='⛶ Бүтэн дэлгэц';syncPanels();};stage.append(close);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('focus-expanded'))close.click();});
  const description=el('p','focus-caption','Цэнхэр хүрээ: дагаж буй · Шар: бүртгэгдсэн бөмбөгтэй үйлдэл. Байрлал, хөдөлгөөн нь тайлбарлах дүрслэл; статистик нь сонгосон мөч хүртэлх бүртгэл.');layout.after(description);
  const analysis=el('div','match-analysis'),trend=el('section','game-trend');const details=el('details','focus-records');details.open=true;details.append(el('summary','','Үйл явдлын бүртгэл'));const timeline=c.n('timeline');details.append(c.root.querySelector('.moment-tags'),timeline);analysis.append(details,trend);c.n('content').append(analysis);
