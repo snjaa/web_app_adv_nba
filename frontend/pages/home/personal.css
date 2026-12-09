@@ -1,0 +1,317 @@
+/* Components consume tokens.css */
+body {
+  color: var(--text);
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.personal-launch {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 10px 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.my-courtside {
+  margin: 0 0 32px;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--fan-primary);
+  border-radius: var(--card-radius);
+}
+.my-courtside > header,
+.personal-dialog > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.my-courtside h2 {
+  font: 800 clamp(24px, 3vw, 38px) var(--display);
+  margin: 8px 0;
+}
+.my-courtside h3 {
+  margin: 28px 0 16px;
+}
+.personal-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.favorite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.favorite-card {
+  background: var(--surface-soft);
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+}
+.favorite-name {
+  border: 0;
+  background: none;
+  color: var(--text);
+  padding: 0;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.favorite-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+.favorite-stats strong {
+  display: block;
+  font: 800 28px var(--display);
+}
+.favorite-stats small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.follow-button {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.follow-button[aria-pressed='true'] {
+  background: var(--fan-primary);
+  color: white;
+  border-color: var(--fan-primary);
+}
+.follow-button:disabled {
+  opacity: 0.6;
+}
+.personal-dialog {
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  padding: 28px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+}
+.personal-dialog::backdrop {
+  background: #080b18b8;
+  backdrop-filter: blur(5px);
+}
+.personal-dialog h2 {
+  font: 800 34px var(--display);
+  margin: 5px 0;
+}
+.personal-status {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.theme-settings {
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+.theme-choice,
+.follow-tabs button {
+  background: var(--surface-soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+}
+.theme-choice[aria-pressed='true'],
+.follow-tabs button[aria-pressed='true'] {
+  border: 2px solid var(--fan-primary);
+  font-weight: 800;
+}
+.theme-settings label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.personal-dialog select,
+.personal-dialog input {
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--text);
+  border-radius: 6px;
+}
+.follow-tabs {
+  display: flex;
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+.follow-search {
+  display: grid;
+  gap: 8px;
+}
+.follow-count {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.follow-options {
+  max-height: 340px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+.follow-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-soft);
+  border-radius: 8px;
+}
+.follow-option strong {
+  flex: 1;
+  font-size: 15px;
+}
+.local-auth {
+  display: grid;
+  gap: 16px;
+}
+.local-auth label {
+  display: grid;
+  gap: 8px;
+}
+.local-auth input {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.auth-continue {
+  display: none !important;
+}
+[data-theme='dark']
+  :is(
+    .side.masthead,
+    .nav-more > div,
+    .card,
+    .api-card,
+    .api-player,
+    .search,
+    .account-form,
+    .account-aside,
+    .auth-content,
+    .plan-free,
+    .club-faq details,
+    .api-detail-dialog,
+    .api-detail-header,
+    .api-detail-body,
+    .replay-guide,
+    .replay-modebar,
+    .api-toolbar,
+    .api-seasonbar
+  ) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+[data-theme='dark']
+  :is(
+    .formcontrol,
+    .pillbtn,
+    .icon-button,
+    .standtable th,
+    .standtable td,
+    .api-message,
+    .api-stat-grid > div,
+    .api-selection-preview,
+    .mode-tab
+  ) {
+  background: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+[data-theme='dark'] :is(.secinfo, .pagelead, .api-player > p, .edition span, .mode-tab span) {
+  color: var(--text-muted);
+}
+[data-theme='dark'] .brand-symbol {
+  color: #171719;
+}
+[data-theme='dark'] .member-nav .join-link {
+  background: var(--fan-secondary);
+  color: #171719;
+}
+[data-theme='dark'] .club-shortcuts button {
+  color: #171719;
+}
+[data-theme='dark'] .mode-tab[aria-pressed='true'] {
+  background: var(--fan-primary);
+  color: white;
+}
+[data-team-theme='true'] .editorial-hero {
+  background: var(--fan-primary);
+}
+[data-team-theme='true'] .cover-copy {
+  background: var(--fan-primary);
+}
+[data-team-theme='true'] .cover-portrait {
+  background: var(--fan-secondary);
+}
+[data-team-theme='true'] .primary {
+  background: var(--fan-primary);
+  color: white;
+}
+@media (max-width: 650px) {
+  .topbar {
+    height: auto;
+    min-height: 74px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .topbar .search {
+    flex: 1;
+    min-width: 160px;
+  }
+  .personal-launch {
+    font-size: 14px;
+  }
+  .my-courtside {
+    padding: 18px;
+  }
+  .theme-options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .personal-dialog {
+    padding: 18px;
+  }
+  .follow-option {
+    flex-wrap: wrap;
+  }
+  .favorite-grid {
+    grid-template-columns: 1fr;
+  }
+}

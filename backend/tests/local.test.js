@@ -1,0 +1,104 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+const base = process.env.TEST_URL || 'http://localhost:3099';
+async function call(path, { data, cookie, origin = base } = {}) {
+  const r = await fetch(base + path, {
+    method: data ? 'POST' : 'GET',
+    headers: {
+      ...(data ? { 'Content-Type': 'application/json', Origin: origin } : {}),
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  return {
+    status: r.status,
+    body: await r.json(),
+    cookie: r.headers.get('set-cookie')?.split(';')[0],
+  };
+}
+test('local accounts, persistence API and isolation', async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'court-test-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../server.js', import.meta.url))], {
+    env: {
+      ...process.env,
+      PORT: new URL(base).port,
+      DATA_DIR: dataDir,
+      MONGODB_URI: '',
+      NODE_ENV: 'test',
+      PUBLIC_ORIGIN: base,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => child.kill());
+  await new Promise((resolve, reject) => {
+    child.stdout.once('data', resolve);
+    child.once('error', reject);
+    child.once('exit', (code) => code && reject(Error('Server startup failed')));
+  });
+  assert.equal((await call('/api/preferences')).status, 401);
+  const email = 'test-' + Date.now() + '@example.test',
+    password = 'a-test-password-123';
+  const signup = await call('/api/auth', { data: { action: 'signup', email, password } });
+  assert.equal(signup.status, 200);
+  const cookie = signup.cookie;
+  assert.ok(cookie);
+  const pref = {
+    players: [
+      {
+        id: '12345678-1234-1234-1234-123456789abc',
+        name: 'Test Player',
+        reference: '123',
+        alias: '',
+      },
+    ],
+    teams: [],
+    theme: 'dark',
+    themeTeam: 'BOS',
+  };
+  assert.equal((await call('/api/preferences', { cookie, data: pref })).status, 200);
+  assert.deepEqual((await call('/api/preferences', { cookie })).body, pref);
+  assert.equal(
+    (await call('/api/preferences', { cookie, data: { ...pref, theme: 'invalid' } })).status,
+    400
+  );
+  assert.equal(
+    (await call('/api/preferences', { cookie, data: pref, origin: 'https://wrong.test' })).status,
+    403
+  );
+  assert.equal((await call('/api/account')).body.user, null);
+  assert.equal(
+    (await call('/api/auth', { data: { action: 'login', email, password: 'wrong-password' } }))
+      .status,
+    401
+  );
+  const login = await call('/api/auth', { data: { action: 'login', email, password } });
+  assert.equal(login.status, 200);
+  assert.deepEqual((await call('/api/preferences', { cookie: login.cookie })).body, pref);
+  const second = await call('/api/auth', {
+    data: { action: 'signup', email: 'other-' + email, password },
+  });
+  assert.deepEqual((await call('/api/preferences', { cookie: second.cookie })).body.players, []);
+  assert.equal((await call('/api/auth', { cookie, data: { action: 'logout' } })).status, 200);
+  assert.equal((await call('/api/preferences', { cookie })).status, 401);
+  assert.equal((await call('/api/nba?type=bad')).status, 400);
+  assert.equal(
+    (await call('/api/nba?type=profile&player=12345678-1234-1234-1234-123456789abc')).status,
+    401
+  );
+  assert.equal(
+    (await call('/api/preferences', { cookie: login.cookie, data: { ...pref, players: [null] } }))
+      .status,
+    400
+  );
+  assert.equal(
+    (await call('/api/nba?type=team-stats&season=2025&team=12345678-1234-1234-1234-123456789abc'))
+      .status,
+    401
+  );
+});

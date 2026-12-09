@@ -1,0 +1,16 @@
+{
+  "name": "web-adv-nba",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test backend/tests/*.test.js",
+    "format": "prettier --write frontend backend server.js",
+    "format:check": "prettier --check frontend backend server.js",
+    "check": "node --test backend/tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

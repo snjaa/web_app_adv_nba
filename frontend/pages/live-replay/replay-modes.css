@@ -1,0 +1,451 @@
+.replay-modebar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 1px solid #dcdce3;
+  margin: 20px 0 24px;
+  background: white;
+}
+.mode-tab {
+  border: 0;
+  border-right: 1px solid #dcdce3;
+  background: none;
+  text-align: left;
+  padding: 20px 24px;
+  color: #171719;
+}
+.mode-tab:last-child {
+  border-right: 0;
+}
+.mode-tab b {
+  display: block;
+  font: 900 23px var(--display, 'Manrope', sans-serif);
+  letter-spacing: 0.3px;
+}
+.mode-tab span {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  color: #73737b;
+}
+.mode-tab[aria-pressed='true'] {
+  background: #5131ce;
+  color: white;
+}
+.mode-tab[aria-pressed='true'] span {
+  color: #ded6ff;
+}
+.mode-tab[data-mode='cinematic'][aria-pressed='true'] {
+  background: #ff7b36;
+  color: #171719;
+}
+.mode-tab[data-mode='cinematic'][aria-pressed='true'] span {
+  color: #61270c;
+}
+.mode-tab[data-mode='analytics'][aria-pressed='true'] {
+  background: #d8f563;
+  color: #171719;
+}
+.mode-tab[data-mode='analytics'][aria-pressed='true'] span {
+  color: #42511c;
+}
+.mode-caption {
+  font-size: 12px;
+  color: #b8c7d7;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+.tactical-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.nba-center:not([data-replay-mode='tactical']) .tactical-arrows {
+  display: none;
+}
+.nba-center[data-replay-mode='tactical'] .nba-court > svg:first-child > rect {
+  fill: #315e61;
+}
+.nba-center[data-replay-mode='tactical'] .court-net {
+  opacity: 0.6;
+}
+.nba-center[data-replay-mode='cinematic'] .arena-stage {
+  padding: 35px 20px 50px;
+  overflow: hidden;
+}
+.nba-center[data-replay-mode='cinematic'] .nba-court {
+  transition: none;
+}
+.nba-center[data-replay-mode='cinematic'] .nba-person > span {
+  border-radius: 8px;
+}
+.nba-center[data-replay-mode='cinematic'] .nba-person > span:before {
+  display: block;
+}
+.nba-center[data-replay-mode='analytics'] .replay-phase,
+.nba-center[data-replay-mode='analytics'] .replay-legend {
+  display: none;
+}
+.replay-explore {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid #ffffff25;
+}
+.replay-explore b {
+  font-size: 12px;
+  color: #d8f563;
+  margin-right: 8px;
+}
+.replay-explore button {
+  background: #ffffff10;
+  border: 1px solid #ffffff35;
+  color: white;
+  border-radius: 20px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.replay-explore span {
+  font-size: 12px;
+  color: #ffbb91;
+}
+.replay-analytics {
+  padding: 20px 0;
+}
+.analytics-heading > span {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #d8f563;
+}
+.analytics-heading h3 {
+  font-size: 24px;
+  margin: 10px 0 20px;
+}
+.analytics-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.analytics-controls label {
+  flex: 1;
+  min-width: 120px;
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  color: #c4c4d1;
+}
+.analytics-controls select {
+  background: #29293b;
+  color: white;
+  padding: 10px;
+  border: 1px solid #535365;
+  border-radius: 4px;
+  max-width: 100%;
+  font-size: 12px;
+}
+.analytics-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 22px 0;
+}
+.analytics-kpis > div {
+  padding: 12px 5px;
+  background: #ffffff0c;
+  text-align: center;
+  border-top: 2px solid #d8f563;
+}
+.analytics-kpis small {
+  display: block;
+  font-size: 11px;
+  color: #acacc1;
+}
+.analytics-kpis strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 8px;
+}
+.shot-map {
+  position: relative;
+  aspect-ratio: 1.88;
+  background: #202e3b;
+  border: 3px solid #526276;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.shot-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.45;
+}
+.shot-map > svg > rect {
+  fill: #223b4b;
+}
+.shot-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: none;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px;
+  color: #8ce8ba;
+  cursor: pointer;
+  z-index: 2;
+}
+.shot-dot.miss {
+  color: #ff986e;
+  font-size: 18px;
+}
+.shot-dot.other {
+  color: #92abff;
+}
+.shot-dot.current {
+  outline: 2px solid white;
+  border-radius: 50%;
+  z-index: 4;
+}
+.shot-dot:hover,
+.shot-dot:focus-visible {
+  background: #000;
+  outline: 2px solid #fff;
+  border-radius: 50%;
+  z-index: 5;
+}
+.shot-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  font-size: 12px;
+}
+.shot-legend span:first-child {
+  color: #8ce8ba;
+}
+.shot-legend span:nth-child(2) {
+  color: #ff986e;
+}
+.shot-legend span:nth-child(3) {
+  color: #92abff;
+}
+.analytics-note {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #b8c7d7;
+}
+.heat-cell {
+  position: absolute;
+  width: 10%;
+  height: 16.667%;
+  border: 1px solid #ffffff20;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+.shot-empty {
+  position: absolute;
+  inset: 25% 10%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  background: #151520dd;
+  font-size: 16px;
+}
+.event-fx {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  color: #d8f563;
+}
+.event-fx b {
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  transform: translateX(-50%);
+  font: 900 23px var(--display, sans-serif);
+  text-shadow: 0 2px 3px #000;
+  white-space: nowrap;
+}
+.event-fx i {
+  display: none;
+}
+.nba-center:not([data-replay-mode='cinematic']) .event-fx {
+  display: none;
+}
+.event-fx.result.made i {
+  display: block;
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #d8f563;
+  border-radius: 50%;
+  animation: score-burst 1s ease-out both;
+  --dx: 30px;
+  --dy: -30px;
+}
+.event-fx i:nth-child(2) {
+  --dx: -30px !important;
+  --dy: -40px !important;
+}
+.event-fx i:nth-child(3) {
+  --dx: 40px !important;
+  --dy: 15px !important;
+}
+.event-fx i:nth-child(4) {
+  --dx: -40px !important;
+  --dy: 15px !important;
+}
+.event-fx i:nth-child(5) {
+  --dx: 5px !important;
+  --dy: -45px !important;
+}
+.event-fx i:nth-child(6) {
+  --dx: 10px !important;
+  --dy: 35px !important;
+}
+.event-fx.result b {
+  animation: callout-in 0.6s ease-out both;
+}
+.event-fx.miss,
+.event-fx.foul,
+.event-fx.turnover,
+.event-fx.injury,
+.event-fx.violation {
+  color: #ffad7c;
+}
+.event-fx.result.foul:after,
+.event-fx.result.injury:after {
+  content: '';
+  position: absolute;
+  width: 45px;
+  height: 45px;
+  border: 3px solid #ffad7c;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: whistle-ring 0.8s ease-out;
+}
+.nba-person.event-actor[data-event='rebound'] > span {
+  animation: rebound-hop 0.6s ease;
+}
+.nba-person.event-actor[data-event='steal'] > span {
+  animation: steal-glow 0.8s ease;
+}
+.nba-person.event-actor[data-event='block'] > span {
+  animation: block-rise 0.6s ease;
+}
+.nba-person.event-actor[data-event='substitution'] > span {
+  animation: sub-in 0.7s ease;
+}
+.nba-person.event-actor[data-event='injury'] > span {
+  outline: 3px solid #ffad7c;
+}
+.nba-person.event-actor[data-event='foul'] > span {
+  outline: 3px solid #ff986e;
+}
+@keyframes score-burst {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@keyframes callout-in {
+  from {
+    opacity: 0;
+    bottom: 0;
+  }
+  to {
+    opacity: 1;
+    bottom: 18px;
+  }
+}
+@keyframes whistle-ring {
+  from {
+    opacity: 1;
+    scale: 0.5;
+  }
+  to {
+    opacity: 0;
+    scale: 2;
+  }
+}
+@keyframes rebound-hop {
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes steal-glow {
+  50% {
+    box-shadow: 0 0 0 10px #d8f56377;
+  }
+}
+@keyframes block-rise {
+  50% {
+    translate: 0 -15px;
+    rotate: -10deg;
+  }
+}
+@keyframes sub-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (max-width: 650px) {
+  .mode-tab {
+    padding: 14px 8px;
+  }
+  .mode-tab b {
+    font-size: 16px;
+  }
+  .mode-tab span {
+    font-size: 10px;
+  }
+  .analytics-kpis {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .analytics-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .nba-center[data-replay-mode='cinematic'] .arena-stage {
+    padding: 20px 5px 30px;
+  }
+  .event-fx b {
+    font-size: 18px;
+  }
+  .shot-dot {
+    font-size: 20px;
+  }
+  .shot-dot.miss {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-fx i {
+    display: none !important;
+  }
+  .nba-center[data-replay-mode='cinematic'] .nba-court {
+    transform: none !important;
+  }
+  .event-fx:after {
+    display: none !important;
+  }
+}

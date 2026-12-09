@@ -1,0 +1,281 @@
+.nba-center {
+  --replay-blue: #679dfb;
+  --replay-away: #ff8c6e;
+  --replay-ball: #ffba59;
+}
+.replay-guide {
+  padding: 22px 24px;
+  margin: 0 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+}
+.replay-guide-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.replay-guide-top b {
+  font-size: 20px;
+}
+.replay-guide-top > span {
+  font-size: 12px;
+  background: #eff3f7;
+  color: #52647a;
+  padding: 7px 10px;
+  border-radius: 20px;
+}
+.replay-guide p {
+  font-size: 16px;
+  color: var(--muted);
+  margin: 10px 0 18px;
+}
+.replay-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.replay-tools label {
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.replay-check input {
+  accent-color: var(--red);
+  width: 18px;
+  height: 18px;
+}
+.replay-tools .pillbtn {
+  font-size: 14px;
+}
+.nba-layout > .card:first-child {
+  min-width: 0;
+}
+.nba-center .nba-heading p,
+.nba-center .nba-picker label,
+.nba-center .nba-status {
+  font-size: 14px;
+}
+.nba-center .nba-controls button,
+.nba-center .nba-controls label,
+.nba-center .nba-meta {
+  font-size: 14px;
+}
+.nba-center .nba-timeline {
+  height: 650px;
+  position: relative;
+  scroll-behavior: smooth;
+}
+.nba-center .nba-event-row {
+  grid-template-columns: 66px 1fr 50px;
+  font-size: 14px;
+  align-items: center;
+  padding: 15px 10px;
+}
+.nba-center .nba-event-row time {
+  font-size: 12px;
+}
+.nba-event-row span .nba-avatar {
+  display: none;
+}
+.nba-center .moment-tags button {
+  font-size: 12px;
+}
+.replay-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  font-size: 12px;
+  color: #d8e2ea;
+}
+.replay-legend > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.replay-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.team-home {
+  background: var(--replay-blue);
+}
+.team-away {
+  background: var(--replay-away);
+}
+.ball-key {
+  background: var(--replay-ball);
+  border-radius: 50% !important;
+}
+.replay-phase {
+  background: #223541;
+  border: 1px solid #3b5363;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+  min-height: 150px;
+}
+.replay-beats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #97aaba;
+  font-size: 14px;
+}
+.replay-beats .active {
+  color: #ffdb95;
+  font-weight: 800;
+}
+.replay-beat-track {
+  height: 3px;
+  background: #3b5363;
+  margin: 12px 0;
+}
+.replay-beat-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffd183;
+  transform-origin: left;
+}
+.replay-phase > strong {
+  font-size: 16px;
+}
+.replay-phase > p {
+  font-size: 13px;
+  color: #b9c9d4;
+  margin: 8px 0 0;
+  line-height: 1.6;
+}
+.nba-center .arena-event {
+  margin-bottom: 0;
+  min-height: 105px;
+}
+.nba-center .arena-event p {
+  font-size: 14px;
+}
+.nba-center .arena-event small {
+  font-size: 13px;
+}
+.nba-center .nba-event {
+  font-size: 14px;
+}
+.nba-center .nba-person {
+  transform: translate(-50%, -50%) translateY(var(--jump, 0px));
+}
+.nba-center .nba-person > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.nba-center .nba-person > span:before {
+  display: none;
+}
+.nba-center .nba-person small {
+  font-size: 10px;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.nba-center .nba-person.has-ball > span {
+  box-shadow: 0 0 0 4px #ffce7177;
+}
+.nba-center .nba-ball {
+  width: 15px;
+  height: 15px;
+}
+.nba-center .secinfo {
+  font-size: 12px;
+}
+.nba-center .nba-player-card p,
+.nba-center .nba-player-card label {
+  font-size: 14px;
+}
+.nba-center .nba-stats small {
+  font-size: 12px;
+}
+.nba-center .nba-action {
+  font-size: 13px;
+}
+.nba-center .arena-controls {
+  font-size: 12px;
+}
+.nba-center .arena-controls button {
+  font-size: 12px;
+}
+.nba-center .arena-stage {
+  padding-top: 25px;
+  padding-bottom: 35px;
+}
+.nba-center .nba-score {
+  gap: 10px;
+}
+.nba-center .nba-score strong {
+  white-space: nowrap;
+}
+@media (max-width: 1150px) {
+  .nba-center .nba-timeline {
+    height: 350px;
+  }
+}
+@media (max-width: 620px) {
+  .replay-guide {
+    padding: 16px;
+  }
+  .replay-guide-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .replay-guide-top b {
+    font-size: 18px;
+  }
+  .replay-guide p {
+    font-size: 14px;
+  }
+  .nba-center .nba-person > span {
+    width: 21px;
+    height: 21px;
+    font-size: 9px;
+  }
+  .nba-center .nba-person small {
+    font-size: 8px;
+    max-width: 60px;
+  }
+  .nba-center .nba-person:not(.actor):not(.selected) small {
+    display: none;
+  }
+  .nba-center .nba-ball {
+    width: 11px;
+    height: 11px;
+  }
+  .nba-center .nba-score strong {
+    font-size: 28px;
+  }
+  .nba-center .nba-event-row {
+    grid-template-columns: 54px 1fr 44px;
+    font-size: 13px;
+  }
+  .replay-legend {
+    gap: 10px;
+  }
+  .nba-center .nba-controls button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .replay-phase {
+    min-height: 170px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nba-center .nba-timeline {
+    scroll-behavior: auto;
+  }
+}

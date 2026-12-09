@@ -1,0 +1,33 @@
+/* Semantic CSS tokens shared by themes and components. */
+:root {
+  --surface: #fff;
+  --surface-soft: #f0eef8;
+  --text: #171719;
+  --text-muted: #636372;
+  --line: #dedee7;
+  --fan-primary: #5131ce;
+  --fan-secondary: #d8f563;
+  --focus: #7654ed;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --card-radius: 12px;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #101118;
+  --surface: #1c1e2a;
+  --surface-soft: #272938;
+  --text: #f3f4fa;
+  --ink: #f3f4fa;
+  --text-muted: #b7bbcd;
+  --muted: #b7bbcd;
+  --line: #3b4055;
+  --border: #3b4055;
+  --violet: #b8a3ff;
+}
+:root[data-team-theme='true'] {
+  --violet: var(--fan-primary);
+  --lime: var(--fan-secondary);
+}

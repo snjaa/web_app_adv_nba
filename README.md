@@ -1,76 +1,58 @@
-# COURTSIDE IQ — Анхны хөх загварт нэгтгэсэн хувилбар
+# Courtside IQ — revised component edition
 
-## Нээх
-1. ZIP → Extract All.
-2. COURTSIDE-IQ-REBUILT хавтсыг VS Code → File → Open Folder сонгож нээнэ.
-3. index.html дээр давхар дарах эсвэл Chrome → Ctrl+O → index.html сонгоно.
+Vanilla HTML, CSS, JavaScript and native Node.js HTTP backend. No frontend framework, bundler or build step.
 
-Архивын өгөгдөл, зураг, лого багц дотор бий. Framework болон npm install шаардлагагүй.
-
-## Нууц үгтэй бүртгэл ажиллуулах
-Node.js 22.13+ суусан үед START_WINDOWS.bat дээр давхар дарна. Эсвэл VS Code terminal дээр:
+## Start locally (Node.js 22+)
 
 ```sh
-node server.js
+cp .env.example .env
+npm start
 ```
 
-Chrome дээр http://localhost:3000 нээнэ. Бүртгүүлэх → нэр, имэйл, нууц үгээ оруулна. Нууц үг hash хэлбэрээр SQLite-д хадгалагдана. Порт эзэлсэн бол PowerShell дээр:
+Open http://localhost:3000. Local mode does not require npm install. Put your authorized Sportradar NBA Trial v8 key in `.env` as `SPORTRADAR_API_KEY`. Never commit that file. Without a key, NBA features show unavailable data rather than invented results. Use `PORT=3001 npm start` if needed.
 
-```powershell
-$env:PORT=3001
-node server.js
-```
+## Accounts and access
 
-http://localhost:3001 нээнэ. Зогсоох: Ctrl+C.
+Guests can open Home, Replay, login, signup and the membership information page. Detailed analytics routes require an account. The server protects profile, roster, standings, team statistics, injuries and hierarchy requests; aggregate leaders/schedule and replay feeds remain public intentionally. Public data can still be used to derive analytics independently. Pro is a waitlist, not paid access. Local users and hashed session tokens persist under `backend/data/` (git ignored); session expiry is 24 hours. Password recovery and verified email are not implemented.
 
-## Өгөгдөл
-Хэрэглэгчийн оруулсан хоёр ZIP-ийн ижил snapshot-ийг хадгалсан. 30 багийн standings, leaders болон OKC statistics feed-ээс давхардлыг арилгасан 186 тоглогчийн статистик, гэмтлийн архив, OKC–HOU тоглолтын 605 үйл явдал байна. Зураг 189, багийн лого 30.
+## Optional MongoDB Atlas
 
-Энэ нь одоогийн NBA feed биш. Эх файлын тоо, багийн харьяалал, улирлын метадатаг бие даан баталгаажуулаагүй. 29 багийн бүрэн team-stat feed байхгүй; тэдгээрийн бүрэлдэхүүн нь өгөгдөлд байгаа тоглогчдын хэсэгчилсэн жагсаалт. Байхгүй bio болон статистикийг зохиохгүй.
+1. Create an Atlas database and an application database user with limited read/write privileges. Configure its network access for your backend host.
+2. Run `npm install mongodb` in the project root.
+3. Set `MONGODB_URI` to your private connection string and `MONGODB_DB=courtside` in `.env`.
+4. Restart. The backend creates unique user indexes and a session expiry index. Do not put the URI in frontend code.
 
-## Гол боломж
-- Анхны 3D ZIP-ийн blue/cyan/violet өнгө, sidebar, card, button, нүүрний court layout.
-- Монгол navigation ба тайлбар; English player/team нэр, PTS/REB/AST зэрэг товчлол.
-- Багийн ялалтын туршилтын тооцоо, тайлбар, хадгалсан түүх, CSV.
-- Тоглолтын явц: replay, 3D/дээрээс харах, бөмбөг/тоглогчийн дүрслэл, хурд, seek, үйл явдлын шүүлтүүр, тоглогч дагах.
-- Үйл явдлаас тооцсон Box score, эхний бүртгэгдсэн гарааны тав.
-- Тоглогч хайх, баг/байрлалын шүүлтүүр, профайл, standings, 1v1, 5v5.
-- Fantasy, 3D Matchup Lab, архивын өдрийн таамаг, хувийн scoreboard.
-- 82–0: PG/SG/SF/PF/C сонголт, 3 reroll, 82 тоглолтын симуляц, дээд амжилт, SVG үр дүнгийн зураг.
-- Гэмтлийн мэдээний хайлт, сагсны сорил, локал видео плеер.
-- Pro төлбөргүй туршилт: тоглогчийн нарийн projection нээх.
+MongoDB mode uses a separate database; it does not automatically migrate existing local users. Local mode is intended for one server process. MongoDB mode was implemented but not tested against a live Atlas instance. No credentials included.
 
-## Live API
-Өмнөх ZIP-ийн server/nba-api.js холболтыг хадгалсан. SPORTRADAR_API_KEY серверийн орчны хувьсагчид өгч, /?data=live нээнэ. Түлхүүрийг HTML/JS болон ZIP дотор бүү хадгал. API эрх, квот байхгүй үед тодорхой алдаа гарна. Бодит API түлхүүргүй тул live өгөгдлөөр шалгаагүй. Нэмсэн 82–0 болон багийн match модуль архивын snapshot-ийг ашигладаг.
+## Cloudflare / hosting
 
-## Хязгаар
-- Pro бодит төлбөр/subscription, premium API хамгаалалт холбогдоогүй. Туршилтын toggle нь browser UI юм.
-- Нийт хэрэглэгчийн онлайн leaderboard, мөнгөн шагнал, өдөр тутмын бодит fantasy оноо серверт тооцохгүй.
-- 82–0 нь байгаа улирлын тоглогчдоор ажиллана; түүхэн бүх арван жилийн сан ороогүй.
-- Live видео дамжуулах эрх/үйлчилгээ холбогдоогүй. NBA-ийн албан ёсны холбоос болон өөрийн видео файл үзэх боломжтой.
-- 3D байрлал, зам нь тайлбарлах дүрслэл; tracking хэмжилт биш.
-- Prediction, projection, fantasy нь ил тод томьёотой туршилт; калибровк хийсэн прогноз биш.
-- Бүрэлдэхүүн, таамаг, рекорд browser localStorage-д хэрэглэгчээр ялгаж хадгалагдана, төхөөрөмж хооронд синк хийхгүй.
-- Node сервер локал ашиглалтад зориулагдсан; нийтэд гаргахад HTTPS болон production тохиргоо шаардлагатай.
+Deploy the Node server to a Node-compatible host. In its environment set `NODE_ENV=production`, `HOST=0.0.0.0`, `PUBLIC_ORIGIN=https://your-real-domain`, and the provider secrets. Set PORT to the host's assigned port. Use MongoDB or mount a persistent local data directory with `DATA_DIR`. Configure Cloudflare DNS to point to the hosting provider and use Full (strict) TLS with a valid origin certificate. Preserve the public Host header. Keep the frontend and API on the same origin. Do not cache `/api/*` at the edge. Production config enforces the public origin, sets Secure cookies and HSTS. The built-in rate limits are per socket IP and process; behind a reverse proxy, add edge rate limits and configure a trusted proxy strategy before public release. Do not expose a local dev server as a production service. No Cloudflare account or live deployment was configured.
 
-## Кодын бүтэц
-- css/design-tokens.css: анхны дизайны үндсэн token.
-- css/original.css: анхны component ба layout дүрэм.
-- css/app-bundle.css: оруулсан хоёр ZIP-ийн component дүрэм.
-- css/integration.css: импортолсон component-уудыг анхны дизайнтай нийцүүлэх.
-- js/extensions.js: нүүр, match prediction, 82–0, injuries, медиа, Pro.
-- js/nba-platform.js: профайл, хүснэгт, харьцуулалт, projection.
-- js/nba-center.js: replay, 3D, box score.
-- js/iq-playground.js: Fantasy, Matchup Lab, challenge, scoreboard.
-- js/data-source.js: snapshot/API горим.
-- js/snapshot.js: index.html-ийг шууд нээхэд ашиглах өгөгдөл.
-- data/snapshot.json: сервер болон эх архивын өгөгдөл.
-- server/: framework-гүй Node.js данс болон API proxy.
+## Project organization
 
-## Шалгах
+- `frontend/js/core/`: rendering runtime, state, account policy, router.
+- `frontend/js/components/`: reusable UI components.
+- `frontend/js/services/`: generic HTTP client and NBA client.
+- `frontend/pages/`: page engines; analytics helpers extracted into `data-explorer/statistics.js`.
+- `frontend/shell/`: navigation and shared NBA identities.
+- `backend/`: routes, service/storage modules, configuration, validators, middleware, tests.
+- `frontend/components.html`: component examples.
+
+The bootstrap now imports page engines as ES modules. Some imperative rendering and compatibility globals remain. The inactive legacy folder was removed from this distribution; it is still available in the original ZIP. Main navigation and hero are English; some existing labels remain Mongolian. The old automatic Mongolian DOM translator is not loaded.
+
+## Formatting and checks
+
 ```sh
-node tests/integration.test.cjs
-node tests/auth.test.js
+npm install --save-dev prettier
+npm run format
+npm run format:check
+npm test
 ```
 
-Browser дээр нүүрний дизайн, replay, 82–0 сонголт→симуляц→рекорд урсгалыг шалгасан. Сүүлийн Box score нэмэлт болон эцсийн жижиг засварын дараах browser дахин шалгалт орчны хязгаарлалтаар дуусаагүй; syntax, өгөгдөл, тооцоолол болон auth тестүүдийг ажиллуулсан.
+Prettier configuration is included; the formatter itself was not available in the editing environment, so whole-project formatting has not been applied. Tests use temporary local account storage. They do not require an NBA key.
+
+## Replay and projections
+
+Tactical, Cinematic and Analytics replay modes retain the original event-based reconstruction. Continuous player and ball coordinates are not supplied by the current feed. Recorded events and estimated motion must remain distinguished. Predictions are transparent statistical estimates, not trained or validated ML models. Actual tracking data, historical training data and validation are required to improve these features honestly.
+
+See `CHANGELOG.md` for changes and verification limits.

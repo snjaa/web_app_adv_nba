@@ -1,0 +1,1150 @@
+:root {
+  --paper: #fafafa;
+  --ink: #171719;
+  --muted: #65656d;
+  --red: #ed5b27;
+  --border: #dedee3;
+  --radius: 8px;
+  --shadow: none;
+  --violet: #5131ce;
+  --orange: #ff7b36;
+  --lime: #d8f563;
+  --display: 'Roboto Condensed', Impact, sans-serif;
+  --gutter: clamp(18px, 4vw, 64px);
+}
+body {
+  font-size: 16px;
+  background: var(--paper);
+}
+.app {
+  display: block;
+}
+.side.masthead {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  padding: 0 var(--gutter);
+  background: white;
+  color: var(--ink);
+  z-index: 30;
+  border-bottom: 1px solid var(--ink);
+  display: block;
+  overflow: visible;
+}
+.masthead-top {
+  max-width: 1480px;
+  margin: auto;
+  min-height: 94px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.masthead .brand {
+  font-size: 23px;
+  letter-spacing: -1px;
+  padding: 0;
+  white-space: nowrap;
+}
+.brand-symbol {
+  border: 2px solid var(--ink);
+  background: var(--orange);
+  color: var(--ink);
+  width: 39px;
+  height: 39px;
+  font-size: 30px;
+  transform: rotate(-15deg);
+}
+.brand-iq {
+  color: var(--violet);
+}
+.brand small {
+  font-size: 8px;
+  letter-spacing: 1.6px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: auto;
+}
+.side nav button {
+  width: auto;
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  padding: 12px 10px;
+  margin: 0;
+  border-radius: 0;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.side nav button.active {
+  background: none;
+  color: var(--violet);
+  box-shadow: inset 0 -3px var(--violet);
+}
+.side nav button:hover {
+  background: #f1edff;
+  color: var(--violet);
+}
+.nav-more {
+  position: relative;
+  font-size: 14px;
+}
+.nav-more summary {
+  cursor: pointer;
+  padding: 12px 10px;
+  font-weight: 800;
+}
+.nav-more > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  min-width: 235px;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px #17171918;
+  padding: 8px;
+}
+.nav-more > div button {
+  width: 100%;
+  text-align: left;
+}
+.member-nav {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  white-space: nowrap;
+}
+.member-nav button {
+  font-size: 13px;
+  font-weight: 800;
+  border: 0;
+  padding: 10px 0;
+  background: none;
+}
+.member-nav .club-link {
+  color: var(--violet);
+}
+.member-nav .join-link {
+  background: var(--ink);
+  color: white;
+  padding: 12px 16px;
+  border-radius: 4px;
+}
+.main {
+  width: 100%;
+  margin: 0;
+}
+.topbar {
+  height: 74px;
+  border: 0;
+  background: none;
+  max-width: 1608px;
+  margin: auto;
+  padding: 0 var(--gutter);
+  gap: 14px;
+}
+.edition {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.edition b {
+  font: 800 15px var(--display);
+  letter-spacing: 1px;
+}
+.edition span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.topbar .search {
+  width: 250px;
+  padding: 4px 12px;
+  border-radius: 3px;
+}
+.search input {
+  font-size: 13px;
+}
+.topbar .icon-button {
+  width: 30px;
+  height: 30px;
+}
+.topstrip {
+  display: none;
+}
+.body {
+  max-width: 1608px;
+  padding: 0 var(--gutter) 70px;
+}
+.api-seasonbar {
+  font-size: 12px;
+  padding: 10px 0 18px !important;
+  border-bottom: 0;
+  gap: 8px;
+}
+.api-seasonbar strong {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.api-seasonbar .formcontrol {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 6px 10px;
+}
+.api-seasonbar .pillbtn {
+  font-size: 12px;
+  padding: 7px 12px;
+}
+.api-loading {
+  font-size: 11px;
+}
+.editorial-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 22px;
+  min-height: 550px;
+  overflow: hidden;
+  background: var(--violet);
+  color: white;
+}
+.cover-copy {
+  padding: 36px 44px 30px;
+  position: relative;
+  z-index: 1;
+}
+.cover-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.cover-copy h1 {
+  font: 900 clamp(60px, 6.8vw, 106px)/0.95 var(--display);
+  letter-spacing: -3px;
+  margin: 30px 0 22px;
+}
+.cover-copy h1 em {
+  font-style: normal;
+  color: var(--lime);
+}
+.cover-copy p {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #e0d7ff;
+}
+.cover-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin: 24px 0 34px;
+}
+.cover-button {
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  padding: 16px 20px;
+}
+.cover-text {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #aa94ef;
+  color: white;
+  font-size: 14px;
+  padding: 10px 0;
+}
+.cover-foot {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #c2b5ee;
+}
+.cover-portrait {
+  position: relative;
+  background: var(--orange);
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+}
+.cover-word {
+  position: absolute;
+  top: 10px;
+  left: 4%;
+  font: 900 clamp(80px, 10vw, 160px)/1 var(--display);
+  letter-spacing: -7px;
+  color: #a9471b;
+  opacity: 0.38;
+  z-index: -1;
+}
+.cover-circle {
+  position: absolute;
+  left: 15%;
+  top: 23%;
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #65260977;
+  box-shadow:
+    0 0 0 35px #ffad5822,
+    0 0 0 70px #ffad5822;
+  z-index: -1;
+}
+.cover-portrait img {
+  position: absolute;
+  bottom: 0;
+  left: -15%;
+  width: 130%;
+  max-width: none;
+  height: 90%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.portrait-caption {
+  position: absolute;
+  bottom: 26px;
+  left: 28px;
+  background: var(--lime);
+  padding: 18px 22px;
+  transform: rotate(-4deg);
+  box-shadow: 5px 6px 0 var(--ink);
+  color: var(--ink);
+  z-index: 2;
+}
+.portrait-caption span {
+  font-size: 8px;
+  letter-spacing: 1px;
+  font-weight: 800;
+}
+.portrait-caption b {
+  display: block;
+  font: 900 32px/0.95 var(--display);
+  margin: 10px 0;
+}
+.portrait-caption button {
+  font-size: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  padding: 5px 0;
+  font-weight: 700;
+}
+.portrait-stamp {
+  position: absolute;
+  right: 24px;
+  top: 26%;
+  background: var(--ink);
+  color: white;
+  width: 86px;
+  height: 86px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 50%;
+  font: 900 22px/0.95 var(--display);
+  transform: rotate(12deg);
+}
+.club-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0 0 46px;
+}
+.club-shortcuts button {
+  position: relative;
+  border: 0;
+  text-align: left;
+  padding: 26px;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 0;
+}
+.club-shortcuts button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.club-shortcuts span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.club-shortcuts b {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font: 800 31px/1.05 var(--display);
+  margin: 18px 0;
+}
+.club-shortcuts small {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+}
+.club-shortcuts i {
+  font: 900 92px/1 var(--display);
+  font-style: italic;
+  position: absolute;
+  right: 10px;
+  top: 60px;
+  opacity: 0.12;
+  transform: rotate(-10deg);
+}
+.shortcut-violet {
+  background: #eae4ff;
+  color: #3f24ad;
+}
+.shortcut-lime {
+  background: var(--lime);
+  color: #253516;
+}
+.shortcut-paper {
+  background: #ffe3d2;
+  color: #842f12;
+}
+.card {
+  border-radius: 8px;
+  padding: 26px;
+  box-shadow: none;
+}
+.api-card > h3 {
+  font: 800 26px/1.2 var(--display);
+  letter-spacing: -0.5px;
+}
+.api-card + .api-card {
+  margin-top: 24px;
+}
+.api-two {
+  gap: 28px;
+}
+.api-two > .api-card + .api-card {
+  margin-top: 0;
+}
+#dashboard > .api-two > .card:first-child {
+  border: 0;
+  border-top: 3px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  padding: 22px 0;
+}
+#dashboard > .api-two > .card:last-child {
+  background: #eae4ff;
+  border-color: #eae4ff;
+}
+#dashboard > .api-card {
+  margin-top: 34px;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  background: none;
+  padding: 26px 0;
+}
+.standtable td {
+  font-size: 14px;
+  padding: 15px 12px;
+}
+.standtable th {
+  font-size: 12px;
+}
+.api-face {
+  background: #eae4ff;
+}
+.api-player {
+  box-shadow: none;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.api-player:nth-child(3n + 2) .api-face {
+  background: #ffe3d2;
+}
+.api-player:nth-child(3n + 3) .api-face {
+  background: #e5f1cd;
+}
+.api-player h3 {
+  font-size: 18px;
+}
+.api-team-select {
+  border-radius: 6px;
+}
+.api-team-select:hover {
+  border-color: var(--violet);
+}
+.api-link {
+  font-size: 14px;
+}
+.sectionhead h2,
+.nba-heading h2 {
+  font: 900 46px/1.1 var(--display);
+  letter-spacing: -1px;
+}
+.sectionhead p {
+  font-size: 16px;
+}
+.rp-kicker {
+  font-size: 11px;
+  color: var(--violet);
+}
+.secinfo {
+  font-size: 13px;
+}
+.primary {
+  background: var(--violet);
+  border-color: var(--violet);
+  box-shadow: none;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.primary:hover {
+  background: #39209c;
+  transform: none;
+}
+.pillbtn {
+  font-size: 14px;
+  border-radius: 4px;
+}
+.formcontrol {
+  border-radius: 4px;
+}
+.nba-layout > .card:first-child {
+  background: #191925;
+  border-color: #191925;
+}
+.nba-status {
+  background: #f0edfa;
+}
+.footer {
+  background: var(--ink);
+  color: #aaaab4;
+  min-height: 100px;
+  font-size: 12px;
+  align-items: center;
+  padding: 30px var(--gutter);
+}
+.footer span:first-child {
+  color: white;
+}
+.club-view {
+  padding: 20px 0 40px;
+}
+body[data-page='login'] .api-seasonbar,
+body[data-page='signup'] .api-seasonbar,
+body[data-page='account'] .api-seasonbar,
+body[data-page='membership'] .api-seasonbar {
+  display: none;
+}
+.club-intro {
+  max-width: 820px;
+  margin: 20px 0 44px;
+}
+.club-eyebrow {
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: var(--violet);
+}
+.club-intro h1 {
+  font: 900 clamp(42px, 5vw, 72px)/1.02 var(--display);
+  letter-spacing: -1.5px;
+  margin: 16px 0 22px;
+}
+.club-intro p {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 640px;
+}
+.plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  max-width: 1100px;
+}
+.plan {
+  padding: 36px;
+  border: 1px solid var(--ink);
+  position: relative;
+}
+.plan-free {
+  background: white;
+}
+.plan-pro {
+  background: var(--violet);
+  color: white;
+  border-color: var(--violet);
+}
+.plan-label {
+  font-size: 12px;
+  letter-spacing: 1.7px;
+  font-weight: 800;
+}
+.plan h2 {
+  font: 900 54px/1 var(--display);
+  margin: 22px 0 10px;
+}
+.plan-price {
+  font: 900 38px var(--display);
+  margin: 28px 0 6px;
+}
+.plan-price small {
+  font: 400 14px var(--font);
+}
+.plan > p {
+  font-size: 16px;
+}
+.plan ul {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 32px;
+}
+.plan li {
+  padding: 12px 0;
+  border-top: 1px solid #17171922;
+  font-size: 15px;
+}
+.plan li:before {
+  content: '✓';
+  margin-right: 12px;
+}
+.plan-pro li {
+  border-color: #ffffff30;
+}
+.plan-pro .cover-button,
+.plan-free .primary {
+  width: 100%;
+  padding: 16px;
+}
+.plan-note {
+  font-size: 13px !important;
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+.plan-pro .plan-note {
+  color: #e0d7ff;
+}
+.plan-flag {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 11px;
+  padding: 6px 10px;
+  font-weight: 800;
+}
+.club-faq {
+  max-width: 1100px;
+  margin-top: 42px;
+}
+.club-faq details {
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+.club-faq summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+.club-faq p {
+  font-size: 15px;
+  max-width: 750px;
+  margin: 16px 0 0;
+}
+.auth-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 1140px;
+  min-height: 580px;
+  margin: 22px auto;
+  border: 1px solid var(--border);
+  background: white;
+}
+.auth-poster {
+  padding: 50px;
+  background: var(--orange);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+}
+.auth-poster:before {
+  content: '';
+  position: absolute;
+  width: 450px;
+  height: 450px;
+  border: 2px solid #17171930;
+  border-radius: 50%;
+  left: 36%;
+  top: 24%;
+  z-index: -1;
+  box-shadow:
+    0 0 0 50px #17171906,
+    0 0 0 100px #17171906;
+}
+.auth-poster h2 {
+  font: 900 76px/0.98 var(--display);
+  letter-spacing: -2px;
+}
+.auth-poster p {
+  font-size: 18px;
+  max-width: 300px;
+}
+.auth-poster .club-eyebrow {
+  color: var(--ink);
+}
+.auth-content {
+  padding: 60px 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-content h1 {
+  font: 900 40px var(--display);
+  margin: 20px 0 14px;
+}
+.auth-content p {
+  font-size: 16px;
+  color: var(--muted);
+}
+.auth-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.auth-tabs button {
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 12px 0;
+}
+.auth-tabs button.active {
+  box-shadow: 0 3px var(--violet);
+  color: var(--violet);
+}
+.auth-continue {
+  display: block;
+  text-align: center;
+  background: var(--ink);
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  padding: 18px;
+  border-radius: 4px;
+  margin: 24px 0 18px;
+}
+.auth-content .auth-small {
+  font-size: 13px;
+}
+.auth-free {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 10px;
+}
+.auth-free button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--violet);
+  font-size: 14px;
+  font-weight: 800;
+}
+.account-layout {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 28px;
+  max-width: 1100px;
+}
+.account-form {
+  display: grid;
+  gap: 20px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 32px;
+}
+.account-form label {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.account-form input,
+.account-form select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border);
+  font: 400 16px var(--font);
+  background: white;
+  border-radius: 4px;
+}
+.account-form .check-label {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.account-form input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--violet);
+}
+.account-aside {
+  background: var(--lime);
+  padding: 30px;
+  height: max-content;
+}
+.account-aside h2 {
+  font: 900 40px var(--display);
+  margin: 20px 0;
+}
+.account-aside p {
+  font-size: 15px;
+}
+.account-aside a {
+  display: block;
+  margin-top: 24px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.club-status {
+  font-size: 14px;
+  color: var(--violet);
+  line-height: 1.6;
+  min-height: 24px;
+}
+.club-status.error {
+  color: #b63522;
+}
+.club-loading {
+  padding: 40px;
+  font-size: 18px;
+}
+@media (max-width: 1200px) {
+  .masthead-top {
+    gap: 16px;
+  }
+  .masthead .brand {
+    font-size: 20px;
+  }
+  .brand-symbol {
+    width: 32px;
+    height: 32px;
+  }
+  .main-nav {
+    gap: 0;
+  }
+  .side nav button,
+  .nav-more summary {
+    font-size: 13px;
+    padding: 12px 8px;
+  }
+  .member-nav {
+    gap: 10px;
+  }
+  .member-nav .club-link {
+    display: none;
+  }
+  .cover-copy {
+    padding: 30px;
+  }
+  .portrait-stamp {
+    width: 65px;
+    height: 65px;
+    font-size: 18px;
+  }
+  .portrait-caption {
+    left: 20px;
+    padding: 14px;
+  }
+  .portrait-caption b {
+    font-size: 28px;
+  }
+  .editorial-hero {
+    min-height: 520px;
+  }
+  .cover-copy h1 {
+    font-size: 80px;
+  }
+  .club-shortcuts b {
+    font-size: 28px;
+  }
+  .club-shortcuts i {
+    font-size: 70px;
+  }
+}
+@media (max-width: 950px) {
+  .masthead-top {
+    min-height: 80px;
+    flex-wrap: wrap;
+  }
+  .masthead .brand {
+    margin-right: auto;
+  }
+  .masthead .menu-toggle {
+    display: block;
+    background: var(--ink);
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    z-index: 1;
+  }
+  .masthead .main-nav {
+    display: none;
+    width: 100%;
+    order: 5;
+    flex-wrap: wrap;
+    padding-bottom: 15px;
+    margin: 0;
+    gap: 8px;
+  }
+  .nav-open .masthead .main-nav {
+    display: flex;
+  }
+  .nav-open .side {
+    transform: none;
+    box-shadow: none;
+  }
+  .nav-more > div {
+    left: 0;
+    right: auto;
+  }
+  .edition span {
+    display: none;
+  }
+  .cover-copy h1 {
+    font-size: 65px;
+  }
+  .cover-copy p {
+    font-size: 14px;
+  }
+  .cover-portrait img {
+    height: 82%;
+    width: 145%;
+    left: -22%;
+  }
+  .cover-word {
+    font-size: 105px;
+  }
+  .cover-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cover-foot {
+    font-size: 8px;
+  }
+  .club-shortcuts {
+    gap: 10px;
+  }
+  .club-shortcuts button {
+    padding: 22px 18px;
+  }
+  .club-shortcuts b {
+    font-size: 25px;
+  }
+  .auth-poster {
+    padding: 35px;
+  }
+  .auth-poster h2 {
+    font-size: 60px;
+  }
+  .auth-content {
+    padding: 36px;
+  }
+  .account-layout {
+    grid-template-columns: 1fr 280px;
+  }
+}
+@media (max-width: 620px) {
+  .masthead-top {
+    gap: 12px;
+    min-height: 76px;
+  }
+  .masthead .brand {
+    font-size: 18px;
+  }
+  .brand small {
+    font-size: 6px;
+  }
+  .member-nav .login-link {
+    display: none;
+  }
+  .member-nav .join-link {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .topbar {
+    height: 66px;
+    gap: 10px;
+  }
+  .edition {
+    display: none !important;
+  }
+  .topbar .search {
+    width: auto;
+    flex: 1;
+  }
+  .topbar > .icon-button {
+    display: block;
+  }
+  .api-seasonbar {
+    padding-bottom: 14px !important;
+  }
+  .api-seasonbar strong {
+    width: auto;
+    font-size: 10px;
+  }
+  .api-seasonbar select {
+    max-width: 135px;
+  }
+  .api-loading {
+    display: none;
+  }
+  .editorial-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .cover-copy {
+    padding: 28px 26px;
+  }
+  .cover-copy h1 {
+    font-size: 76px;
+    letter-spacing: -2px;
+    margin: 24px 0 18px;
+  }
+  .cover-kicker {
+    font-size: 9px;
+  }
+  .cover-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .cover-button {
+    font-size: 12px;
+    padding: 14px;
+  }
+  .cover-text {
+    font-size: 12px;
+  }
+  .cover-foot {
+    font-size: 9px;
+  }
+  .cover-portrait {
+    height: 360px;
+  }
+  .cover-portrait img {
+    height: 100%;
+    width: 120%;
+    left: -10%;
+  }
+  .cover-word {
+    font-size: 110px;
+  }
+  .portrait-stamp {
+    top: 20%;
+    right: 20px;
+  }
+  .portrait-caption {
+    bottom: 24px;
+  }
+  .club-shortcuts {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .club-shortcuts button {
+    min-height: 170px;
+    padding: 22px;
+  }
+  .club-shortcuts b {
+    font-size: 30px;
+    margin: 12px 0;
+  }
+  .club-shortcuts i {
+    right: 24px;
+    top: 50px;
+    font-size: 90px;
+  }
+  .body {
+    padding-bottom: 40px;
+  }
+  .card {
+    padding: 20px;
+  }
+  .sectionhead h2,
+  .nba-heading h2 {
+    font-size: 34px;
+  }
+  .sectionhead p {
+    font-size: 14px;
+  }
+  .api-card > h3 {
+    font-size: 25px;
+  }
+  .standtable td {
+    font-size: 13px;
+    padding: 12px 8px;
+  }
+  .api-player h3 {
+    font-size: 16px;
+  }
+  .api-face {
+    height: 170px;
+  }
+  .footer {
+    font-size: 11px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .club-intro h1 {
+    font-size: 46px;
+  }
+  .club-intro p {
+    font-size: 16px;
+  }
+  .plans {
+    grid-template-columns: 1fr;
+  }
+  .plan {
+    padding: 28px;
+  }
+  .auth-layout {
+    grid-template-columns: 1fr;
+    margin: 0;
+  }
+  .auth-poster {
+    min-height: 230px;
+    padding: 30px;
+  }
+  .auth-poster h2 {
+    font-size: 54px;
+    margin: 24px 0;
+  }
+  .auth-poster p {
+    display: none;
+  }
+  .auth-content {
+    padding: 30px;
+  }
+  .auth-content h1 {
+    font-size: 34px;
+  }
+  .auth-continue {
+    font-size: 14px;
+  }
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+  .account-form {
+    padding: 24px;
+  }
+  .club-view {
+    padding-top: 10px;
+  }
+}
