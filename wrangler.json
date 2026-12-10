@@ -1,0 +1,67 @@
+{
+	"name": "web-adv-nba",
+	"main": "cloudflare/worker.js",
+	"compatibility_date": "2026-12-10",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": "./frontend",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*",
+			"/assets/*"
+		]
+	},
+	"d1_databases": [
+		
+		{
+			"binding": "DB",
+			"database_name": "web-adv-nba-db",
+			"database_id": "486f6b71-b7a0-4aa7-b903-cd26d9c94163",
+			"remote": true
+		}
+	],
+	"r2_buckets": [
+		
+		{
+			"bucket_name": "web-adv-nba-images",
+			"binding": "IMAGES",
+			"remote": true
+		}
+	],
+	"kv_namespaces": [
+		
+		{
+			"binding": "NBA_CACHE",
+			"id": "27c1f04022704cefaaf1bdf988ee61b2",
+			"remote": true
+		}
+	],
+	"ratelimits": [
+		{
+			"name": "AUTH_LIMIT",
+			"namespace_id": "4010",
+			"simple": {
+				"limit": 15,
+				"period": 60
+			}
+		},
+		{
+			"name": "NBA_LIMIT",
+			"namespace_id": "4011",
+			"simple": {
+				"limit": 120,
+				"period": 60
+			}
+		}
+	],
+	"triggers": {
+		"crons": [
+			"15 1 * * *"
+		]
+	},
+	"observability": {
+		"enabled": true
+	}
+}

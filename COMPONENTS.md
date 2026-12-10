@@ -4,71 +4,66 @@ This project owns its small component runtime. It resembles the basic React prog
 
 ## Where things live
 
-| Folder/file                                    | Responsibility                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| `frontend/index.html`                          | HTML shell and module entry                                       |
-| `frontend/js/app.js`                           | Boots components and existing basketball engines                  |
-| `frontend/js/core/runtime.js`                  | Virtual nodes, DOM patching, keyed identity, hooks, cleanup       |
-| `frontend/js/core/store.js`                    | Shared state and component subscriptions                          |
-| `frontend/js/core/router.js`                   | Hash-route adapter and `useRoute()`                               |
-| `frontend/js/components/ui.js`                 | Button, Card, Badge, EmptyState, StatGrid, DataTable, Field, Tabs |
-| `frontend/js/components/Header.js`             | Main navigation                                                   |
-| `frontend/js/components/Hero.js`               | Homepage feature                                                  |
-| `frontend/js/components/PlayerCard.js`         | Reusable player card                                              |
-| `frontend/pages/auth/AuthPage.js`              | One stateful form used for both login and signup                  |
-| `frontend/pages/component-lab/ComponentLab.js` | Interactive examples                                              |
-| `frontend/js/services/api.js`                  | Shared request and authentication service                         |
-| `frontend/styles/tokens.css`                   | Semantic design tokens and themes                                 |
-| `frontend/styles/components.css`               | Shared component styles                                           |
-| `frontend/pages/home/personal.css`             | Favorites and customization layout                                |
-| `backend/`                                     | Plain Node HTTP server: routes, services, middleware              |
+| Folder/file | Responsibility |
+| --- | --- |
+| `frontend/index.html` | HTML shell and module entry |
+| `frontend/js/app.js` | Boots components and existing basketball engines |
+| `frontend/js/core/runtime.js` | Virtual nodes, DOM patching, keyed identity, hooks, cleanup |
+| `frontend/js/core/store.js` | Shared state and component subscriptions |
+| `frontend/js/core/router.js` | Hash-route adapter and `useRoute()` |
+| `frontend/js/components/ui.js` | Button, Card, Badge, EmptyState, StatGrid, DataTable, Field, Tabs |
+| `frontend/js/components/Header.js` | Main navigation |
+| `frontend/js/components/Hero.js` | Homepage feature |
+| `frontend/js/components/PlayerCard.js` | Reusable player card |
+| `frontend/pages/auth/AuthPage.js` | One stateful form used for both login and signup |
+| `frontend/pages/component-lab/ComponentLab.js` | Interactive examples |
+| `frontend/js/services/api.js` | Shared request and authentication service |
+| `frontend/styles/tokens.css` | Semantic design tokens and themes |
+| `frontend/styles/components.css` | Shared component styles |
+| `frontend/pages/home/personal.css` | Favorites and customization layout |
+| `backend/` | Plain Node HTTP server: routes, services, middleware |
 
 ## Your first component
 
 A component is a function receiving props and returning one UI tree. `h` is the plain-JavaScript alternative to JSX.
 
 ```js
-import { h, createRoot, useState } from './core/runtime.js';
-import { Button, Card } from './components/ui.js';
+import {h, createRoot, useState} from './core/runtime.js';
+import {Button, Card} from './components/ui.js';
 
-function ScoreCard({ name, initialScore = 0 }) {
+function ScoreCard({name, initialScore = 0}) {
   const [score, setScore] = useState(initialScore);
 
-  return h(
-    Card,
-    { title: name },
+  return h(Card, {title: name},
     h('p', null, `Score: ${score}`),
-    h(
-      Button,
-      {
-        variant: 'primary',
-        onClick: () => setScore((previous) => previous + 2),
-      },
-      '+2 points'
-    )
+    h(Button, {
+      variant: 'primary',
+      onClick: () => setScore(previous => previous + 2)
+    }, '+2 points')
   );
 }
 
-createRoot(document.getElementById('example')).render(h(ScoreCard, { name: 'My team' }));
+createRoot(document.getElementById('example'))
+  .render(h(ScoreCard, {name: 'My team'}));
 ```
 
 Add `<div id="example"></div>` to the page. Import the file using `<script type="module" src="js/example.js"></script>`. Do not call `ScoreCard()` directly if it uses hooks; render it through `h(ScoreCard, props)`.
 
 ## API
 
-| API                                  | Purpose                                                  |
-| ------------------------------------ | -------------------------------------------------------- |
-| `h(type, props, ...children)`        | Describe an HTML element or function component           |
-| `createRoot(container).render(tree)` | Mount or update a component tree                         |
-| `root.unmount()`                     | Remove DOM and run effect cleanups                       |
-| `useState(initial)`                  | Component-local state; accepts functional updates        |
-| `useEffect(fn, deps)`                | Run after commit; return a cleanup function              |
-| `useRef(initial)`                    | Persistent mutable reference or DOM ref                  |
-| `useMemo(fn, deps)`                  | Recompute a value when dependencies change               |
-| `createStore(initial)`               | Shared store with get, set, subscribe                    |
-| `useStore(store)`                    | Subscribe a component to shared state                    |
-| `useRoute()`                         | Subscribe to the active page hash                        |
-| `element(Component, props)`          | Produce a static DOM component for older imperative code |
+| API | Purpose |
+| --- | --- |
+| `h(type, props, ...children)` | Describe an HTML element or function component |
+| `createRoot(container).render(tree)` | Mount or update a component tree |
+| `root.unmount()` | Remove DOM and run effect cleanups |
+| `useState(initial)` | Component-local state; accepts functional updates |
+| `useEffect(fn, deps)` | Run after commit; return a cleanup function |
+| `useRef(initial)` | Persistent mutable reference or DOM ref |
+| `useMemo(fn, deps)` | Recompute a value when dependencies change |
+| `createStore(initial)` | Shared store with get, set, subscribe |
+| `useStore(store)` | Subscribe a component to shared state |
+| `useRoute()` | Subscribe to the active page hash |
+| `element(Component, props)` | Produce a static DOM component for older imperative code |
 
 State updates are batched in a microtask. Existing elements are patched rather than replacing the entire page. Inputs keep their DOM identity. Each function component keeps its own hooks. Event listeners are replaced when handlers change. Text is created with text nodes, not evaluated as HTML.
 
@@ -89,8 +84,8 @@ State updates are batched in a microtask. Existing elements are patched rather t
 const [query, setQuery] = useState('');
 return h('input', {
   value: query,
-  onInput: (event) => setQuery(event.target.value),
-  'aria-label': 'Search player',
+  onInput: event => setQuery(event.target.value),
+  'aria-label': 'Search player'
 });
 ```
 
@@ -99,7 +94,7 @@ return h('input', {
 ```js
 const [seconds, setSeconds] = useState(0);
 useEffect(() => {
-  const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
+  const timer = setInterval(() => setSeconds(n => n + 1), 1000);
   return () => clearInterval(timer);
 }, []);
 ```
@@ -107,7 +102,7 @@ useEffect(() => {
 ## Shared state
 
 ```js
-import { createStore, useStore } from './core/store.js';
+import {createStore, useStore} from './core/store.js';
 const favorites = createStore([]);
 
 function FavoriteCount() {
@@ -115,7 +110,7 @@ function FavoriteCount() {
   return h('p', null, `${players.length} followed players`);
 }
 // This store is in-memory. Persist user records via /api/preferences.
-favorites.set((old) => [...old, { id: 'player-id', name: 'Player' }]);
+favorites.set(old => [...old, {id: 'player-id', name: 'Player'}]);
 ```
 
 ## Styling a component

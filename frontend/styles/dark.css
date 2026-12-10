@@ -1,0 +1,88 @@
+[data-theme=dark] :is(.side.masthead,.nav-more>div,.card,.api-card,.api-player,.search,.account-form,.account-aside,.auth-content,.plan-free,.club-faq details,.api-detail-dialog,.api-detail-header,.api-detail-body,.replay-guide,.replay-modebar){background:var(--surface);color:var(--text);border-color:var(--line)}
+[data-theme=dark] :is(.pillbtn,.icon-button,.api-message,.api-stat-grid>div,.mode-tab){background:var(--surface-soft);color:var(--text);border-color:var(--line)}
+[data-theme=dark] :is(.secinfo,.pagelead,.api-player>p,.edition span,.mode-tab span){color:var(--text-muted)}[data-theme=dark] .brand-symbol{color:#171719}[data-theme=dark] .member-nav .join-link{background:var(--fan-secondary);color:#171719}[data-theme=dark] .club-shortcuts button{color:#171719}[data-theme=dark] .mode-tab[aria-pressed=true]{background:var(--fan-primary);color:white}
+
+/* Separate accent lettering from solid fills that carry white lettering. */
+:root[data-theme=dark] {
+  --accent-fill:#49319c;
+  --accent-soft:#332c49;
+  --on-bright:#171719;
+  --focus:#c5b6ff;
+}
+[data-theme=dark] :is(.editorial-hero,.plan-pro,.primary,.auth-continue) {
+  background:var(--accent-fill); color:white;
+}
+[data-theme=dark] :is(.primary:hover,.side nav button:hover) {
+  background:var(--accent-soft); color:var(--text);
+}
+[data-theme=dark] :is(.cover-button,.portrait-caption,.plan-flag,.auth-poster,.auth-poster .club-eyebrow) {
+  color:var(--on-bright);
+}
+[data-theme=dark] :is(.footer,.portrait-stamp,.masthead .menu-toggle) {
+  background:#171719; color:var(--text);
+}
+[data-theme=dark] #dashboard>.api-two>.card:last-child {
+  background:var(--accent-soft); border-color:var(--line);
+}
+[data-theme=dark] :is(.learn-dialog,.auth-layout,.career-chart,.injury-summary,.journey,.studio-hero) {
+  background:var(--surface); color:var(--text); border-color:var(--line);
+}
+[data-theme=dark] :is(.api-mini>span:not(.nba-identity),.compare-insight,.achievement-tile,
+  .learn-item,.learn-dialog header button,.api-detail-close,.outline,.skip:focus,
+  .account-form input,.account-form select,.nba-stats>div,.nba-status,.nba-action,
+  .nba-event-row,.moment-tags button,.replay-guide-top>span,.career-controls select) {
+  background:var(--surface-soft); color:var(--text); border-color:var(--line);
+}
+[data-theme=dark] :is(.api-face,.nba-avatar,.nba-avatar.is-large,.api-team-select .nba-avatar.is-large) {
+  background:#353543; color:#e1d9fa;
+}
+[data-theme=dark] .api-profile-hero .api-face { background:transparent; }
+[data-theme=dark] .api-face:has(img) { color:transparent; }
+[data-theme=dark] :is(.api-field,.api-stat-grid small,.nba-stats small,.compare-verdict,
+  .achievement-tile p,.nba-event-row time,.nba-actions,.search kbd,.search span,
+  .hero-copy>p,.hero-foot,.hero-art-caption,.hero-copy .eyebrow) { color:var(--text-muted); }
+[data-theme=dark] :is(.api-link,.compare-insight .eyebrow,.injury-summary strong,.learn-item b) { color:var(--violet); }
+[data-theme=dark] .api-seasonbar { color:var(--text-muted)!important; }
+[data-theme=dark] .search input { color:var(--text); }
+[data-theme=dark] ::placeholder { color:var(--text-muted); opacity:1; }
+[data-theme=dark] option { background:var(--surface); color:var(--text); }
+/* Let tables and filter groups share the surface of their containing page or card. */
+[data-theme=dark] :is(.api-toolbar,.api-selection-preview,.standtable th,.standtable td) {
+  background:transparent;
+  color:var(--text);
+  border-color:var(--line);
+}
+[data-theme=dark] .standtable th { color:var(--text-muted); }
+[data-theme=dark] .standtable tr:hover td { background:rgb(170 153 224 / 7%); }
+[data-theme=dark] .api-toolbar > .api-field { margin:0; }
+[data-theme=dark] .api-toolbar > input { height:40px; }
+[data-theme=dark] :is(.formcontrol,.career-controls select,.account-form input,.account-form select,
+  .personal-dialog select,.personal-dialog input,.local-auth input,.lab input,.analytics-controls select) {
+  background:var(--paper);
+  border-color:var(--line);
+  color:var(--text);
+}
+[data-theme=dark] :is(.formcontrol,input,select):focus-visible {
+  outline:2px solid var(--focus);
+  outline-offset:2px;
+}
+[data-theme=dark] .nba-avatar img { background:transparent; }
+[data-theme=dark] .nba-avatar.is-team { background:var(--surface-soft); }
+
+[data-theme=dark] :is(.nba-event-row.current,.moment-tags button.active,.ui-tabs [aria-pressed=true]) {
+  background:var(--accent-fill); color:white;
+}
+[data-theme=dark] :is(.nba-error,.nba-badge) { background:#48232e; color:#ffc1cc; }
+[data-theme=dark] :is(.club-status.error,.nba-foul) { color:#ffb1c0; }
+[data-theme=dark] .livechip { background:#203e36; color:#a7edcb; }
+[data-theme=dark] .mode-tab[aria-pressed=true] span { color:#efeaff; }
+[data-theme=dark] .career-line { stroke:#9cc6ff; }
+[data-theme=dark] .career-dot { stroke:#9cc6ff; fill:var(--surface); }
+[data-theme=dark] .career-point:is(:hover,:focus) .career-dot { fill:#9cc6ff; }
+[data-theme=dark] :focus-visible { outline-color:var(--focus); }
+[data-theme=dark] .replay-modebar .mode-tab[aria-pressed=true] {
+  background:var(--accent-fill); color:white;
+}
+[data-theme=dark] .replay-modebar .mode-tab[aria-pressed=true] span { color:#efeaff; }
+[data-theme=dark] .api-player .api-face { background:#353543; }
+[data-theme=dark] .compare-track { background:var(--surface-soft); }

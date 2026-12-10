@@ -1,32 +1,64 @@
-# Courtside IQ — revised component edition
+# Courtside IQ
 
-Vanilla HTML, CSS, JavaScript and native Node.js HTTP backend. No frontend framework, bundler or build step.
+NBA статистик, таамаг, replay. Frontend нь HTML, CSS, JavaScript.
 
-## Start locally (Node.js 22+)
+## Mac дээр ажиллуулах
+
+Төслийн үндсэн хавтсыг VS Code-оор нээж, Node.js 22.16+ ашиглана.
 
 ```sh
-cp .env.example .env
-npm start
+npm install
+npm run db:local
+npm run images:local
+npm run dev
 ```
 
-Open http://localhost:3000. Local mode does not require npm install. Put your authorized Sportradar NBA Trial v8 key in `.env` as `SPORTRADAR_API_KEY`. Never commit that file. Without a key, NBA features show unavailable data rather than invented results. Use `PORT=3001 npm start` if needed.
+Терминалд гарсан хаягаар сайтаа нээ. Анхны хаяг нь `http://localhost:8787`. D1, R2, KV-ийн локал өгөгдөл `.wrangler/` дотор хадгалагдана. Дээрх командууд Cloudflare дээрх өгөгдлийг өөрчлөхгүй.
 
-## Accounts and access
+| Binding | Хийх ажил |
+|---|---|
+| `DB` | D1-д хэрэглэгч, профайл, сесс, дуртай тоглогч, баг, theme болон NBA архив хадгална. |
+| `IMAGES` | Төслийн `frontend/assets/` доторх зургуудыг R2 руу хуулна. Worker ижил `/assets/...` замаар дамжуулна. |
+| `NBA_CACHE` | Дундын NBA хариултыг KV-д кэшлэнэ. Архив 24 цаг, удаан өөрчлөгддөг live өгөгдөл 1 цаг хадгалагдана. |
 
-Guests can open Home, Replay, login, signup and the membership information page. Detailed analytics routes require an account. The server protects profile, roster, standings, team statistics, injuries and hierarchy requests; aggregate leaders/schedule and replay feeds remain public intentionally. Public data can still be used to derive analytics independently. Pro is a waitlist, not paid access. Local users and hashed session tokens persist under `backend/data/` (git ignored); session expiry is 24 hours. Password recovery and verified email are not implemented.
+Архив нь 2025–26 улирлын 30 баг, standings, Top 10, нэг дэлгэрэнгүй багийн статистик, эрэмбийн өгөгдлөөс гаргасан бусад багийн хэсэгчилсэн тоглогчдын статистик, нэг бүтэн replay агуулна. Тоглогчдын архив нь бүрэн бүрэлдэхүүний сан биш. Бодит цагийн хуваарь, live болон архивт байхгүй профайлуудад Sportradar API key хэрэгтэй. Локалд `.dev.vars.example`-ийг `.dev.vars` болгон хуулаад түлхүүрээ оруул. Хэрэв түлхүүр байхгүй бол сайт архивын улирлаар нээгдэнэ.
 
-## Optional MongoDB Atlas
+## Cloudflare дээр байрлуулах
 
-1. Create an Atlas database and an application database user with limited read/write privileges. Configure its network access for your backend host.
-2. Run `npm install mongodb` in the project root.
-3. Set `MONGODB_URI` to your private connection string and `MONGODB_DB=courtside` in `.env`.
-4. Restart. The backend creates unique user indexes and a session expiry index. Do not put the URI in frontend code.
+Эхний удаа Cloudflare-д нэвтэрнэ. Хэрэв нэртэй ижил нөөц аль хэдийн байгаа бол тухайн нөөцийн ID эсвэл bucket нэрийг `wrangler.json`-д оруулж тухайн үүсгэх командыг алгас.
 
-MongoDB mode uses a separate database; it does not automatically migrate existing local users. Local mode is intended for one server process. MongoDB mode was implemented but not tested against a live Atlas instance. No credentials included.
+```sh
+npx wrangler login
+npx wrangler d1 create web-adv-nba-db
+npx wrangler r2 bucket create web-adv-nba-images
+npx wrangler kv namespace create web-adv-nba-cache
+```
 
-## Cloudflare / hosting
+`wrangler.json` дотор D1-ийн ID-г `d1_databases[0].database_id` дээр, KV-ийн ID-г `kv_namespaces[0].id` дээр бич. R2-д өөрийн bucket-ийн нэрийг `r2_buckets[0].bucket_name` дээр тавина. R2 идэвхжүүлэх асуулт гарвал Cloudflare Dashboard-аас account-ийн R2 тохиргоог шалга. Эдгээр нөөц нэг Cloudflare account-д байх ёстой.
 
-Deploy the Node server to a Node-compatible host. In its environment set `NODE_ENV=production`, `HOST=0.0.0.0`, `PUBLIC_ORIGIN=https://your-real-domain`, and the provider secrets. Set PORT to the host's assigned port. Use MongoDB or mount a persistent local data directory with `DATA_DIR`. Configure Cloudflare DNS to point to the hosting provider and use Full (strict) TLS with a valid origin certificate. Preserve the public Host header. Keep the frontend and API on the same origin. Do not cache `/api/*` at the edge. Production config enforces the public origin, sets Secure cookies and HSTS. The built-in rate limits are per socket IP and process; behind a reverse proxy, add edge rate limits and configure a trusted proxy strategy before public release. Do not expose a local dev server as a production service. No Cloudflare account or live deployment was configured.
+```sh
+npm run db:remote
+npm run images:remote
+npm run deploy
+```
+
+Live өгөгдөл ашиглах бол Worker байрласны дараа түлхүүрээ secret болгон хадгал.
+
+```sh
+npx wrangler secret put SPORTRADAR_API_KEY
+```
+
+Cloudflare дээр гарсан URL-аар Home, Sign up, Account, Preferences болон Replay нээ. Replay архивын тоглолтыг `2025-10-21` өдрөөр сонго. Network tab-д `/assets/anthony-edwards.png` нь PNG буцаана. Архивын жишээ хүсэлт `/api/nba?type=leaders&season=2025&stage=REG` дээр `X-NBA-Cache` анх `D1`, кэш бэлэн болмогц `KV` болно. Хуучин локал JSON хэрэглэгчийн бүртгэлүүдийг Cloudflare руу автоматаар хуулдаггүй.
+
+## Өгөгдөл ба хэрэглээг шалгах
+
+- D1-ийн `nba_archive` хүснэгт нийлмэл түлхүүрээр зөвхөн сонгосон feed-ийн хэсгүүдийг олно. Архив шахсан хэлбэртэй. Шинээр байрлуулсны дараа D1 дээр **Metrics → Row Metrics**-ийг хар.
+- Profile болон preferences зөвхөн утга өөрчлөгдсөн үед D1-д бичигдэнэ. Хугацаа дууссан сессүүдийг өдөр бүр цэвэрлэнэ. Хэрэглэгчийн мэдээлэл, сесс KV-д хадгалагдахгүй.
+- R2-д төслийн дотор байсан Anthony Edwards-ийн оригинал PNG орно. NBA CDN-ээс шууд авдаг тоглогчдын headshot болон багийн лого одоогийн URL-аа ашиглана.
+- Live polling богино хугацааны Worker memory кэш ашигладаг. Дууссан replay болон улирлын мэдээллийг KV кэшлэнэ.
+- `npm run test:worker` нь SQLite дээр schema, архив, auth, preferences, зураг болон KV кэшийн замыг шалгана. `npm run deploy -- --dry-run` нь Wrangler build болон bindings-ийг шалгана. Free plan ашиглавал бодит deploy дээр Sign up/Login-ийн CPU хэрэглээг мөн шалга.
+
+Хуучин Node.js горимыг `npm run start:node` командаар ажиллуулж болно. Энэ горим тусдаа локал JSON storage болон `.env` ашиглана.
 
 ## Project organization
 

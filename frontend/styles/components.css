@@ -1,67 +1,12 @@
 /* Shared component rules depend on tokens.css; pages do not redefine these values. */
-.ui-field {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--text);
-}
-.ui-field small {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-.ui-badge {
-  display: inline-flex;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.ui-badge--accent {
-  background: var(--fan-primary);
-  color: white;
-}
-.ui-empty {
-  padding: var(--space-4);
-  border: 1px dashed var(--line);
-  border-radius: var(--card-radius);
-  text-align: center;
-}
-.ui-empty p {
-  color: var(--text-muted);
-}
-.ui-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.ui-tabs [aria-pressed='true'] {
-  background: var(--fan-primary);
-  color: white;
-}
-.ui-error {
-  color: #c12d40;
-  min-height: 1.5em;
-}
-[data-theme='dark'] .ui-error {
-  color: #ff9eae;
-}
-.lab {
-  max-width: 1000px;
-  margin: 40px auto;
-  padding: 24px;
-}
-.lab > section {
-  margin: 24px 0;
-}
-.lab h1 {
-  font-size: 40px;
-}
-.lab .primary {
-  padding: 12px 18px;
-}
-.lab input {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
+.ui-field{display:grid;gap:var(--space-1);color:var(--text)}
+.ui-field small{color:var(--text-muted);font-size:.875rem}
+.ui-badge{display:inline-flex;padding:.35rem .7rem;border-radius:999px;background:var(--surface-soft);color:var(--text);font-size:.875rem;font-weight:700}
+.ui-badge--accent{background:var(--fan-primary);color:white}
+.ui-empty{padding:var(--space-4);border:1px dashed var(--line);border-radius:var(--card-radius);text-align:center}
+.ui-empty p{color:var(--text-muted)}
+.ui-tabs{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.ui-tabs [aria-pressed=true]{background:var(--fan-primary);color:white}
+.ui-error{color:#c12d40;min-height:1.5em}
+[data-theme=dark] .ui-error{color:#ff9eae}
+.lab{max-width:1000px;margin:40px auto;padding:24px}.lab>section{margin:24px 0}.lab h1{font-size:40px}.lab .primary{padding:12px 18px}.lab input{padding:12px;border:1px solid var(--line);border-radius:6px}

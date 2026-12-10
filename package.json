@@ -4,13 +4,24 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.js",
+    "start": "wrangler dev --local",
     "test": "node --test backend/tests/*.test.js",
     "format": "prettier --write frontend backend server.js",
     "format:check": "prettier --check frontend backend server.js",
-    "check": "node --test backend/tests/*.test.js"
+    "check": "node --test backend/tests/*.test.js",
+    "dev": "wrangler dev --local",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "images:local": "node scripts/upload-images.mjs --local",
+    "images:remote": "node scripts/upload-images.mjs --remote",
+    "deploy": "wrangler deploy",
+    "test:worker": "node --test backend/tests/cloudflare.test.js",
+    "start:node": "node server.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.16.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.168.0"
   }
 }
