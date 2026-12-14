@@ -1,6 +1,8 @@
+import {usernameKey} from '../frontend/js/core/signup-rules.js';
+import {recoverAccount} from '../backend/services/recovery.service.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { AUTH_ACTIONS, validCredentials } from '../backend/validators/auth.js';
+import { AUTH_ACTIONS, credentialError, signupPhone, loginIdentity } from '../backend/validators/auth.js';
 import { defaultPreferences, validPreferences } from '../backend/validators/preferences.js';
 import { validProfile } from '../backend/validators/profile.js';
 
@@ -26,7 +28,7 @@ export async function currentUser(request, db) {
   const token = sessionToken(request);
   if (!token) return null;
   return db.prepare(`
-    SELECT u.id, u.email, u.display_name, u.favorite_team, u.pro_interest, u.preferences
+    SELECT u.id, u.email, u.username_key, u.phone, u.favorite_team, u.pro_interest, u.preferences
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > ?
   `).bind(tokenHash(token), Date.now()).first();
@@ -78,20 +80,30 @@ async function auth(request, url, env, body) {
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   const { success } = await env.AUTH_LIMIT.limit({ key: ip });
   if (!success) return privateJSON({ error: 'Too many attempts. Try again in one minute.' }, 429, { 'Retry-After': '60' });
-  if (!validCredentials(body)) return privateJSON({ error: 'Enter a valid email and a password of 10–128 characters.' }, 400);
-
-  const email = body.email.trim().toLowerCase();
   const token = randomBytes(32).toString('hex');
   const db = env.DB;
-
+  if (body.action === 'requestCode' || body.action === 'verifyCode') {
+    const result = await recoverAccount(body, env, email =>
+      db.prepare('SELECT id, email, phone FROM users WHERE email = ?').bind(email).first());
+    if (result.error) return privateJSON({error:result.error}, result.status);
+    if (!result.userId) return privateJSON({ok:true,message:result.message});
+    const statements = [sessionInsert(db, token, result.userId)];
+    if (previous) statements.push(deleteSession(db, previous));
+    await db.batch(statements);
+    return privateJSON({ok:true}, 200, {'Set-Cookie':sessionCookie(url, token, sessionLifetime)});
+  }
+  if (body.action === 'signup') body.phone = signupPhone(body);
+  const error = credentialError(body);
+  if (error) return privateJSON({error}, 400);
   if (body.action === 'signup') {
+    const email = body.email.trim().toLowerCase();
     const id = randomBytes(16).toString('hex');
     const salt = randomBytes(16).toString('hex');
     const hash = (await hashPassword(body.password, salt, 64)).toString('hex');
     const create = db.prepare(`
-      INSERT INTO users (id, email, salt, password_hash, display_name)
-      VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
-    `).bind(id, email, salt, hash, email.split('@')[0]);
+      INSERT INTO users (id, email, salt, password_hash, display_name, username_key, phone)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+    `).bind(id, email, salt, hash, body.username, usernameKey(body.username), body.phone);
     const statements = [create, sessionInsert(db, token, id)];
     if (previous) {
       statements.push(db.prepare(`
@@ -100,12 +112,16 @@ async function auth(request, url, env, body) {
       `).bind(tokenHash(previous), id));
     }
     const [created] = await db.batch(statements);
-    if (!created.meta.changes) return privateJSON({ error: 'An account already exists. Please log in.' }, 409);
+    if (!created.meta.changes) return privateJSON({ error: 'That email, username or phone number is already registered.' }, 409);
   } else {
-    const user = await db.prepare('SELECT id, salt, password_hash FROM users WHERE email = ?').bind(email).first();
+    const identity = loginIdentity(body.identifier ?? body.email);
+    const user = await db.prepare(`
+      SELECT id, salt, password_hash FROM users
+      WHERE email = ? OR username_key = ? OR phone = ?
+    `).bind(identity.email ?? null, identity.username ?? null, identity.phone ?? null).first();
     const hash = await hashPassword(body.password, user?.salt ?? '00000000000000000000000000000000', 64);
     const expected = Buffer.from(user?.password_hash ?? '0'.repeat(128), 'hex');
-    if (!timingSafeEqual(hash, expected) || !user) return privateJSON({ error: 'Email or password is incorrect.' }, 401);
+    if (!timingSafeEqual(hash, expected) || !user) return privateJSON({ error: 'Sign-in details are incorrect.' }, 401);
     const statements = [sessionInsert(db, token, user.id)];
     if (previous) statements.push(deleteSession(db, previous));
     await db.batch(statements);
@@ -135,12 +151,11 @@ export async function accountAPI(request, url, env) {
   const user = await currentUser(request, env.DB);
   if (isAccount && request.method === 'GET') {
     const profile = user && {
-      displayName: user.display_name,
       favoriteTeam: user.favorite_team,
       proInterest: Boolean(user.pro_interest),
     };
     return privateJSON({
-      user: user && { displayName: user.display_name, email: user.email },
+      user: user && { username: user.username_key, email: user.email, phone: user.phone },
       profile, plan: 'free', signIn: '/#login', signOut: '/#account',
     });
   }
@@ -148,10 +163,19 @@ export async function accountAPI(request, url, env) {
   if (!user) return privateJSON({ error: 'Please sign in.' }, 401);
   if (isAccount) {
     if (!validProfile(body)) return privateJSON({ error: 'Invalid profile' }, 400);
-    const values = [body.displayName.trim(), body.favoriteTeam, Number(body.proInterest)];
+    if (body.username !== undefined) {
+      const key = usernameKey(body.username);
+      const update = await env.DB.prepare(`
+        UPDATE OR IGNORE users SET username_key = ?, display_name = ?, favorite_team = ?, pro_interest = ?
+        WHERE id = ?
+      `).bind(key, body.username, body.favoriteTeam, Number(body.proInterest), user.id).run();
+      if (!update.meta.changes) return privateJSON({error:'That username is already taken.'}, 409);
+      return privateJSON({ok:true, username:key});
+    }
+    const values = [body.favoriteTeam, Number(body.proInterest)];
     await env.DB.prepare(`
-      UPDATE users SET display_name = ?1, favorite_team = ?2, pro_interest = ?3
-      WHERE id = ?4 AND (display_name, favorite_team, pro_interest) IS NOT (?1, ?2, ?3)
+      UPDATE users SET favorite_team = ?1, pro_interest = ?2
+      WHERE id = ?3 AND (favorite_team, pro_interest) IS NOT (?1, ?2)
     `).bind(...values, user.id).run();
   } else if (request.method === 'GET') {
     return privateJSON(user.preferences ? JSON.parse(user.preferences) : defaultPreferences());

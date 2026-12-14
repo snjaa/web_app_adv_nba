@@ -24,7 +24,7 @@ test('session survives server restart and logout revokes it',async t=>{
   t.after(async()=>{await stop();await rm(dir,{recursive:true,force:true});});
   async function start(){child=spawn(process.execPath,[fileURLToPath(new URL('../server.js',import.meta.url))],{env:{...process.env,PORT:'3103',HOST:'127.0.0.1',DATA_DIR:dir,MONGODB_URI:'',NODE_ENV:'test',PUBLIC_ORIGIN:base,SPORTRADAR_API_KEY:''},stdio:['ignore','pipe','pipe']});await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('Server exited');})]);}
   const call=(path,data,cookie)=>fetch(base+path,{method:data?'POST':'GET',headers:{...(data?{'Content-Type':'application/json',Origin:base}:{}),...(cookie?{Cookie:cookie}:{})},body:data?JSON.stringify(data):undefined});
-  await start();const r=await call('/api/auth',{action:'signup',email:'restart@example.test',password:'test-password-123'});assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
+  await start();const r=await call('/api/auth',{action:'signup',username:'Restart1',phone:'+97699112236',confirmPassword:'test-password-123',email:'restart@example.test',password:'test-password-123'});assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   assert.match(r.headers.get('set-cookie'),/HttpOnly/);assert.equal((await call('/api/nba?type=schedule&date=2026-02-28')).status,503);
   await stop();await start();assert.equal((await (await call('/api/account',null,cookie)).json()).user.email,'restart@example.test');
   assert.equal((await call('/api/auth',{action:'logout'},cookie)).status,200);await stop();await start();assert.equal((await (await call('/api/account',null,cookie)).json()).user,null);

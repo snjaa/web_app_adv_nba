@@ -5,6 +5,8 @@ import {randomBytes, scryptSync, timingSafeEqual} from 'node:crypto';
 import {dataDir} from '../config/index.js';
 import {defaultPreferences} from '../validators/preferences.js';
 
+import {usernameKey} from '../../frontend/js/core/signup-rules.js';
+
 let users = [];
 let disk = Promise.resolve();
 const hash = (password, salt) => scryptSync(password, salt, 64);
@@ -27,15 +29,20 @@ function persist() {
 export const findById = async id => users.find(u => u.id === id);
 export const findByEmail = async email => users.find(u => u.email === email);
 
-export async function createUser(email, password) {
+export const findByIdentity = async identity => users.find(u =>
+  (identity.email && u.email === identity.email) ||
+  (identity.phone && u.phone === identity.phone) ||
+  (identity.username && u.usernameKey === identity.username));
+
+export async function createUser(email, password, username, phone) {
   const salt = randomBytes(16).toString('hex');
   const user = {
-    id: randomBytes(16).toString('hex'), email, salt,
+    id: randomBytes(16).toString('hex'), email, salt, usernameKey: usernameKey(username), phone,
     password: hash(password, salt).toString('hex'),
-    profile: {displayName: email.split('@')[0], favoriteTeam: '', proInterest: false},
+    profile: {favoriteTeam: '', proInterest: false},
     preferences: defaultPreferences()
   };
-  if (users.some(u => u.email === email)) throw Object.assign(Error('Duplicate account'), {code: 11000});
+  if (users.some(u => u.email === email || u.usernameKey === user.usernameKey || u.phone === phone)) throw Object.assign(Error('Duplicate account'), {code: 11000});
   users.push(user);
   await persist();
   return user;
@@ -45,8 +52,14 @@ export const passwordMatches = (user, password) =>
   timingSafeEqual(hash(password, user.salt), Buffer.from(user.password, 'hex'));
 
 export async function saveProfile(user, p) {
-  user.profile = {displayName: p.displayName.trim(), favoriteTeam: p.favoriteTeam, proInterest: p.proInterest};
+  if (p.username !== undefined) {
+    const key = usernameKey(p.username);
+    if (users.some(other => other.id !== user.id && other.usernameKey === key)) return false;
+    user.usernameKey = key;
+  }
+  user.profile = {favoriteTeam: p.favoriteTeam, proInterest: p.proInterest};
   await persist();
+  return true;
 }
 
 export async function savePreferences(user, p) {

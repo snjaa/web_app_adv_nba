@@ -7,7 +7,7 @@ import worker from '../../cloudflare/worker.js';
 test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache', async t => {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
-  for (const name of ['0001_cloudflare_schema', '0002_nba_snapshot']) {
+  for (const name of ['0001_cloudflare_schema', '0002_nba_snapshot', '0003_signup_identity']) {
     sqlite.exec(await readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), 'utf8'));
   }
   const db = {
@@ -87,15 +87,41 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   assert.equal((await get('/assets/anthony-edwards.png', { method: 'HEAD' })).headers.get('Content-Length'), String(photo.byteLength));
   assert.equal((await get('/assets/anthony-edwards.png', { headers: { 'If-None-Match': imageMetadata.httpEtag } })).status, 304);
 
-  const credentials = { email: 'worker@example.test', password: 'local-test-only-123456' };
+  const credentials = { email: 'worker@example.test', password: 'local-test-only-123456', confirmPassword: 'local-test-only-123456', username: 'Worker1', phone: '+97699112233' };
+  for (const override of [
+    {confirmPassword:'different'}, {username:'With spaces!'}, {phone:'abc'},
+    ...['short1!', 'nodigits!', 'letters123', 'bad;pass1!'].map(password => ({password,confirmPassword:password})),
+  ]) {
+    assert.equal((await post('/api/auth',{action:'signup',...credentials,...override})).status, 400);
+  }
   const registration = await post('/api/auth', { action: 'signup', ...credentials });
   assert.equal(registration.status, 200);
   assert.match(registration.headers.get('Set-Cookie'), /HttpOnly; SameSite=Strict; Path=\/; Max-Age=86400; Secure/);
   const session = registration.headers.get('Set-Cookie').split(';')[0];
   const asUser = { headers: { Cookie: session } };
   assert.equal((await post('/api/auth', { action: 'signup', ...credentials })).status, 409);
-  assert.equal((await get('/api/account', asUser).then(r => r.json())).user.email, credentials.email);
+  assert.deepEqual((await get('/api/account', asUser).then(r => r.json())).user, {username:'worker1', email:credentials.email, phone:credentials.phone});
 
+  assert.equal((await post('/api/auth',{action:'signup',...credentials,email:'another@example.test',phone:'+97699112244',username:'worker1'})).status,409);
+  const codeRequest = {action:'requestCode',email:credentials.email,channel:'sms'};
+  assert.equal((await post('/api/auth',codeRequest)).status,503);
+  Object.assign(env,{TWILIO_ACCOUNT_SID:'test',TWILIO_AUTH_TOKEN:'test',TWILIO_VERIFY_SERVICE_SID:'test'});
+  let destination;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    destination = options.body.get('To');
+    const channel = destination.includes('@') ? 'email' : 'sms';
+    return Response.json({to:destination,channel,status:options.body.get('Code')==='123456'?'approved':'pending'});
+  });
+  for (const channel of ['sms','email']) {
+    const body = {...codeRequest,channel};
+    assert.equal((await post('/api/auth',body)).status,200);
+    assert.equal(destination,channel==='sms'?credentials.phone:credentials.email);
+    assert.equal((await post('/api/auth',{...body,action:'verifyCode',code:'123457'})).status,401);
+    const verified = await post('/api/auth',{...body,action:'verifyCode',code:'123456'});
+    assert.equal(verified.status,200);
+    const cookie = verified.headers.get('Set-Cookie').split(';')[0];
+    assert.equal((await get('/api/account',{headers:{Cookie:cookie}}).then(r=>r.json())).user.email,credentials.email);
+  }
   const standings = await get('/api/nba?type=standings&season=2025&stage=REG', asUser).then(r => r.json());
   const teams = standings.data.conferences.flatMap(c => c.divisions.flatMap(d => d.teams));
   assert.equal(teams.length, 30);
@@ -107,8 +133,18 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   const before = sqlite.prepare('SELECT total_changes() AS n').get().n;
   assert.equal((await post('/api/preferences', preferences, session)).status, 200);
   assert.equal(sqlite.prepare('SELECT total_changes() AS n').get().n, before);
-  assert.equal((await post('/api/account', { displayName: 'Courtside Tester', favoriteTeam: 'OKC', proInterest: true }, session)).status, 200);
-  assert.equal((await get('/api/account', asUser).then(r => r.json())).profile.displayName, 'Courtside Tester');
+  assert.equal((await post('/api/account', { favoriteTeam: 'OKC', proInterest: true }, session)).status, 200);
+  assert.equal((await get('/api/account', asUser).then(r => r.json())).profile.favoriteTeam, 'OKC');
+  const profileUpdate = {favoriteTeam:'OKC',proInterest:true};
+  assert.equal((await post('/api/account',{...profileUpdate,username:'HoopsFan'},session)).status,200);
+  const other = {...credentials,email:'another@example.test',phone:'+97699112244',username:'Member2'};
+  assert.equal((await post('/api/auth',{...other,action:'signup'})).status,200);
+  assert.equal((await post('/api/account',{...profileUpdate,username:'MEMBER2'},session)).status,409);
+  for (const identifier of [credentials.email,'HoopsFan',credentials.phone]) {
+    assert.equal((await post('/api/auth',{action:'login',identifier,password:credentials.password})).status,200);
+  }
+  assert.equal((await post('/api/auth',{action:'login',identifier:'Worker1',password:credentials.password})).status,401);
+  assert.equal((await get('/api/account',asUser).then(r=>r.json())).user.username,'hoopsfan');
   assert.equal((await post('/api/auth', { action: 'logout' }, session)).status, 200);
   assert.equal((await get('/api/preferences', asUser)).status, 401);
   assert.equal((await post('/api/auth', { action: 'login', ...credentials })).status, 200);

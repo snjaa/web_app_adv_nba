@@ -16,6 +16,13 @@ export function nbaPath(url){
  }
  return null;
 }
+function seasonTTL(path) {
+  if (path === 'league/hierarchy.json' || path === 'league/teams.json') return 7 * 86400;
+  if (path.endsWith('/statistics.json')) return 48 * 3600;
+  if (path.endsWith('/profile.json')) return 24 * 3600;
+  if (path.endsWith('/leaders.json') || path.endsWith('/standings.json')) return 6 * 3600;
+  return 3600;
+}
 const archiveVersion = '2025-v1';
 const feedHeaders = { 'Cache-Control': 'private, max-age=10' };
 
@@ -171,6 +178,9 @@ export async function nbaAPI(request, env, ctx) {
   if (hit && hit.until > Date.now()) return nbaResponse(hit.body, 'memory');
   const key = `provider:v1:${path}`;
   const cached = await kvGet(env, key, 'json');
+  if (cached?.missing) {
+    return await archiveResponse(path, env, ctx) || unavailable('No NBA data is available for this selection.', 404);
+  }
   if (cached !== null) return nbaResponse(cached, 'KV');
 
   let failure;
@@ -185,7 +195,7 @@ export async function nbaAPI(request, env, ctx) {
       const completed = ['closed', 'complete'].includes(data.status);
       const isIDGame = /^games\/[^/]+\/(pbp|summary)\.json$/.test(path);
       const isGameDate = path.startsWith('games/') && !isIDGame;
-      const ttl = isIDGame ? (completed ? 86_400 : 20) : isGameDate ? 60 : 3_600;
+      const ttl = isIDGame ? (completed ? 86_400 : 20) : isGameDate ? 60 : seasonTTL(path);
       if (ttl >= 3_600 && env.NBA_CACHE && ctx) {
         const value = JSON.stringify(body);
         if (new TextEncoder().encode(value).byteLength <= 24_000_000) kvPut(env, ctx, key, value, ttl);
@@ -194,7 +204,10 @@ export async function nbaAPI(request, env, ctx) {
       return nbaResponse(body, 'provider');
     }
     if (response.status === 429) failure = unavailable('NBA request limit reached. Wait a minute and retry.', 429);
-    else if (response.status === 404) failure = unavailable('No NBA data is available for this selection.', 404);
+    else if (response.status === 404) {
+      kvPut(env, ctx, key, JSON.stringify({missing:true}), 300);
+      failure = unavailable('No NBA data is available for this selection.', 404);
+    }
     else if ([401, 403].includes(response.status)) failure = unavailable('The key does not currently authorize this NBA feed.', 502);
     else failure = unavailable('NBA feed is temporarily unavailable.', 502);
   } catch {

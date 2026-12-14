@@ -19,7 +19,7 @@ npm run dev
 |---|---|
 | `DB` | D1-д хэрэглэгч, профайл, сесс, дуртай тоглогч, баг, theme болон NBA архив хадгална. |
 | `IMAGES` | Төслийн `frontend/assets/` доторх зургуудыг R2 руу хуулна. Worker ижил `/assets/...` замаар дамжуулна. |
-| `NBA_CACHE` | Дундын NBA хариултыг KV-д кэшлэнэ. Архив 24 цаг, удаан өөрчлөгддөг live өгөгдөл 1 цаг хадгалагдана. |
+| `NBA_CACHE` | Дундын NBA хариултыг KV-д кэшлэнэ. Архив 24 цаг, багийн улирлын статистик 48 цаг, standings болон leaders 6 цаг хадгалагдана. Node сервер улирлын кэшээ data хавтсанд SQLite-д хадгална. |
 
 Архив нь 2025–26 улирлын 30 баг, standings, Top 10, нэг дэлгэрэнгүй багийн статистик, эрэмбийн өгөгдлөөс гаргасан бусад багийн хэсэгчилсэн тоглогчдын статистик, нэг бүтэн replay агуулна. Тоглогчдын архив нь бүрэн бүрэлдэхүүний сан биш. Бодит цагийн хуваарь, live болон архивт байхгүй профайлуудад Sportradar API key хэрэгтэй. Локалд `.dev.vars.example`-ийг `.dev.vars` болгон хуулаад түлхүүрээ оруул. Хэрэв түлхүүр байхгүй бол сайт архивын улирлаар нээгдэнэ.
 
@@ -88,3 +88,9 @@ Prettier configuration is included; the formatter itself was not available in th
 Tactical, Cinematic and Analytics replay modes retain the original event-based reconstruction. Continuous player and ball coordinates are not supplied by the current feed. Recorded events and estimated motion must remain distinguished. Predictions are transparent statistical estimates, not trained or validated ML models. Actual tracking data, historical training data and validation are required to improve these features honestly.
 
 See `CHANGELOG.md` for changes and verification limits.
+
+### SMS and email code sign-in
+
+Apply the signup identity migration with `npm run db:local` for local Wrangler or `npm run db:remote` for the deployed Worker. The standalone Node server stores new usernames and phone numbers in its existing users file.
+
+Configure a dedicated [Twilio Verify service](https://www.twilio.com/docs/verify) for this application. Enable SMS for the destination countries and connect a [SendGrid email integration](https://www.twilio.com/docs/verify/email) to that service. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID` in the Node server’s `.env`, in `.dev.vars` for local Wrangler, or with `npx wrangler secret put <NAME>` for production. Existing accounts can use email recovery. SMS uses the mobile number saved during signup.

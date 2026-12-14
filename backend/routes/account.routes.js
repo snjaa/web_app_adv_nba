@@ -7,16 +7,16 @@ import {saveProfile} from '../services/users.service.js';
 export async function accountRoutes({url, req, res, user}) {
   if (url.pathname !== '/api/account') return false;
   if (req.method === 'GET') {
-    json(res, {user: user ? {displayName: user.profile.displayName, email: user.email} : null,
-      profile: user?.profile || null, plan: 'free', signIn: '/#login', signOut: '/#account'});
+    json(res, {user: user ? {username: user.usernameKey ?? null, email: user.email, phone: user.phone ?? null} : null,
+      profile: user ? {favoriteTeam:user.profile.favoriteTeam, proInterest:user.profile.proInterest} : null, plan: 'free', signIn: '/#login', signOut: '/#account'});
     return true;
   }
   if (req.method === 'POST') {
     if (!user) { json(res, {error: 'Please sign in.'}, 401); return true; }
     const p = await readJsonBody(req);
     if (!validProfile(p)) { json(res, {error: 'Invalid profile'}, 400); return true; }
-    await saveProfile(user, p);
-    json(res, {ok: true});
+    if (!await saveProfile(user, p)) { json(res, {error:'That username is already taken.'}, 409); return true; }
+    json(res, {ok: true, username:user.usernameKey ?? null});
     return true;
   }
   return false;

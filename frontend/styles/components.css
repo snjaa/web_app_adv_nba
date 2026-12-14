@@ -10,3 +10,9 @@
 .ui-error{color:#c12d40;min-height:1.5em}
 [data-theme=dark] .ui-error{color:#ff9eae}
 .lab{max-width:1000px;margin:40px auto;padding:24px}.lab>section{margin:24px 0}.lab h1{font-size:40px}.lab .primary{padding:12px 18px}.lab input{padding:12px;border:1px solid var(--line);border-radius:6px}
+
+.password-checks { margin:0; padding:0; list-style:none; display:grid; gap:5px; font-size:.875rem; color:var(--text-muted); }
+.password-checks [data-met=true] { color:#19643b; }
+[data-theme=dark] .password-checks [data-met=true] { color:#a7edcb; }
+.local-auth select { background:var(--surface); color:var(--text); padding:.75rem; border:1px solid var(--line); border-radius:6px; }
+.auth-feedback:empty { display:none; }
