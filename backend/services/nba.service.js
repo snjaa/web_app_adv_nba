@@ -1,4 +1,5 @@
 // NBA provider proxy: request validation, Sportradar fetch, and in-memory cache.
+import {recentPerformances} from './recent-performances.js';
 const memory=new Map();
 let memoryBytes=0;
 export function nbaPath(url){
@@ -161,10 +162,32 @@ async function upcomingSchedule() {
   return nbaResponse(body, 'provider');
 }
 
+let recentTask;
+async function recentResponse(env, ctx) {
+  const key = 'espn:recent-performances:v1';
+  const hit = memory.get(key);
+  if (hit?.until > Date.now()) return nbaResponse(hit.body, 'memory');
+  const cached = await kvGet(env, key, 'json');
+  if (cached) return nbaResponse(cached, 'KV');
+  try {
+    recentTask ??= recentPerformances().then(data => {
+      const body = {data, source:'ESPN', fetchedAt:new Date().toISOString()};
+      const ttl = data.games.length && data.games.every(g => g.player) ? 600 : 60;
+      memoryResponse(key, body, ttl * 1000);
+      kvPut(env, ctx, key, JSON.stringify(body), ttl);
+      return body;
+    }).finally(() => { recentTask = null; });
+    return nbaResponse(await recentTask, 'provider');
+  } catch {
+    return unavailable('Recent game results are temporarily unavailable.', 502);
+  }
+}
+
 export async function nbaAPI(request, env, ctx) {
   if (request.method !== 'GET') return unavailable('Method not allowed', 405);
   const url = new URL(request.url);
   if (url.searchParams.get('type') === 'upcoming') return upcomingSchedule();
+  if (url.searchParams.get('type') === 'recent-performances') return recentResponse(env, ctx);
   const path = nbaPath(url);
   if (!path) return unavailable('Invalid NBA request', 400);
   if (!env.SPORTRADAR_API_KEY) {

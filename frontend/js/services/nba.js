@@ -7,7 +7,7 @@ export function createNBAClient(seasonParameters, delay=1050) {
     const params={type,...extra,...(seasonal?seasonParameters():{})};
     const key=JSON.stringify(params), hit=cache.get(key);
     if(hit && hit.until>Date.now()) return hit.promise;
-    const direct=['availability','upcoming'].includes(type);
+    const direct=['availability','upcoming','recent-performances'].includes(type);
     let pace = false;
     const promise=(direct?Promise.resolve():queue).then(()=>request('/api/nba?'+new URLSearchParams(params),undefined,{onResponse:r=>{
       pace = !r.ok || r.headers.get('X-NBA-Cache') === 'provider';
