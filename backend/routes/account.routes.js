@@ -1,4 +1,5 @@
 import {json, readJsonBody} from '../utils/http.js';
+import {defaultPreferences} from '../validators/preferences.js';
 import {validProfile} from '../validators/profile.js';
 import {saveProfile} from '../services/users.service.js';
 
@@ -8,6 +9,7 @@ export async function accountRoutes({url, req, res, user}) {
   if (url.pathname !== '/api/account') return false;
   if (req.method === 'GET') {
     json(res, {user: user ? {username: user.usernameKey ?? null, email: user.email, phone: user.phone ?? null} : null,
+      preferences: user ? user.preferences || defaultPreferences() : null,
       profile: user ? {favoriteTeam:user.profile.favoriteTeam, proInterest:user.profile.proInterest} : null, plan: 'free', signIn: '/#login', signOut: '/#account'});
     return true;
   }

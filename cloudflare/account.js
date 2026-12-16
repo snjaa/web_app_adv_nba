@@ -1,3 +1,4 @@
+import {signupSMS} from '../backend/services/signup-sms.js';
 import {usernameKey} from '../frontend/js/core/signup-rules.js';
 import {recoverAccount} from '../backend/services/recovery.service.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
@@ -92,10 +93,15 @@ async function auth(request, url, env, body) {
     await db.batch(statements);
     return privateJSON({ok:true}, 200, {'Set-Cookie':sessionCookie(url, token, sessionLifetime)});
   }
-  if (body.action === 'signup') body.phone = signupPhone(body);
+  const registering = ['signup','startSignupVerification'].includes(body.action);
+  if (registering) body.phone = signupPhone(body);
   const error = credentialError(body);
   if (error) return privateJSON({error}, 400);
-  if (body.action === 'signup') {
+  if (registering) {
+    const result = await signupSMS(body,env.VERIFY_MN_API_KEY,db,({email,username,phone}) =>
+      db.prepare('SELECT id FROM users WHERE email = ? OR username_key = ? OR phone = ?')
+        .bind(email,username,phone).first());
+    if (result) return privateJSON(result.error ? {error:result.error} : result.session,result.status);
     const email = body.email.trim().toLowerCase();
     const id = randomBytes(16).toString('hex');
     const salt = randomBytes(16).toString('hex');
@@ -156,6 +162,7 @@ export async function accountAPI(request, url, env) {
     };
     return privateJSON({
       user: user && { username: user.username_key, email: user.email, phone: user.phone },
+      preferences: user ? (user.preferences ? JSON.parse(user.preferences) : defaultPreferences()) : null,
       profile, plan: 'free', signIn: '/#login', signOut: '/#account',
     });
   }
@@ -181,8 +188,8 @@ export async function accountAPI(request, url, env) {
     return privateJSON(user.preferences ? JSON.parse(user.preferences) : defaultPreferences());
   } else {
     if (!validPreferences(body)) return privateJSON({ error: 'Invalid preferences' }, 400);
-    const { players, teams, theme, themeTeam } = body;
-    const preferences = JSON.stringify({ players, teams, theme, themeTeam });
+    const { players, teams, theme, themeTeam, appearance } = body;
+    const preferences = JSON.stringify({ players, teams, theme, themeTeam, appearance });
     await env.DB.prepare(
       'UPDATE users SET preferences = ?1 WHERE id = ?2 AND preferences IS NOT ?1'
     ).bind(preferences, user.id).run();

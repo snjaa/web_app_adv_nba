@@ -16,3 +16,17 @@
 [data-theme=dark] .password-checks [data-met=true] { color:#a7edcb; }
 .local-auth select { background:var(--surface); color:var(--text); padding:.75rem; border:1px solid var(--line); border-radius:6px; }
 .auth-feedback:empty { display:none; }
+
+.signup-instructions {
+  display:grid; gap:12px; padding:18px; margin:18px 0;
+  border:1px solid var(--line); border-radius:var(--card-radius);
+  background:var(--surface-soft); color:var(--text-muted); font-size:14px;
+}
+.signup-instructions div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.signup-instructions strong { color:var(--text); font:800 21px monospace; user-select:all; }
+.signup-instructions span { font-variant-numeric:tabular-nums; }
+.signup-instructions a { color:var(--text); text-align:center; font-weight:800; padding:10px; border-radius:8px; background:var(--surface); }
+
+/* The longest country name must not determine the width of the sign-up form. */
+#signup :is(.auth-content,.ui-field,input,select) { min-width:0; }
+#signup .local-auth select { width:100%; }

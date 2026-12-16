@@ -7,7 +7,7 @@ import worker from '../../cloudflare/worker.js';
 test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache', async t => {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
-  for (const name of ['0001_cloudflare_schema', '0002_nba_snapshot', '0003_signup_identity']) {
+  for (const name of ['0001_cloudflare_schema', '0002_nba_snapshot', '0003_signup_identity','0004_signup_sms']) {
     sqlite.exec(await readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), 'utf8'));
   }
   const db = {
@@ -94,7 +94,33 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   ]) {
     assert.equal((await post('/api/auth',{action:'signup',...credentials,...override})).status, 400);
   }
-  const registration = await post('/api/auth', { action: 'signup', ...credentials });
+  env.VERIFY_MN_API_KEY='test';
+  async function register(fields) {
+    let status='PENDING';
+    const sessionId=crypto.randomUUID();
+    const sms = t.mock.method(globalThis,'fetch',async (url,options)=>{
+      if (url==='https://api.verify.mn/sessions/'+sessionId) return Response.json({status});
+      assert.equal(url,'https://api.verify.mn/sessions');
+      const payload=JSON.parse(options.body);
+      assert.equal(payload.phone,fields.phone.slice(4));
+      return Response.json({...payload,sessionId,shortcode:'144773',expiresAt:new Date(Date.now()+300000)},{status:201});
+    });
+    const send = ()=>post('/api/auth',{action:'startSignupVerification',...fields});
+    const sent=await send();
+    assert.equal(sent.status,200);
+    assert.equal((await sent.json()).sessionId,sessionId);
+    assert.equal((await send()).status,429);
+    assert.equal(sms.mock.callCount(),1);
+    const submit=extra=>post('/api/auth',{action:'signup',...fields,sessionId,...extra});
+    assert.equal((await submit({status:'VERIFIED'})).status,409);
+    status='VERIFIED';
+    assert.equal((await submit({phone:'+97699112299'})).status,400);
+    const registration=await submit({});
+    sms.mock.restore();
+    return registration;
+  }
+  assert.equal((await post('/api/auth',{action:'signup',...credentials})).status,400);
+  const registration = await register(credentials);
   assert.equal(registration.status, 200);
   assert.match(registration.headers.get('Set-Cookie'), /HttpOnly; SameSite=Strict; Path=\/; Max-Age=86400; Secure/);
   const session = registration.headers.get('Set-Cookie').split(';')[0];
@@ -133,12 +159,16 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   const before = sqlite.prepare('SELECT total_changes() AS n').get().n;
   assert.equal((await post('/api/preferences', preferences, session)).status, 200);
   assert.equal(sqlite.prepare('SELECT total_changes() AS n').get().n, before);
+  const combined = {...preferences,appearance:'dark'};
+  assert.equal((await post('/api/preferences', combined, session)).status, 200);
+  assert.deepEqual((await get('/api/account',asUser).then(r=>r.json())).preferences,combined);
+  assert.equal((await post('/api/preferences', {...combined,appearance:'neon'}, session)).status, 400);
   assert.equal((await post('/api/account', { favoriteTeam: 'OKC', proInterest: true }, session)).status, 200);
   assert.equal((await get('/api/account', asUser).then(r => r.json())).profile.favoriteTeam, 'OKC');
   const profileUpdate = {favoriteTeam:'OKC',proInterest:true};
   assert.equal((await post('/api/account',{...profileUpdate,username:'HoopsFan'},session)).status,200);
   const other = {...credentials,email:'another@example.test',phone:'+97699112244',username:'Member2'};
-  assert.equal((await post('/api/auth',{...other,action:'signup'})).status,200);
+  assert.equal((await register(other)).status,200);
   assert.equal((await post('/api/account',{...profileUpdate,username:'MEMBER2'},session)).status,409);
   for (const identifier of [credentials.email,'HoopsFan',credentials.phone]) {
     assert.equal((await post('/api/auth',{action:'login',identifier,password:credentials.password})).status,200);

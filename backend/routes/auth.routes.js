@@ -1,3 +1,5 @@
+import {signupSMS} from '../services/signup-sms.js';
+import {signupDatabase} from '../services/local-signup.js';
 import {recoverAccount} from '../services/recovery.service.js';
 import {json, readJsonBody} from '../utils/http.js';
 import {tooManyAttempts} from '../middleware/rate-limit.js';
@@ -21,11 +23,17 @@ export async function authRoutes({url, req, res}) {
     json(res, result.error ? {error:result.error} : {ok:true,message:result.message}, result.status);
     return true;
   }
-  if (b.action === 'signup') b.phone = signupPhone(b);
+  const registering = ['signup','startSignupVerification'].includes(b.action);
+  if (registering) b.phone = signupPhone(b);
   const error = credentialError(b);
   if (error) { json(res, {error}, 400); return true; }
   let user;
-  if (b.action === 'signup') {
+  if (registering) {
+    const result = await signupSMS(b,process.env.VERIFY_MN_API_KEY,signupDatabase(),findByIdentity);
+    if (result) {
+      json(res,result.error ? {error:result.error} : result.session,result.status);
+      return true;
+    }
     const email = b.email.trim().toLowerCase();
     try { user = await createUser(email, b.password, b.username, b.phone); } catch (e) { if (e.code !== 11000) throw e; json(res, {error: 'That email, username or phone number is already registered.'}, 409); return true; }
   } else {

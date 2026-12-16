@@ -63,6 +63,6 @@ export async function saveProfile(user, p) {
 }
 
 export async function savePreferences(user, p) {
-  user.preferences = {players: p.players, teams: p.teams, theme: p.theme, themeTeam: p.themeTeam};
+  user.preferences = {players: p.players, teams: p.teams, theme: p.theme, themeTeam: p.themeTeam, appearance: p.appearance};
   await persist();
 }

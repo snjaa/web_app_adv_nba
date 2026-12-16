@@ -1,7 +1,7 @@
 import {getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString} from 'libphonenumber-js/min';
 import {passwordRules, validUsername, validPhone, usernameKey} from '../../frontend/js/core/signup-rules.js';
 
-export const AUTH_ACTIONS = ['login', 'signup', 'logout', 'requestCode', 'verifyCode'];
+export const AUTH_ACTIONS = ['login', 'signup', 'startSignupVerification', 'logout', 'requestCode', 'verifyCode'];
 export const validEmail = value => typeof value === 'string' && value.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 export function loginIdentity(input) {
   if (typeof input !== 'string' || input.length > 200) return null;
@@ -15,9 +15,10 @@ export function loginIdentity(input) {
 }
 export function credentialError(body) {
   if (body.action === 'login' && !loginIdentity(body.identifier ?? body.email)) return 'Enter your email, username or phone with country code.';
-  if (body.action === 'signup' && !validEmail(body.email)) return 'Enter a valid email address.';
+  const signup = ['signup','startSignupVerification'].includes(body.action);
+  if (signup && !validEmail(body.email)) return 'Enter a valid email address.';
   if (typeof body.password !== 'string' || !body.password || body.password.length > 256) return 'Enter your password.';
-  if (body.action !== 'signup') return '';
+  if (!signup) return '';
   if (!validUsername(body.username)) return 'Use 1–60 letters or numbers for your username.';
   if (!validPhone(body.phone)) return 'Enter a valid mobile number for the selected country.';
   const failed = passwordRules.find(([, test]) => !test(body.password));
