@@ -80,13 +80,6 @@
 }
 .spotlight-photo img.logo { height:48%; width:60%; bottom:42%; }
 .player-spotlight:has(.spotlight-number:empty) .spotlight-photo img.logo { bottom:23%; height:58%; }
-.spotlight-photo[data-kind=pending]::before {
-  content:'';
-  position:absolute;
-  inset:10% 16% 37%;
-  background:var(--team-logo) center/contain no-repeat;
-  opacity:.28;
-}
 .spotlight-photo[data-kind=text]::before {
   content:attr(data-fallback);
   font:900 25cqw/1 var(--display);

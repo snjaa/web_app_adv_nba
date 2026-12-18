@@ -1,3 +1,4 @@
+import {beginLoading} from './LoadingIndicator.js';
 import {h, useEffect, useRef} from '../core/runtime.js';
 
 const positions = {PG:'Point guard', SG:'Shooting guard', SF:'Small forward', PF:'Power forward', C:'Center'};
@@ -57,7 +58,7 @@ function PlayerImage({player, team}) {
     const previous = box.lastElementChild;
     const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start = performance.now();
-    box.dataset.kind = 'pending';
+    const finish = beginLoading(box, 'Loading player photo…', {variant:'overlay'});
     if (previous) {
       previous.alt = '';
       previous.classList.add('leaving');
@@ -65,6 +66,7 @@ function PlayerImage({player, team}) {
     box.dataset.fallback = team.alias;
     loadPhoto(player, team, () => active).then(result => {
       if (!active) return;
+      finish();
       if (!result) {
         box.replaceChildren();
         box.dataset.kind = 'text';
@@ -86,6 +88,7 @@ function PlayerImage({player, team}) {
     });
     return () => {
       active = false;
+      finish();
       // A rapid switch may interrupt the previous crossfade.
       for (const child of [...box.children]) {
         if (child !== box.lastElementChild) child.remove();

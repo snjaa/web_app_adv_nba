@@ -42,8 +42,8 @@ export const teams = new Map(palette.map(([alias,city,club,p,s,t]) => [alias, {
   logo:teamLogoUrl(alias)
 }]));
 
-const rgb = hex => hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
-function mix(a,b,weight) {
+export const rgb = hex => hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+export function mix(a,b,weight) {
   const target = rgb(b);
   return '#'+rgb(a).map((v,i)=>Math.round(v+(target[i]-v)*weight).toString(16).padStart(2,'0')).join('');
 }
@@ -57,7 +57,7 @@ export function contrast(a,b) {
 }
 const white='#ffffff', black='#000000';
 const foreground = bg => contrast(white,bg)>=contrast(black,bg)?white:black;
-function readable(color,bg,min=4.5) {
+export function readable(color,bg,min=4.5) {
   const end=foreground(bg);
   for(let i=0;i<=100;i+=2) {
     const candidate=mix(color,end,i/100);
@@ -81,6 +81,8 @@ export function generateTheme(team,dark) {
   const highlight=readable(secondary,navigation,5);
   const edge=readable(mix(primary,surface,.45),hover,3.2);
   return {
+    'loader-seam':team.alias==='BOS' ? white : readable(secondary,primary,3.4),
+    'loader-edge':contrast(primary,surface)<3 ? readable(secondary,surface,3.5) : mix(primary,foreground(primary),.12),
     primary,secondary,tertiary,'primary-light':mix(primary,white,.72),'primary-dark':mix(primary,black,.32),
     accent,background,surface,'surface-elevated':elevated,'surface-hover':hover,
     border:mix(surface,accent,.23),'border-hover':edge,text,
@@ -116,8 +118,14 @@ export function chooseAppearance(p,appearance) {
 }
 export function initialPreferences(account) {
   if(account.user) return preferences(account.preferences);
-  try { return preferences(JSON.parse(localStorage.getItem('court-guest'))); }
-  catch { return preferences(); }
+  let guest=preferences();
+  try {
+    guest=preferences(JSON.parse(localStorage.getItem('court-guest')));
+    const saved=JSON.parse(localStorage.getItem('court-appearance'));
+    // A signed-out device keeps its appearance, while follows stay guest-only.
+    if (saved) return preferences({...guest,theme:saved.theme,themeTeam:saved.themeTeam || guest.themeTeam,appearance:saved.appearance});
+  } catch { /* Storage can be disabled or malformed. */ }
+  return guest;
 }
 
 let tokenNames=[];
@@ -126,6 +134,9 @@ export function applyTheme(p) {
   const mode=appearanceOf(p),team=selectedTeam(p);
   const dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const scheme=dark?'dark':'light', alias=team?.alias||'';
+  // Only appearance is cached here, never account or favorites data.
+  try { localStorage.setItem('court-appearance',JSON.stringify({theme:p.theme,themeTeam:alias,appearance:mode})); }
+  catch { /* Private storage is optional. */ }
   if(root.dataset.theme===scheme && root.dataset.club===alias) return;
   root.dataset.theme=scheme;
   root.dataset.teamTheme=String(!!team);

@@ -1,3 +1,4 @@
+import {LoadingIndicator} from './LoadingIndicator.js';
 import {h, useState, useMemo} from '../core/runtime.js';
 import {PlayerSearch} from './PlayerSearch.js';
 import {Card} from './ui.js';
@@ -106,7 +107,7 @@ function HeadToHeadHistory({meetings,sides}) {
       sides.map((side,i)=>h('span',{className:scores[i]>scores[1-i]?'hc-best':''},side.logo(),side.alias,' ',scores[i])))));
 }
 
-export function Comparison({sides,options,season,onSelect,onSwap,meetings=[],status,kind="team"}) {
+export function Comparison({sides,options,season,onSelect,onSwap,meetings=[],status,loading,kind="team"}) {
   const [tab,setTab] = useState('Overview');
   const groups = comparisonGroups(sides[0].values,sides[1].values,kind);
   const tabs = Object.keys(groups);
@@ -114,8 +115,9 @@ export function Comparison({sides,options,season,onSelect,onSwap,meetings=[],sta
   const rows = groups[active] || [];
   const summary = summarize(rows);
   const matchup = sides.map(s=>s.id).join('-');
-  return h(Card,{className:'hc',role:'region','aria-label':'Compare '+kind+'s',style:{'--left':sides[0].color,'--right':sides[1].color}},
+  return h(Card,{className:'hc',role:'region','aria-busy':!!loading,'aria-label':'Compare '+kind+'s',style:{'--left':sides[0].color,'--right':sides[1].color}},
     h(MatchupHeader,{sides,options,season,onSelect,onSwap,kind}),
+    loading && h(LoadingIndicator,{message:loading}),
     status && h('p',{className:'hc-status',role:'status'},status),
     rows.length ? h('div',{className:'hc-body',key:'body'},
       h(ComparisonSummary,{sides,summary}),
@@ -123,6 +125,6 @@ export function Comparison({sides,options,season,onSelect,onSwap,meetings=[],sta
       h('div',{role:'tabpanel','aria-label':active,key:matchup+active},
         rows.map(row=>h(ComparisonMetric,{key:row.key,row,sides}))),
       h(ComparisonInsights,{insights:summary.insights,sides})) :
-      !status && h('p',{className:'hc-status'},'No statistics available for this selection.'),
+      !status && !loading && h('p',{className:'hc-status'},'No statistics available for this selection.'),
     h(HeadToHeadHistory,{meetings,sides}));
 }

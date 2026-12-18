@@ -1,3 +1,5 @@
+import {tiltCard} from '../../js/core/cardTilt.js';
+
 const metrics = [
   ['PTS','Points',25,'shot'], ['REB','Rebounds',10,'rebound'], ['AST','Assists',8,'pass'],
   ['STL','Steals',3,'steal'], ['BLK','Blocks',3,'block'], ['3PM','Threes',5,'three'],
@@ -59,7 +61,7 @@ function playerCard(game, openProfile) {
   }
   info.append(heading,team,totals);
   card.append(portrait,info);
-  return card;
+  return tiltCard(card);
 }
 
 export function renderPerformances(spot, games, status, selection, openProfile) {

@@ -1,7 +1,10 @@
+import {LoadingIndicator,loader,beginLoading,busyButton,watchPortrait} from '../../js/components/LoadingIndicator.js';
+import {mountLineup} from './lineup.js';
 import {Comparison} from '../../js/components/Comparison.js';
 import {createRoot,h} from '../../js/core/runtime.js';
 import {teamValues,playerValues,recentMeetings} from './comparison-model.js';
 import {formatTipOff} from '../../js/core/game-time.js';
+import {tiltCard} from '../../js/core/cardTilt.js';
 import {renderPerformances} from './performance-cards.js';
 import {careerChart} from './career-chart.js';
 import {teamLogoUrl,teams as brands,matchupColors} from '../../js/core/theme.js';
@@ -21,26 +24,47 @@ const sections={};for(const id of ['dashboard','players','teams','compare','duel
 // Stop the retired simulation; its hidden DOM remains only for legacy initialization compatibility.
 if(typeof playing!=='undefined')playing=false;
 const strip=document.querySelector('.topstrip');[...strip.children].forEach(n=>n.hidden=true);strip.append(E('strong','','COURTSIDE IQ · NBA DATA'),E('span','','Official game and season feeds · reconstructed court animation'));
-const guide=document.querySelector('.demo');guide.replaceChildren();guide.classList.add('api-seasonbar');guide.append(E('strong','','NBA DATA EXPLORER'));const yearSelect=E('select','formcontrol'),stageSelect=E('select','formcontrol');yearSelect.setAttribute('aria-label','Statistics season');stageSelect.setAttribute('aria-label','Season type');for(let y=new Date().getUTCFullYear();y>=2018;y--){const o=E('option','',`${y}–${String(y+1).slice(-2)}`);o.value=y;yearSelect.append(o);}yearSelect.value=year;for(const [v,t]of [['REG','Regular season'],['PRE','Preseason'],['PST','Playoffs']]){const o=E('option','',t);o.value=v;stageSelect.append(o);}const loading=E('span','api-loading','Connecting…');guide.append(yearSelect,stageSelect,loading);const refresh=E('button','pillbtn','Reload data');refresh.onclick=()=>{api.clearCache();boot();};guide.append(refresh);yearSelect.onchange=stageSelect.onchange=()=>{year=yearSelect.value;stage=stageSelect.value;boot();};
+const guide=document.querySelector('.demo');guide.replaceChildren();guide.classList.add('api-seasonbar');guide.append(E('strong','','NBA DATA EXPLORER'));const yearSelect=E('select','formcontrol'),stageSelect=E('select','formcontrol');yearSelect.setAttribute('aria-label','Statistics season');stageSelect.setAttribute('aria-label','Season type');for(let y=new Date().getUTCFullYear();y>=2018;y--){const o=E('option','',`${y}–${String(y+1).slice(-2)}`);o.value=y;yearSelect.append(o);}yearSelect.value=year;for(const [v,t]of [['REG','Regular season'],['PRE','Preseason'],['PST','Playoffs']]){const o=E('option','',t);o.value=v;stageSelect.append(o);}const loading=E('span','api-loading');guide.append(yearSelect,stageSelect,loading);const refresh=E('button','pillbtn','Reload data');refresh.onclick=async()=>{
+  if(refresh.disabled)return;
+  const finish=busyButton(refresh,'Refreshing data…');
+  try {
+    api.clearCache();
+    const view=activeView();
+    await boot(true);
+    if(view==='dashboard')await Promise.all([jobs.get('recent-performances'),jobs.get('upcoming')]);
+  } finally { finish(); syncProgress(); }
+};guide.append(refresh);yearSelect.onchange=stageSelect.onchange=()=>{year=yearSelect.value;stage=stageSelect.value;boot();};
 const footer=document.querySelector('.footer');footer.replaceChildren(E('span','','© COURTSIDE IQ · Not affiliated with the NBA'),E('span','','Source: Sportradar NBA · Predictions and movement are estimates'));
 const oldSearch=document.getElementById('globalSearch'),search=oldSearch.cloneNode(true);oldSearch.replaceWith(search);search.placeholder='Search NBA players…';search.addEventListener('input',()=>{state.query=search.value;navigate('players');renderPlayers();});
 const notification=document.getElementById('notif');notification.title='Data refresh information';notification.onclick=()=>alert('Team season statistics are cached for up to 48 hours. Live games refresh every 30 seconds while open. Use the selector above to change seasons.');
-const state={query:'',team:'all',position:'all',leader:'points',teamA:'',teamB:'',lineups:[[],[]],duel:['',''],predictPlayer:'',opponent:'',draftTeam:'',draftPlayer:''};
+const state={query:'',team:'all',position:'all',leader:'points',teamA:'',teamB:'',lineups:null,lineupTab:'Overview',duel:['',''],predictPlayer:'',opponent:''};
 function name(t){return [t?.market,t?.name].filter(Boolean).join(' ')||'Unknown team';}function label(){return `${year}–${String(+year+1).slice(-2)} · ${stage}`;}function team(id){return teamList.find(t=>t.id===id);}function title(id,h,sub){const root=sections[id];root.replaceChildren();const top=E('div','sectionhead');const text=E('div');text.append(E('span','rp-kicker','SPORTRADAR NBA · '+label()),E('h2','pagetitle',h),E('p','pagelead',sub));top.append(text);root.append(top);return root;}function card(title){return CourtUI.element(CourtUI.Card,{title});}function note(root,text){root.append(E('p','secinfo',text));}function button(text,fn,cls='pillbtn'){const b=E('button',cls,text);b.type='button';b.onclick=fn;return b;}function message(root,text){root.append(E('p','api-message',text));}function table(headers,rows){return CourtUI.element(CourtUI.DataTable,{headers,rows});}
 function select(labelText,items,value,change){const label=E('label','api-field',labelText),s=E('select','formcontrol');items.forEach(([id,text])=>{const o=E('option','',text);o.value=id;s.append(o);});s.value=value;const preview=E('span','api-selection-preview');function update(){preview.replaceChildren();const p=media.resolve(s.value);if(p)preview.append(media.label(p,p.kind,p.full_name||name(p)));}s.onchange=()=>{update();change(s.value);};label.append(s,preview);update();return label;}
 function mergeStats(data){teamData.set(data.id,data);media.register(data,'team');for(const p of data.players||[]){let old=pool.get(p.id);if(!old)old={...p,records:new Map()};old.records.set(data.id,{total:p.total,average:p.average});Object.assign(old,combine([...old.records.values()]));pool.set(p.id,old);media.register(old);}}
 const metrics=[['points','PTS'],['rebounds','REB'],['assists','AST'],['steals','STL'],['blocks','BLK'],['turnovers','TO'],['personal_fouls','PF'],['three_points_made','3PM'],['two_points_made','2PM'],['free_throws_made','FTM']];
 function statsGrid(p){return CourtUI.element(CourtUI.StatGrid,{items:metrics.map(([key,l])=>({key,label:CourtStudio.statLabel(key)+' · '+l,value:N(p?.average?.[key])}))});}
 function playerName(p){return p?.full_name||[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Player';}function poolItems(){return [...pool.values()].sort((a,b)=>playerName(a).localeCompare(playerName(b))).map(p=>[p.id,playerName(p)]);}function teamItems(){return teamList.map(t=>[t.id,name(t)]);}function badges(p){return [...(p.records?.keys()||[])].map(id=>team(id)?.alias||'NBA').join(' / ');}
-function face(p,size='260x190'){const wrap=E('div','api-face',playerName(p).split(' ').map(w=>w[0]).slice(0,2).join(''));if(/^\d+$/.test(String(p.reference||''))){const img=E('img');img.src=`https://cdn.nba.com/headshots/nba/latest/${size}/${p.reference}.png`;img.alt=playerName(p);img.loading='lazy';img.onerror=()=>img.remove();wrap.append(img);}return wrap;}
+function face(p,size='260x190'){const wrap=E('div','api-face',playerName(p).split(' ').map(w=>w[0]).slice(0,2).join(''));if(/^\d+$/.test(String(p.reference||''))){const img=E('img');img.src=`https://cdn.nba.com/headshots/nba/latest/${size}/${p.reference}.png`;img.alt=playerName(p);img.loading='lazy';
+img.onerror=()=>img.remove();
+if(size==='1040x760'){
+  img.loading='eager';
+  stopPortrait=watchPortrait(wrap,img);
+}
+wrap.append(img);}return wrap;}
 function playerCard(p){const clubs=[...(p.records?.keys()||[])].map(id=>team(id)).filter(Boolean).map(t=>teamLabel(t,t.alias));return CourtUI.element(CourtUI.PlayerCard,{player:p,name:playerName(p),face:face(p),clubs,teamNames:badges(p),format:N,onOpen:showProfile});}
 const detailDialog=E('dialog','api-detail-dialog');detailDialog.setAttribute('aria-labelledby','api-detail-title');document.body.append(detailDialog);
-let detailOrigin=null,closeTimer;
-function closeDetail(){if(!detailDialog.open)return;profileToken++;detailDialog.classList.add('is-closing');clearTimeout(closeTimer);closeTimer=setTimeout(()=>{detailDialog.close();detailDialog.classList.remove('is-closing');document.body.classList.remove('api-detail-open');if(detailOrigin?.isConnected)detailOrigin.focus({preventScroll:true});},matchMedia('(prefers-reduced-motion: reduce)').matches?0:180);}
+let detailOrigin=null,closeTimer,finishDetail,stopPortrait;
+function closeDetail(){if(!detailDialog.open)return;stopPortrait?.();finishDetail?.();profileToken++;detailDialog.classList.add('is-closing');clearTimeout(closeTimer);closeTimer=setTimeout(()=>{detailDialog.close();detailDialog.classList.remove('is-closing');document.body.classList.remove('api-detail-open');if(detailOrigin?.isConnected)detailOrigin.focus({preventScroll:true});},matchMedia('(prefers-reduced-motion: reduce)').matches?0:180);}
 detailDialog.addEventListener('cancel',e=>{e.preventDefault();closeDetail();});detailDialog.addEventListener('click',e=>{if(e.target===detailDialog){const r=detailDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDetail();}});
-function openDetail(title,id){clearTimeout(closeTimer);detailDialog.classList.remove('is-closing');if(!detailDialog.open)detailOrigin=document.activeElement;const head=E('header','api-detail-header'),heading=E('h2','',title);heading.id='api-detail-title';const close=button('✕',closeDetail,'api-detail-close');close.setAttribute('aria-label','Close details');close.autofocus=true;head.append(heading,close);const area=E('div','api-detail-body');area.id=id;area.setAttribute('aria-live','polite');detailDialog.replaceChildren(head,area);if(!detailDialog.open)detailDialog.showModal();document.body.classList.add('api-detail-open');detailDialog.scrollTop=0;close.focus({preventScroll:true});return area;}
-function renderPlayers(){const root=title('players','Player Explorer','Season statistics for players who appeared in the selected season. Profiles include current biographical data.');const tools=E('div','api-toolbar'),q=E('input','formcontrol');q.placeholder='Search player name';q.value=state.query;q.setAttribute('aria-label','Search player name');q.oninput=()=>{state.query=q.value;draw();};tools.append(q,select('Season team',[['all','All teams'],...teamItems()],state.team,v=>{state.team=v;draw();}),select('Position',[['all','All positions'],['G','Guard'],['F','Forward'],['C','Center']],state.position,v=>{state.position=v;draw();}));root.append(tools);const count=E('p','secinfo'),grid=E('div','api-player-grid');root.append(count,grid);function draw(){grid.replaceChildren();const ps=[...pool.values()].filter(p=>playerName(p).toLowerCase().includes(state.query.toLowerCase())&&(state.team==='all'||p.records.has(state.team))&&(state.position==='all'||p.position?.includes(state.position))).sort((a,b)=>(b.average?.points||0)-(a.average?.points||0));count.textContent=`${ps.length} matching players · ${completed}/${teamList.length} team feeds loaded${failed?' · '+failed+' unavailable':''}`;ps.forEach(p=>grid.append(playerCard(p)));if(!ps.length)message(grid,completed<teamList.length?'Players will appear as team feeds load.':'No matching player data.');}draw();}
-async function showProfile(id){if(!accountStore.get().user){navigate('login');return;}const area=openDetail(playerName(pool.get(id))==='Player'?'Player profile':playerName(pool.get(id)),'api-profile'),token=++profileToken;area.replaceChildren(E('p','api-message','Loading player profile…'));try{const [r]=await Promise.all([api('profile',{player:id}),injuriesFeed()]);if(token!==profileToken||!area.isConnected)return;const p=r.data;media.register(p);document.getElementById('api-detail-title').textContent=playerName(p);area.replaceChildren();const hero=card(playerName(p));hero.classList.add('api-profile-hero');const portrait=face(p,'1040x760');hero.prepend(portrait);
+function openDetail(title,id){stopPortrait?.();finishDetail?.();clearTimeout(closeTimer);detailDialog.classList.remove('is-closing');if(!detailDialog.open)detailOrigin=document.activeElement;const head=E('header','api-detail-header'),heading=E('h2','',title);heading.id='api-detail-title';const close=button('✕',closeDetail,'api-detail-close');close.setAttribute('aria-label','Close details');close.autofocus=true;head.append(heading,close);const area=E('div','api-detail-body');area.id=id;area.setAttribute('aria-live','polite');detailDialog.replaceChildren(head,area);if(!detailDialog.open)detailDialog.showModal();document.body.classList.add('api-detail-open');detailDialog.scrollTop=0;close.focus({preventScroll:true});return area;}
+function renderPlayers(){const root=title('players','Player Explorer','Season statistics for players who appeared in the selected season. Profiles include current biographical data.');const tools=E('div','api-toolbar'),q=E('input','formcontrol');q.placeholder='Search player name';q.value=state.query;q.setAttribute('aria-label','Search player name');q.oninput=()=>{state.query=q.value;draw();};tools.append(q,select('Season team',[['all','All teams'],...teamItems()],state.team,v=>{state.team=v;draw();}),select('Position',[['all','All positions'],['G','Guard'],['F','Forward'],['C','Center']],state.position,v=>{state.position=v;draw();}));root.append(tools);const count=E('p','secinfo'),grid=E('div','api-player-grid');root.append(count,grid);function draw(){grid.replaceChildren();const ps=[...pool.values()].filter(p=>playerName(p).toLowerCase().includes(state.query.toLowerCase())&&(state.team==='all'||p.records.has(state.team))&&(state.position==='all'||p.position?.includes(state.position))).sort((a,b)=>(b.average?.points||0)-(a.average?.points||0));count.textContent=`${ps.length} matching players · ${completed}/${teamList.length} team feeds loaded${failed?' · '+failed+' unavailable':''}`;ps.forEach(p=>grid.append(tiltCard(playerCard(p))));if(!ps.length){
+  if(directoryPending() && !pool.size)grid.append(loader(state.query?'Searching players…':'Loading players…'));
+  else if(directoryPending())return;
+  else message(grid,hierarchyFailed?'Player directory unavailable. Use Reload data to retry.':'No matching player data.');
+}}draw();}
+async function showProfile(id){if(!accountStore.get().user){navigate('login');return;}const known=pool.get(id)||favoritePlayers.get(id)||leaderStats.get(id)?.player||media.resolve(id);
+const title=playerName(known);
+const area=openDetail(title==='Player'?'Player profile':title,'api-profile'),token=++profileToken;const finish=finishDetail=beginLoading(area,'Loading player profile…',{size:'large'});try{const [r]=await Promise.all([api('profile',{player:id}),injuriesFeed()]);if(token!==profileToken||!area.isConnected)return;const p=r.data;media.register(p);document.getElementById('api-detail-title').textContent=playerName(p);area.replaceChildren();const hero=card(playerName(p));hero.classList.add('api-profile-hero');const portrait=face(p,'1040x760');hero.prepend(portrait);
 const teamRow=E('div','profile-team-row');
 if(p.team){
   const currentTeam={...team(p.team.id),...p.team};
@@ -53,9 +77,9 @@ hero.append(teamRow);const age=p.birthdate?Math.floor((Date.now()-Date.parse(p.b
   area.replaceChildren(E('p','api-message',e.message));
   const records=pool.get(id)?.records;
   if(records?.size)area.append(careerChart([{type:stage,year:Number(year),teams:[...records.values()]}],stage,CourtStudio.statLabel));
-}}}
+}}finally{finish();}}
 function standingTeams(){return(standings?.conferences||[]).flatMap(c=>(c.divisions||[]).flatMap(d=>(d.teams||[]).map(t=>({...t,conference:c.name}))));}
-function renderStandings(){const root=title('standings','League Standings','All 30 teams · selected season and phase · official conference ranks when supplied.');if(!standings){message(root,'Standings unavailable or loading for this season.');return;}const grid=E('div','api-two');for(const c of standings.conferences||[]){const box=card(c.name);const rows=(c.divisions||[]).flatMap(d=>d.teams||[]).sort((a,b)=>(a.rank?.conference??99)-(b.rank?.conference??99)||(b.win_pct||0)-(a.win_pct||0));box.append(table(['Rank','Team','W','L','PCT','Streak'],rows.map(t=>[t.rank?.conference??'—',teamLabel(t),t.wins??'—',t.losses??'—',pct(t.win_pct),t.streak?`${t.streak.kind} ${t.streak.length}`:'—'])));grid.append(box);}root.append(grid);note(root,`${standingTeams().length} teams returned · ${label()}`);}
+function renderStandings(){const root=title('standings','League Standings','All 30 teams · selected season and phase · official conference ranks when supplied.');if(!standings){if(waiting('standings'))root.append(loader('Loading standings…'));else message(root,'Standings unavailable for this season.');return;}const grid=E('div','api-two');for(const c of standings.conferences||[]){const box=card(c.name);const rows=(c.divisions||[]).flatMap(d=>d.teams||[]).sort((a,b)=>(a.rank?.conference??99)-(b.rank?.conference??99)||(b.win_pct||0)-(a.win_pct||0));box.append(table(['Rank','Team','W','L','PCT','Streak'],rows.map(t=>[t.rank?.conference??'—',teamLabel(t),t.wins??'—',t.losses??'—',pct(t.win_pct),t.streak?`${t.streak.kind} ${t.streak.length}`:'—'])));grid.append(box);}root.append(grid);note(root,`${standingTeams().length} teams returned · ${label()}`);}
 const comparisonHost = E('div','team-comparison');
 const comparisonRoot = createRoot(comparisonHost);
 let seasonGames = [], hierarchyFailed = false;
@@ -74,8 +98,9 @@ function comparisonLogo(t) {
 }
 function drawTeamComparison() {
   if (teamList.length < 2) {
-    comparisonRoot.render(h('p',{className:'api-message',role:'status'},hierarchyFailed
-      ? 'Team directory unavailable. Use Reload data to retry.' : 'Loading teams…'));
+    comparisonRoot.render(hierarchyFailed
+      ? h('p',{className:'api-message',role:'status'},'Team directory unavailable. Use Reload data to retry.')
+      : h(LoadingIndicator,{message:'Loading teams…'}));
     return;
   }
   if (!team(state.teamA)) state.teamA = teamList[0].id;
@@ -100,10 +125,10 @@ function drawTeamComparison() {
   const pending = sides.filter(s=>!teamData.has(s.id) && !missingTeams.has(s.id));
   const missing = sides.filter(s=>missingTeams.has(s.id));
   const status = [];
-  if (pending.length) status.push('Loading '+pending.map(s=>s.alias).join(' and ')+' statistics…');
+
   if (missing.length) status.push(missing.map(s=>s.alias).join(' and ')+' statistics unavailable. Use Reload data to retry.');
   comparisonRoot.render(h(Comparison,{
-    sides,options:teamList.map(t=>({id:t.id,name:name(t)})),status:status.join(' '),
+    sides,options:teamList.map(t=>({id:t.id,name:name(t)})),status:status.join(' '),loading:pending.length ? 'Loading '+pending.map(s=>s.alias).join(' and ')+' statistics…' : '',
     season:label(),meetings:recentMeetings(seasonGames,state.teamA,state.teamB),
     onSelect(index,id) {
       if (!team(id) || id === sides[1-index].id) return;
@@ -126,10 +151,10 @@ function renderTeams(){
   }
   drawTeamComparison();
   root.querySelector('.api-team-grid')?.remove();
-  const grid=E('div','api-team-grid'),rows=standingTeams();for(const t of teamList){const box=card(name(t));box.prepend(media.avatar(t,'team',true));const r=rows.find(s=>s.id===t.id),d=teamData.get(t.id);note(box,`${t.alias} · ${r?`${r.wins} wins · ${r.losses} losses`:'No record'}`);note(box,`Points scored: ${N(d?.own_record?.average?.points)} · Points allowed: ${N(d?.opponents?.average?.points)} points per game`);box.classList.add('api-team-select');box.dataset.teamCard=t.alias;box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('aria-label','View '+name(t));box.onclick=()=>showTeam(t.id);box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTeam(t.id);}};box.append(E('span','api-link','View team →'));grid.append(box);}root.append(grid);
+  const grid=E('div','api-team-grid'),rows=standingTeams();for(const t of teamList){const box=card(name(t));box.prepend(media.avatar(t,'team',true));const r=rows.find(s=>s.id===t.id),d=teamData.get(t.id);note(box,`${t.alias} · ${r?`${r.wins} wins · ${r.losses} losses`:'No record'}`);note(box,`Points scored: ${N(d?.own_record?.average?.points)} · Points allowed: ${N(d?.opponents?.average?.points)} points per game`);box.classList.add('api-team-select');box.dataset.teamCard=t.alias;box.tabIndex=0;box.setAttribute('role','button');box.setAttribute('aria-label','View '+name(t));box.onclick=()=>showTeam(t.id);box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTeam(t.id);}};box.append(E('span','api-link','View team →'));grid.append(tiltCard(box,brands.get(t.alias)?.primary));}root.append(grid);
 }
-async function showTeam(id){if(!accountStore.get().user){navigate('login');return;}const area=openDetail(name(team(id)),'api-team-detail'),token=++profileToken;area.replaceChildren(E('p','api-message','Loading current team profile…'));try{const [{data},schedule]=await Promise.all([api('roster',{team:id}),api('season-schedule',{},true).catch(()=>null)]);if(token!==profileToken||!area.isConnected)return;area.replaceChildren();media.register(data,'team');const box=card(name(data));const record=standingTeams().find(t=>t.id===id);if(record){const achievement=E('div','achievement-tile');achievement.append(E('strong','',`${record.wins??'—'} wins · ${record.losses??'—'} losses`),E('p','',`${label()} · Win percentage ${pct(record.win_pct)}. ${record.rank?.conference?'Conference rank '+record.rank.conference+'.':''}`));box.append(achievement);}box.prepend(media.avatar(data,'team',true));if(window.CourtPersonal)box.append(CourtPersonal.followButton(data,'teams'));note(box,`Current roster · Venue: ${data.venue?.name||'Unavailable'} · Coaches: ${(data.coaches||[]).map(c=>c.full_name||[c.first_name,c.last_name].join(' ')).join(', ')||'Unavailable'}`);box.append(table(['Player','Position','#','Status'],(data.players||[]).map(p=>[playerLink(p),p.primary_position||p.position,p.jersey_number,p.status])));area.append(box);const recent=(schedule?.data.games || []).filter(g=>['closed','complete'].includes(g.status)&&(g.home.id===id||g.away.id===id)).sort((a,b)=>Date.parse(b.scheduled)-Date.parse(a.scheduled)).slice(0,5);const games=card('Last five completed games · '+label());if(recent.length)games.append(table(['Date','Match','Score'],recent.map(g=>[new Date(g.scheduled).toLocaleDateString('en-US'),(()=>{const n=E('span','nba-match-identities');n.append(teamLabel(g.away,g.away.alias||g.away.name),' @ ',teamLabel(g.home,g.home.alias||g.home.name));return n;})(),`${g.away_points??'—'} – ${g.home_points??'—'}`])));else note(games,'No completed games returned for the selected season.');area.append(games);}catch(e){if(token===profileToken&&area.isConnected)area.replaceChildren(E('p','api-message',e.message));}}
-let recentGames = [], recentStatus = 'Loading recent game performances…';
+async function showTeam(id){if(!accountStore.get().user){navigate('login');return;}const area=openDetail(name(team(id)),'api-team-detail'),token=++profileToken;const finish=finishDetail=beginLoading(area,'Loading current team profile…',{size:'large'});try{const [{data},schedule]=await Promise.all([api('roster',{team:id}),api('season-schedule',{},true).catch(()=>null)]);if(token!==profileToken||!area.isConnected)return;area.replaceChildren();media.register(data,'team');const box=card(name(data));const record=standingTeams().find(t=>t.id===id);if(record){const achievement=E('div','achievement-tile');achievement.append(E('strong','',`${record.wins??'—'} wins · ${record.losses??'—'} losses`),E('p','',`${label()} · Win percentage ${pct(record.win_pct)}. ${record.rank?.conference?'Conference rank '+record.rank.conference+'.':''}`));box.append(achievement);}box.prepend(media.avatar(data,'team',true));if(window.CourtPersonal)box.append(CourtPersonal.followButton(data,'teams'));note(box,`Current roster · Venue: ${data.venue?.name||'Unavailable'} · Coaches: ${(data.coaches||[]).map(c=>c.full_name||[c.first_name,c.last_name].join(' ')).join(', ')||'Unavailable'}`);box.append(table(['Player','Position','#','Status'],(data.players||[]).map(p=>[playerLink(p),p.primary_position||p.position,p.jersey_number,p.status])));area.append(box);const recent=(schedule?.data.games || []).filter(g=>['closed','complete'].includes(g.status)&&(g.home.id===id||g.away.id===id)).sort((a,b)=>Date.parse(b.scheduled)-Date.parse(a.scheduled)).slice(0,5);const games=card('Last five completed games · '+label());if(recent.length)games.append(table(['Date','Match','Score'],recent.map(g=>[new Date(g.scheduled).toLocaleDateString('en-US'),(()=>{const n=E('span','nba-match-identities');n.append(teamLabel(g.away,g.away.alias||g.away.name),' @ ',teamLabel(g.home,g.home.alias||g.home.name));return n;})(),`${g.away_points??'—'} – ${g.home_points??'—'}`])));else note(games,'No completed games returned for the selected season.');area.append(games);}catch(e){if(token===profileToken&&area.isConnected)area.replaceChildren(E('p','api-message',e.message));}finally{finish();}}
+let recentGames = [], recentStatus = null;
 const recentSelection = {id:null};
 let recentExpires = 0;
 function performanceProfile(name) {
@@ -141,6 +166,8 @@ function drawPerformances() {
   const spot = document.getElementById('dashboard-performances');
   if (!spot) return;
   spot.replaceChildren(E('h3','',"Today's Player"));
+  spot.setAttribute('aria-busy',String(recentStatus===null));
+  if (recentStatus===null) { spot.append(loader('Loading recent performances…')); return; }
   renderPerformances(spot,recentGames,recentStatus,recentSelection,performanceProfile);
 }
 async function loadPerformances() {
@@ -172,8 +199,8 @@ function renderDashboard(){
     root.querySelector('.sectionhead .rp-kicker').textContent='SPORTRADAR NBA · '+label();
     root.querySelectorAll(':scope > .api-two, :scope > .api-card').forEach(node=>node.remove());
   }
-  const grid=E('div','api-two');const leaderCard=card('League top 10');leaderCard.append(select('Per-game category',[['points','Points'],['rebounds','Rebounds'],['assists','Assists'],['steals','Steals'],['blocks','Blocks'],['three_points_made','3-pointers made']],state.leader,v=>{state.leader=v;renderDashboard();}));const cat=leaders?.categories?.find(c=>c.name===state.leader&&c.type==='average');if(cat?.ranks?.length)leaderCard.append(table(['Rank','Player','Average'],cat.ranks.slice(0,10).map(r=>[r.rank,playerLink(r.player),N(r.score)])));else note(leaderCard,'No qualified leaders returned for this season/category.');grid.append(leaderCard);const spot=card("Today's Player");spot.id='dashboard-performances';grid.append(spot);root.append(grid);drawPerformances();const sched=card('Upcoming games');sched.id='api-upcoming';root.append(sched);renderUpcoming();const injuryBox=card('Latest injury report');const list=injuries?.teams?.flatMap(t=>(t.players||[]).flatMap(p=>(p.injuries||[]).map(i=>({t,p,i})))).sort((a,b)=>String(b.i.update_date).localeCompare(String(a.i.update_date))).slice(0,10);if(list?.length)injuryBox.append(table(['Player','Team','Status','Injury','Report date'],list.map(({t,p,i})=>[playerLink(p),teamLabel(t,t.alias),i.status,i.desc,i.update_date])));else note(injuryBox,injuries?'No active injury entries returned.':'Injury feed unavailable.');root.append(injuryBox);window.dispatchEvent(new Event('court-data'));}
-let upcoming=[],scheduleError='Loading upcoming games…';function renderUpcoming(){const box=document.getElementById('api-upcoming');if(!box)return;box.replaceChildren(E('h3','','Upcoming games · next 3 days'));if(upcoming.length)box.append(table(['Tip-off · your local time','Away','Home','Status'],upcoming.map(g=>[formatTipOff(g.scheduled),teamLabel(g.away,g.away.alias||g.away.name),teamLabel(g.home,g.home.alias||g.home.name),g.status])));if(scheduleError)note(box,scheduleError);}
+  const grid=E('div','api-two');const leaderCard=card('League top 10');leaderCard.append(select('Per-game category',[['points','Points'],['rebounds','Rebounds'],['assists','Assists'],['steals','Steals'],['blocks','Blocks'],['three_points_made','3-pointers made']],state.leader,v=>{state.leader=v;renderDashboard();}));const cat=leaders?.categories?.find(c=>c.name===state.leader&&c.type==='average');if(cat?.ranks?.length)leaderCard.append(table(['Rank','Player','Average'],cat.ranks.slice(0,10).map(r=>[r.rank,playerLink(r.player),N(r.score)])));else if(waiting('leaders'))leaderCard.append(loader('Loading league leaders…'));else note(leaderCard,'No qualified leaders returned for this season/category.');leaderCard.setAttribute('aria-busy',String(waiting('leaders')));grid.append(leaderCard);const spot=card("Today's Player");spot.id='dashboard-performances';grid.append(spot);root.append(grid);drawPerformances();const sched=card('Upcoming games');sched.id='api-upcoming';root.append(sched);renderUpcoming();const injuryBox=card('Latest injury report');const list=injuries?.teams?.flatMap(t=>(t.players||[]).flatMap(p=>(p.injuries||[]).map(i=>({t,p,i})))).sort((a,b)=>String(b.i.update_date).localeCompare(String(a.i.update_date))).slice(0,10);if(list?.length)injuryBox.append(table(['Player','Team','Status','Injury','Report date'],list.map(({t,p,i})=>[playerLink(p),teamLabel(t,t.alias),i.status,i.desc,i.update_date])));else if(accountStore.get().user && waiting('injuries'))injuryBox.append(loader('Loading injury report…'));else note(injuryBox,injuries?'No active injury entries returned.':'Injury feed unavailable.');injuryBox.setAttribute('aria-busy',String(!!accountStore.get().user && waiting('injuries')));root.append(injuryBox);window.dispatchEvent(new Event('court-data'));}
+let upcoming=[],scheduleError=null;function renderUpcoming(){const box=document.getElementById('api-upcoming');if(!box)return;box.replaceChildren(E('h3','','Upcoming games · next 3 days'));if(upcoming.length)box.append(table(['Tip-off · your local time','Away','Home','Status'],upcoming.map(g=>[formatTipOff(g.scheduled),teamLabel(g.away,g.away.alias||g.away.name),teamLabel(g.home,g.home.alias||g.home.name),g.status])));box.setAttribute('aria-busy',String(scheduleError===null && !upcoming.length));if(scheduleError===null && !upcoming.length)box.append(loader('Loading upcoming games…'));else if(scheduleError)note(box,scheduleError);}
 async function loadUpcoming() {
   const generation = version;
   const now = new Date(), end = now.getTime() + 3 * 86400000;
@@ -205,7 +232,6 @@ async function loadUpcoming() {
   renderUpcoming();
   window.dispatchEvent(new Event('court-schedule'));
 }
-function comparison(root,as,bs){if(!as.length||!bs.length)return;const summary=card('5v5 comparison estimate');const sides=E('div','api-two');for(const [title,ps]of [['Side A',as],['Side B',bs]]){const group=E('div');group.append(E('h3','',title));for(const p of ps){group.append(playerLink(p),E('br'));}sides.append(group);}summary.append(sides);const sum=ps=>Object.fromEntries(metrics.map(([k])=>[k,ps.every(p=>Number.isFinite(p.average?.[k]))?ps.reduce((n,p)=>n+p.average[k],0):null]));summary.append(CourtStudio.compare(sum(as),sum(bs),'Side A','Side B'));note(summary,'Sum of five individual averages. It does not measure their performance as a lineup.');root.append(summary);}
 function duelPortrait(player) {
   const portrait = face(player);
   const image = portrait.querySelector('img');
@@ -233,9 +259,9 @@ function renderDuel() {
   });
   if (options.length < 2) {
     const unavailable = hierarchyFailed || (teamList.length && completed === teamList.length);
-    duelRoot.render(h('p',{className:'api-message',role:'status'},unavailable
-      ? 'Two players with season data are required. Try another season or reload data.'
-      : 'Loading player statistics…'));
+    duelRoot.render(unavailable
+      ? h('p',{className:'api-message',role:'status'},'Two players with season data are required. Try another season or reload data.')
+      : h(LoadingIndicator,{message:'Loading player statistics…'}));
     return;
   }
   if (!pool.has(state.duel[0])) state.duel[0] = options[0].id;
@@ -273,16 +299,71 @@ function renderDuel() {
     },
   }));
 }
-function renderLineup(){const root=title('compare','Build your 5v5 matchup.','Choose five distinct players per side from the selected-season player pool.');const items=poolItems();const c=card('Add a player');state.draftTeam||='all';c.append(select('Season team',[['all','All teams'],...teamItems()],state.draftTeam,v=>{state.draftTeam=v;state.draftPlayer='';renderLineup();}));const used=state.lineups.flat(),available=items.filter(([id])=>!used.includes(id)&&(state.draftTeam==='all'||pool.get(id).records.has(state.draftTeam)));if(!available.some(p=>p[0]===state.draftPlayer))state.draftPlayer=available[0]?.[0]||'';c.append(select('Player',available,state.draftPlayer,v=>state.draftPlayer=v));for(let side=0;side<2;side++){const b=button('Add to '+(side?'B':'A'),()=>{if(state.draftPlayer&&!state.lineups.flat().includes(state.draftPlayer)&&state.lineups[side].length<5){state.lineups[side].push(state.draftPlayer);state.draftPlayer='';renderLineup();}});b.disabled=!state.draftPlayer||state.lineups[side].length>=5;c.append(b);}root.append(c);const grid=E('div','api-two');for(let i=0;i<2;i++){const box=card(`Side ${i?'B':'A'} · ${state.lineups[i].length}/5`);for(const id of state.lineups[i]){const row=E('div','api-roster-row');row.append(media.label(pool.get(id),'player',playerName(pool.get(id))),button('Remove',()=>{state.lineups[i]=state.lineups[i].filter(x=>x!==id);renderLineup();}));box.append(row);}grid.append(box);}root.append(grid);if(state.lineups.every(l=>l.length===5))comparison(root,state.lineups[0].map(id=>pool.get(id)),state.lineups[1].map(id=>pool.get(id)));else message(root,'Select five players on each side to compare.');}
-function renderPredict(){const root=title('predict','Player Projections','A transparent baseline from actual season averages, adjusted for opponent points allowed.');const items=poolItems();if(!items.length){message(root,'Player season data is loading.');return;}if(!pool.has(state.predictPlayer))state.predictPlayer=items[0][0];state.opponent||=teamList[0]?.id;const c=card('Choose a matchup');c.append(select('Player',items,state.predictPlayer,v=>{state.predictPlayer=v;renderPredict();}),select('Opponent',teamItems(),state.opponent,v=>{state.opponent=v;renderPredict();}));root.append(c);const p=pool.get(state.predictPlayer),opp=teamData.get(state.opponent),league=standingTeams().filter(t=>Number.isFinite(t.points_against)),mean=league.length?league.reduce((s,t)=>s+t.points_against,0)/league.length:null,allowed=opp?.opponents?.average?.points,factor=mean&&allowed?Math.max(.85,Math.min(1.15,allowed/mean)):null;const box=card('Estimated per-game output');if(factor===null){note(box,'Opponent or league data is unavailable. Projection cannot be calculated.');}else{const rows=metrics.map(([k,l])=>[l,N(p.average?.[k]),N(Number.isFinite(p.average?.[k])?p.average[k]*(new Set(['points','three_points_made','two_points_made','free_throws_made']).has(k)?factor:1):null)]);box.append(table(['Statistic','Season average','Estimate'],rows));note(box,`Scoring multiplier: opponent points allowed (${N(allowed)}) ÷ mean team points allowed (${N(mean)}), limited to 0.85–1.15. Shooting makes use the same multiplier; other statistics retain the season average. Not trained or validated; no injury or lineup adjustment.`);note(box,`Sample: ${p.total?.games_played??'—'} games · ${label()}. This is an exploratory estimate, not an official prediction.`);}root.append(box);}
+let unmountLineup;
+function renderLineup() {
+  if (unmountLineup || (directoryPending() && sections.compare.querySelector('.dribble'))) return;
+  const root = title('compare','5v5 Comparison','Select a jersey to change a player.');
+  if (directoryPending()) {
+    root.append(loader('Loading lineups…'));
+    return;
+  }
+  if (!pool.size) return message(root,'Player data unavailable. Use Reload data to retry.');
+  unmountLineup = mountLineup(root,state,pool,teamItems(),playerName);
+}
+function closeLineup() {
+  unmountLineup?.();
+  unmountLineup = null;
+}
+function renderPredict(){const root=title('predict','Player Projections','A transparent baseline from actual season averages, adjusted for opponent points allowed.');const items=poolItems();if(!items.length){if(directoryPending())root.append(loader('Loading predictions…'));else message(root,'Player data unavailable. Use Reload data to retry.');return;}if(!pool.has(state.predictPlayer))state.predictPlayer=items[0][0];state.opponent||=teamList[0]?.id;const c=card('Choose a matchup');c.append(select('Player',items,state.predictPlayer,v=>{state.predictPlayer=v;renderPredict();}),select('Opponent',teamItems(),state.opponent,v=>{state.opponent=v;renderPredict();}));root.append(c);const p=pool.get(state.predictPlayer),opp=teamData.get(state.opponent),league=standingTeams().filter(t=>Number.isFinite(t.points_against)),mean=league.length?league.reduce((s,t)=>s+t.points_against,0)/league.length:null,allowed=opp?.opponents?.average?.points,factor=mean&&allowed?Math.max(.85,Math.min(1.15,allowed/mean)):null;const box=card('Estimated per-game output');if(factor===null && (waiting('standings')||(!opp && !missingTeams.has(state.opponent) && directoryPending()))){
+  box.append(loader('Loading matchup data…'));
+}else if(factor===null){note(box,'Opponent or league data is unavailable. Projection cannot be calculated.');}else{const rows=metrics.map(([k,l])=>[l,N(p.average?.[k]),N(Number.isFinite(p.average?.[k])?p.average[k]*(new Set(['points','three_points_made','two_points_made','free_throws_made']).has(k)?factor:1):null)]);box.append(table(['Statistic','Season average','Estimate'],rows));note(box,`Scoring multiplier: opponent points allowed (${N(allowed)}) ÷ mean team points allowed (${N(mean)}), limited to 0.85–1.15. Shooting makes use the same multiplier; other statistics retain the season average. Not trained or validated; no injury or lineup adjustment.`);note(box,`Sample: ${p.total?.games_played??'—'} games · ${label()}. This is an exploratory estimate, not an official prediction.`);}root.append(box);syncProgress();}
 const renderers={dashboard:renderDashboard,players:renderPlayers,teams:renderTeams,standings:renderStandings,compare:renderLineup,duel:renderDuel,predict:renderPredict};
 const directoryViews = new Set(['players','teams','duel','compare','predict']);
+// Jobs remain cached after settlement. Track completion separately so rejected
+// and empty feeds never look like a request that is still in progress.
+const settled=new Set();
+const waiting=key=>!settled.has(key);
+const directoryPending=()=>!hierarchyFailed && (!teamList.length || completed<teamList.length);
+function favoritesPending(){
+  const prefs=window.CourtPersonal?.favorites();
+  if (!prefs || !accountStore.get().user || activeView()!=='dashboard') return false;
+  const pending=key=>jobs.has(key) && waiting(key);
+  return prefs.teams.some(t=>pending('team:'+t.id)||pending('standings')) ||
+    prefs.players.some(p=>!pool.has(p.id) && (usesArchive ? directoryPending() : pending('profile:'+year+':'+stage+':'+p.id)));
+}
+const progress=E('span','dribble-slot');
+loading.after(progress);
+function syncProgress(){
+  const id=activeView();
+  if (id && id!=='dashboard') {
+    const busy=directoryViews.has(id) ? directoryPending() : id==='standings' && waiting('standings');
+    sections[id].setAttribute('aria-busy',String(busy));
+  }
+  const partial=directoryViews.has(id) && directoryPending() &&
+    (id==='teams' ? teamList.length && !comparisonHost.querySelector('.dribble') :
+      pool.size >= (id==='duel'?2:1));
+  const show=!!partial && !refresh.disabled && !sections[id]?.querySelector('.dribble');
+  if(show && !progress.firstChild)progress.append(loader('Loading more statistics…',{size:'small',variant:'inline'}));
+  if(!show)progress.replaceChildren();
+  progress.setAttribute('aria-busy',String(show));
+}
 let favoritePlayers = new Map();
 let jobs = new Map(), directoryTask = null, ready = false;
 const activeView = () => Object.keys(sections).find(id => sections[id].classList.contains('active'));
 function renderVisible() {
   const id = activeView();
-  if (id) renderers[id]();
+  if (id) {
+    const input=document.activeElement;
+    const preserve=id==='players' && input.matches('#players .api-toolbar input');
+    const selection=preserve && [input.selectionStart,input.selectionEnd];
+    renderers[id]();
+    if(preserve){
+      const next=sections.players.querySelector('.api-toolbar input');
+      next.focus({preventScroll:true});
+      next.setSelectionRange(...selection);
+    }
+  }
+  syncProgress();
   if (id !== 'dashboard') window.dispatchEvent(new Event('court-data'));
 }
 function once(key, read, apply) {
@@ -291,8 +372,13 @@ function once(key, read, apply) {
   const task = read().then(result => {
     if (generation === version) apply(result.data);
   }).catch(error => {
-    if (generation === version) loading.textContent = error.message;
-  });
+    if (generation === version) {
+      loading.textContent = error.message;
+      if (key==='leaders') leaders=null;
+      if (key==='standings') standings=null;
+      if (key==='injuries') injuries=null;
+    }
+  }).finally(()=>{ if(generation===version)settled.add(key); });
   jobs.set(key, task);
   return task;
 }
@@ -320,7 +406,10 @@ function teamFeed(id) {
     try { return await api('team-stats',{team:id},true); }
     catch (error) { if (generation === version) { failed++; completed++; missingTeams.add(id); } throw error; }
   }, data => { mergeStats(data); completed++; }).finally(() => {
-    if (activeView()==='teams' && [state.teamA,state.teamB].includes(id)) drawTeamComparison();
+    if (activeView()==='teams' && [state.teamA,state.teamB].includes(id)) {
+      drawTeamComparison();
+      syncProgress();
+    }
   });
 }
 async function loadDirectory(generation) {
@@ -342,12 +431,18 @@ async function loadDirectory(generation) {
     loading.textContent = label() + ' · ' + completed + '/' + teamList.length + ' team feeds · ' + pool.size + ' players' +
       (failed ? ' · '+failed+' unavailable' : '');
     if (completed === 1 || completed % 5 === 0 || completed === teamList.length) renderVisible();
+    else syncProgress();
   }
 }
 function ensureDirectory() {
   if (!ready || !accountStore.get().user || directoryTask) return;
   const generation = version;
-  directoryTask = loadDirectory(generation).finally(() => { if (generation === version) directoryTask = null; });
+  directoryTask = loadDirectory(generation).finally(() => {
+    if (generation !== version) return;
+    directoryTask = null;
+    syncProgress();
+    window.dispatchEvent(new Event('court-data'));
+  });
 }
 // All three consumers share the same season jobs and the existing KV-backed NBA client.
 function leadersFeed() {
@@ -417,23 +512,37 @@ async function loadView(id) {
       data => { seasonGames = data?.games || []; }));
   }
   if (signed && needsDirectory()) ensureDirectory();
-  for (const task of tasks) {
+  if (id==='dashboard' && favoritesPending()) window.dispatchEvent(new Event('court-data'));
+  // Render as each feed settles, even when an earlier sibling is still pending.
+  await Promise.all(tasks.map(async task=>{
     await task;
-    if (generation !== version || id !== activeView()) return;
-    renderVisible();
-  }
+    if (generation === version && id === activeView()) renderVisible();
+  }));
 }
-function boot() {
-  leaderStats.clear(); seasonGames=[]; missingTeams.clear(); hierarchyFailed=false;
+function boot(refreshing=false) {
+  settled.clear(); leaderStats.clear(); seasonGames=[]; missingTeams.clear(); hierarchyFailed=false;
   version++; jobs=new Map(); directoryTask=null;
   favoritePlayers=new Map(); pool=new Map(); teamData=new Map(); teamList=[]; completed=failed=0;
-  recentExpires=0; recentGames=[]; recentStatus='Loading recent game performances…';
-  standings=leaders=injuries=null; state.lineups=[[],[]]; profileToken++; closeDetail();
+  recentExpires=0;
+  if (!refreshing) {
+    recentGames=[]; recentStatus=null;
+    standings=leaders=injuries=null;
+  }
+  closeLineup();
+  sections.compare.replaceChildren();
+  if (!refreshing) state.lineups=null;
+  profileToken++; closeDetail();
   ready=true; loading.textContent=label() + (usesArchive?' · archived data':'');
-  renderVisible(); loadView(activeView());
+  renderVisible(); return loadView(activeView());
 }
 for (const [id,root] of Object.entries(sections)) new MutationObserver(() => {
   if (root.classList.contains('active')) { renderers[id](); loadView(id); }
+  else {
+    root.setAttribute('aria-busy','false');
+    if (id==='compare') closeLineup();
+    if(detailDialog.open)closeDetail();
+  }
+  syncProgress();
 }).observe(root,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && ready && activeView() === 'dashboard') ensurePerformances();
@@ -441,7 +550,10 @@ document.addEventListener('visibilitychange', () => {
 });
 async function exploreTeam(alias) {
   if (!accountStore.get().user) return navigate('login');
+  const generation=version;
+  const view=activeView();
   if (!teamList.length) await hierarchy();
+  if (view!==activeView() || generation!==version || document.documentElement.dataset.club!==alias) return;
   const selected=teamList.find(t=>t.alias===alias);
   if (selected) return showTeam(selected.id);
   navigate('teams');
@@ -450,7 +562,7 @@ window.CourtData={
   exploreTeam, spotlightData, ensureSpotlight, showPlayer:showProfile, showTeam, ensureDirectory,
   refreshFavorites:()=>loadView(activeView()),
   snapshot:()=>({
-    year,stage,version,players:[...new Map([...favoritePlayers,...pool]).values()],
+    year,stage,version,directoryPending:directoryPending(),favoritesPending:favoritesPending(),players:[...new Map([...favoritePlayers,...pool]).values()],
     teams:teamList,teamData,upcoming,standings:standingTeams(),season:label(),completed,total:teamList.length,
   }),
 };

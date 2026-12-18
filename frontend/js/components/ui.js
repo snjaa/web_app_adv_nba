@@ -1,6 +1,8 @@
+import {LoadingIndicator} from './LoadingIndicator.js';
 import {h} from '../core/runtime.js';
-export function Button({children, variant='secondary', className='', ...props}) {
-  return h('button', {type:'button', ...props, className:`${variant==='primary'?'primary':'pillbtn'} ${className}`.trim()}, ...children);
+export function Button({children, busy=false, variant='secondary', className='', ...props}) {
+  return h('button', {type:'button', ...props, 'aria-busy':Boolean(busy), className:`${variant==='primary'?'primary':'pillbtn'} ${className}`.trim()}, h('span',{className:'dribble-caption','aria-hidden':Boolean(busy)},...children),
+    busy && h(LoadingIndicator,{message:busy,size:'xs',variant:'button'}));
 }
 export function Card({title, children=[], className='', ...props}) {
   return h('div', {...props, className:`card api-card ${className}`.trim()}, title && h('h3',null,title), ...children);

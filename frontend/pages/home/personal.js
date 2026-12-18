@@ -1,3 +1,4 @@
+import {loader} from '../../js/components/LoadingIndicator.js';
 import {accountStore} from '../../js/core/account.js';
 import {NBAIdentity} from '../../shell/nba-identity.js';
 import {appearanceOf,applyTheme,chooseAppearance,chooseTheme,initialPreferences,preferences,selectedTeam,teams} from '../../js/core/theme.js';
@@ -55,11 +56,11 @@ async function persist(next) {
   if(next===interrupted) {
     // Only recheck after interrupted navigation. Ordinary loads need no extra read.
     await new Promise(resolve=>setTimeout(resolve,1350));
-    const current=await fetch('/api/account',{cache:'no-store'}).then(r=>r.json());
+    const current=await fetch('/api/account',{signal:AbortSignal.timeout(30000),cache:'no-store'}).then(r=>r.json());
     if(!current.user || current.user.email!==account.user.email) throw Error('Session changed');
     if(JSON.stringify(preferences(current.preferences))===JSON.stringify(next)) return;
   }
-  const response=await fetch('/api/preferences',{method:'POST',keepalive:true,
+  const response=await fetch('/api/preferences',{signal:AbortSignal.timeout(30000),method:'POST',keepalive:true,
     headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
   if(!response.ok || !(await response.json()).ok) throw Error('Save failed');
 }
@@ -69,7 +70,9 @@ const writer=preferenceWriter(prefs,persist,(next,state)=>{
   const favoritesChanged=next.teams!==prefs.teams || next.players!==prefs.players;
   const themeChanged=next.theme!==prefs.theme || next.themeTeam!==prefs.themeTeam || next.appearance!==prefs.appearance;
   prefs=next;
-  status.textContent=state==='error'?'Could not save your changes. Please try again.':state==='pending'?'Saving…':savedText;
+  status.textContent=state==='error'?'Could not save your changes. Please try again.':state==='pending'?'':savedText;
+  status.setAttribute('aria-busy',String(saving));
+  if(saving) status.append(loader('Saving preferences…',{size:'small',variant:'inline'}));
   status.classList.toggle('ui-error',state==='error');
   error.hidden=true;
   if(state==='error'&&!modal.open) {
@@ -159,6 +162,7 @@ function browse() {
   if(browsing) return;
   browsing=true;
   window.CourtData?.ensureDirectory();
+  drawOptions();
 }
 modal.querySelectorAll('.follow-tabs button').forEach(b=>b.onclick=()=>{
   tab=b.dataset.kind;
@@ -173,7 +177,11 @@ function followButton(p,kind){const b=el('button','follow-button');b.type='butto
 function syncButtons(){document.querySelectorAll('[data-follow]').forEach(b=>{const on=prefs[b.dataset.kind].some(x=>x.id===b.dataset.follow);b.textContent=on?'✓ Following':'+ Follow';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Unfollow ':'Follow ')+b.dataset.followName);});}
 function drawOptions(){
   const data=window.CourtData?.snapshot();
-  modal.querySelectorAll('.follow-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.kind)));const query=followSearch.value.toLowerCase(),items=new Map();for(const p of prefs[tab])items.set(p.id,{...p,full_name:p.name});for(const p of data?.[tab]||[])items.set(p.id,p);const rows=[...items.values()].filter(p=>name(p).toLowerCase().includes(query)||p.alias?.toLowerCase().includes(query)).sort((a,b)=>Number(prefs[tab].some(x=>x.id===b.id))-Number(prefs[tab].some(x=>x.id===a.id))||name(a).localeCompare(name(b)));const grid=modal.querySelector('.follow-options');grid.replaceChildren();for(const p of rows.slice(0,100)){const row=el('div','follow-option');row.append(NBAIdentity.avatar(p,tab==='players'?'player':'team'),el('strong','',name(p)),followButton(p,tab));grid.append(row);}modal.querySelector('.follow-count').textContent=`${prefs[tab].length} following · ${rows.length} results${rows.length>100?' · Showing the first 100. Search by name for more.':''}`;if(!rows.length)grid.append(el('p','',!browsing && signed?'Search to load the season directory.':'No matches. Try another name or check that season data has loaded.'));}
+  modal.querySelectorAll('.follow-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.kind)));const query=followSearch.value.toLowerCase(),items=new Map();for(const p of prefs[tab])items.set(p.id,{...p,full_name:p.name});for(const p of data?.[tab]||[])items.set(p.id,p);const rows=[...items.values()].filter(p=>name(p).toLowerCase().includes(query)||p.alias?.toLowerCase().includes(query)).sort((a,b)=>Number(prefs[tab].some(x=>x.id===b.id))-Number(prefs[tab].some(x=>x.id===a.id))||name(a).localeCompare(name(b)));const grid=modal.querySelector('.follow-options');grid.replaceChildren();for(const p of rows.slice(0,100)){const row=el('div','follow-option');row.append(NBAIdentity.avatar(p,tab==='players'?'player':'team'),el('strong','',name(p)),followButton(p,tab));grid.append(row);}modal.querySelector('.follow-count').textContent=`${prefs[tab].length} following · ${rows.length} results${rows.length>100?' · Showing the first 100. Search by name for more.':''}`;const count=modal.querySelector('.follow-count');
+  const fetching=browsing && signed && data?.directoryPending;
+  count.setAttribute('aria-busy',String(!!fetching));
+  if(fetching)count.append(loader('Loading directory…',{size:'small',variant:'inline'}));
+  else if(!rows.length)grid.append(el('p','',!browsing && signed?'Search to load the season directory.':'No matches. Try another name or check that season data has loaded.'));}
 const number=v=>Number.isFinite(v)?v.toFixed(1):'—';
 function render(){
   const home=document.getElementById('dashboard');
@@ -181,8 +189,10 @@ function render(){
   if(!hero)return;
   const section=home.querySelector('.my-courtside')||el('section','my-courtside');
   if(hero.nextElementSibling!==section)hero.after(section);
-  section.replaceChildren();const head=el('header'),title=el('div');title.append(el('small','','MY COURTSIDE'),el('h2','','My game. My people.'));const edit=el('button','pillbtn','Customize');edit.onclick=open;head.append(title,edit);section.append(head);const data=window.CourtData?.snapshot();section.append(el('p','personal-sub',`${data?.season||'NBA'} · Per-game averages · ${signed?'Saved to your account':'Saved in this browser'}`));if(!prefs.players.length&&!prefs.teams.length){section.append(el('p','','Follow your favorite players and teams to see their stats here.'));return;}
-for(const kind of ['players','teams']){if(!prefs[kind].length)continue;section.append(el('h3','',kind==='players'?'My players':'My teams'));const grid=el('div','favorite-grid');for(const saved of prefs[kind]){const p=data?.[kind].find(x=>x.id===saved.id),item=el('article','favorite-card'),identity=p||{...saved,full_name:saved.name};if(kind==='teams')item.dataset.teamCard=identity.alias;item.append(NBAIdentity.avatar(identity,kind==='players'?'player':'team',true));const link=el('button','favorite-name',saved.name);link.onclick=()=>kind==='players'?CourtData.showPlayer(saved.id):CourtData.showTeam(saved.id);item.append(link,followButton(identity,kind));const stats=el('div','favorite-stats');if(kind==='players'){for(const [key,label]of [['points','PTS'],['rebounds','REB'],['assists','AST'],['steals','STL'],['blocks','BLK'],['three_points_made','3PM']]){const cell=el('div');cell.append(el('strong','',number(p?.average?.[key])),el('small','',label));stats.append(cell);}}else{const d=data?.teamData.get(saved.id),r=data?.standings.find(t=>t.id===saved.id);for(const [label,value]of [['W',r?.wins??'—'],['L',r?.losses??'—'],['PTS',number(d?.own_record?.average?.points)],['OPP PTS',number(d?.opponents?.average?.points)]]){const cell=el('div');cell.append(el('strong','',value),el('small','',label));stats.append(cell);}}const items=[...stats.children].map((cell,i)=>({key:i,label:cell.querySelector('small').textContent,value:cell.querySelector('strong').textContent}));item.append(CourtUI.element(CourtUI.StatGrid,{items,className:'favorite-stats'}));if(!p||kind==='teams'&&!data?.teamData.has(saved.id))item.append(el('p','personal-sub','Season data is pending or unavailable.'));grid.append(item);}section.append(grid);}}
+  section.replaceChildren();const head=el('header'),title=el('div');title.append(el('small','','MY COURTSIDE'),el('h2','','My game. My people.'));const edit=el('button','pillbtn','Customize');edit.onclick=open;head.append(title,edit);section.append(head);const data=window.CourtData?.snapshot();section.append(el('p','personal-sub',`${data?.season||'NBA'} · Per-game averages · ${signed?'Saved to your account':'Saved in this browser'}`));section.setAttribute('aria-busy',String(!!data?.favoritesPending));
+  if(data?.favoritesPending)section.append(loader('Loading favorites…',{size:'small',variant:'inline'}));
+  if(!prefs.players.length&&!prefs.teams.length){section.append(el('p','','Follow your favorite players and teams to see their stats here.'));return;}
+for(const kind of ['players','teams']){if(!prefs[kind].length)continue;section.append(el('h3','',kind==='players'?'My players':'My teams'));const grid=el('div','favorite-grid');for(const saved of prefs[kind]){const p=data?.[kind].find(x=>x.id===saved.id),item=el('article','favorite-card'),identity=p||{...saved,full_name:saved.name};if(kind==='teams')item.dataset.teamCard=identity.alias;item.append(NBAIdentity.avatar(identity,kind==='players'?'player':'team',true));const link=el('button','favorite-name',saved.name);link.onclick=()=>kind==='players'?CourtData.showPlayer(saved.id):CourtData.showTeam(saved.id);item.append(link,followButton(identity,kind));const stats=el('div','favorite-stats');if(kind==='players'){for(const [key,label]of [['points','PTS'],['rebounds','REB'],['assists','AST'],['steals','STL'],['blocks','BLK'],['three_points_made','3PM']]){const cell=el('div');cell.append(el('strong','',number(p?.average?.[key])),el('small','',label));stats.append(cell);}}else{const d=data?.teamData.get(saved.id),r=data?.standings.find(t=>t.id===saved.id);for(const [label,value]of [['W',r?.wins??'—'],['L',r?.losses??'—'],['PTS',number(d?.own_record?.average?.points)],['OPP PTS',number(d?.opponents?.average?.points)]]){const cell=el('div');cell.append(el('strong','',value),el('small','',label));stats.append(cell);}}const items=[...stats.children].map((cell,i)=>({key:i,label:cell.querySelector('small').textContent,value:cell.querySelector('strong').textContent}));item.append(CourtUI.element(CourtUI.StatGrid,{items,className:'favorite-stats'}));if(!data?.favoritesPending && (!p||kind==='teams'&&!data?.teamData.has(saved.id)))item.append(el('p','personal-sub','Season data unavailable.'));grid.append(item);}section.append(grid);}}
 
 window.CourtPersonal={followButton,browsingPlayers:()=>modal.open && browsing,favorites:()=>prefs};
 window.addEventListener('court-data',()=>{

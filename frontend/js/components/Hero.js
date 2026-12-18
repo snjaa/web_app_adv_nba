@@ -1,3 +1,4 @@
+import {watchPortrait,busyButton} from './LoadingIndicator.js';
 import {formatTipOff} from '../core/game-time.js';
 import {h, createRoot, useEffect} from '../core/runtime.js';
 import {featuredPlayers} from '../core/featuredPlayers.js';
@@ -40,7 +41,11 @@ function TeamHeroInformation({team, data}) {
     h('p', {className:'team-record'}, facts.join('   /   ') || 'Follow the numbers. Feel the game.'),
     h('p', {className:'team-next'}, tip),
     h('div', {className:'cover-actions'},
-      h('button', {className:'cover-button', onClick:() => window.CourtData.exploreTeam(team.alias)}, 'Explore team'),
+      h('button', {className:'cover-button', onClick:async event => {
+        const finish=busyButton(event.currentTarget,'Loading team…');
+        try { await window.CourtData.exploreTeam(team.alias); }
+        finally { finish(); }
+      }}, 'Explore team'),
       h('button', {className:'cover-text', onClick:() => window.navigate('replays')}, 'Watch replay')));
 }
 
@@ -73,6 +78,7 @@ export function updateTeamHero(team) {
   if (!team) {
     const original = hero.querySelector('.cover-portrait img');
     if (!original.hasAttribute('src')) original.src = 'assets/anthony-edwards.png';
+    if (!original.parentElement.querySelector('.dribble')) watchPortrait(original.parentElement,original);
     return;
   }
   const visible = hero.closest('.view').classList.contains('active');
