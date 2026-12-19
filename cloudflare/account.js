@@ -1,6 +1,6 @@
-import {signupSMS} from '../backend/services/signup-sms.js';
-import {usernameKey} from '../frontend/js/core/signup-rules.js';
-import {recoverAccount} from '../backend/services/recovery.service.js';
+import { signupSMS } from '../backend/services/signup-sms.js';
+import { usernameKey } from '../frontend/js/core/signup-rules.js';
+import { recoverAccount } from '../backend/services/recovery.service.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { AUTH_ACTIONS, credentialError, signupPhone, loginIdentity } from '../backend/validators/auth.js';
@@ -86,22 +86,22 @@ async function auth(request, url, env, body) {
   if (body.action === 'requestCode' || body.action === 'verifyCode') {
     const result = await recoverAccount(body, env, email =>
       db.prepare('SELECT id, email, phone FROM users WHERE email = ?').bind(email).first());
-    if (result.error) return privateJSON({error:result.error}, result.status);
-    if (!result.userId) return privateJSON({ok:true,message:result.message});
+    if (result.error) return privateJSON({ error: result.error }, result.status);
+    if (!result.userId) return privateJSON({ ok: true, message: result.message });
     const statements = [sessionInsert(db, token, result.userId)];
     if (previous) statements.push(deleteSession(db, previous));
     await db.batch(statements);
-    return privateJSON({ok:true}, 200, {'Set-Cookie':sessionCookie(url, token, sessionLifetime)});
+    return privateJSON({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, token, sessionLifetime) });
   }
-  const registering = ['signup','startSignupVerification'].includes(body.action);
+  const registering = ['signup', 'startSignupVerification'].includes(body.action);
   if (registering) body.phone = signupPhone(body);
   const error = credentialError(body);
-  if (error) return privateJSON({error}, 400);
+  if (error) return privateJSON({ error }, 400);
   if (registering) {
-    const result = await signupSMS(body,env.VERIFY_MN_API_KEY,db,({email,username,phone}) =>
+    const result = await signupSMS(body, env.VERIFY_MN_API_KEY, db, ({ email, username, phone }) =>
       db.prepare('SELECT id FROM users WHERE email = ? OR username_key = ? OR phone = ?')
-        .bind(email,username,phone).first());
-    if (result) return privateJSON(result.error ? {error:result.error} : result.session,result.status);
+        .bind(email, username, phone).first());
+    if (result) return privateJSON(result.error ? { error: result.error } : result.session, result.status);
     const email = body.email.trim().toLowerCase();
     const id = randomBytes(16).toString('hex');
     const salt = randomBytes(16).toString('hex');
@@ -176,8 +176,8 @@ export async function accountAPI(request, url, env) {
         UPDATE OR IGNORE users SET username_key = ?, display_name = ?, favorite_team = ?, pro_interest = ?
         WHERE id = ?
       `).bind(key, body.username, body.favoriteTeam, Number(body.proInterest), user.id).run();
-      if (!update.meta.changes) return privateJSON({error:'That username is already taken.'}, 409);
-      return privateJSON({ok:true, username:key});
+      if (!update.meta.changes) return privateJSON({ error: 'That username is already taken.' }, 409);
+      return privateJSON({ ok: true, username: key });
     }
     const values = [body.favoriteTeam, Number(body.proInterest)];
     await env.DB.prepare(`

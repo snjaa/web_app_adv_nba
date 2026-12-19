@@ -1,56 +1,78 @@
-import {loader,busyButton} from './components/LoadingIndicator.js';
-import {h,createRoot,element} from './core/runtime.js';
-import {PlayerCard} from './components/PlayerCard.js';
-import {Hero} from './components/Hero.js';
-import {Header} from './components/Header.js';
-import {AuthPage} from '../pages/auth/AuthPage.js';
-import {mountAuthStage} from '../pages/auth/AuthStage.js';
+import { loader, busyButton } from './components/LoadingIndicator.js';
+import { h, createRoot, element } from './core/runtime.js';
+import { PlayerCard } from './components/PlayerCard.js';
+import { Hero } from './components/Hero.js';
+import { Header } from './components/Header.js';
+import { AuthPage } from '../pages/auth/AuthPage.js';
+import { mountAuthStage } from '../pages/auth/AuthStage.js';
 import * as UI from './components/ui.js';
-import {auth,request} from './services/api.js';
-import {accountStore} from './core/account.js';
-import {takePending} from './core/preference-writer.js';
-import {initialPreferences,applyTheme,preferences} from './core/theme.js';
-import {connectRouter} from './core/router.js';
+import { auth, request } from './services/api.js';
+import { accountStore } from './core/account.js';
+import { takePending } from './core/preference-writer.js';
+import { initialPreferences, applyTheme, preferences } from './core/theme.js';
+import { connectRouter } from './core/router.js';
 
 // Static components shared with the event-driven NBA visualization engines.
-window.CourtUI={...UI,PlayerCard,Hero,element,h};
+window.CourtUI = { ...UI, PlayerCard, Hero, element, h };
 createRoot(document.querySelector('.masthead')).render(h(Header));
 
 try {
   const cached = localStorage.getItem('court-appearance') || localStorage.getItem('court-guest');
   if (cached) applyTheme(preferences(JSON.parse(cached)));
-} catch { /* Account settings remain authoritative. */ }
-const startup = loader('Loading Courtside IQ…',{size:'xl',className:'dribble-start'});
+} catch {
+  /* Account settings remain authoritative. */
+}
+const startup = loader('Loading Courtside IQ…', { size: 'xl', className: 'dribble-start' });
 document.body.append(startup);
-document.querySelector('.app')?.setAttribute('aria-busy','true');
+document.querySelector('.app')?.setAttribute('aria-busy', 'true');
 
 // Initialize account state before route guards and page engines.
 try {
-  const account = await request('/api/account').catch(() => ({user:null}));
-  const pending=takePending(account.user);
-  accountStore.set({...account,pending});
-  applyTheme(pending?preferences(pending):initialPreferences(account));
-  for (const file of ['shell/nba-identity.js','shell/studio.js','pages/live-replay/replay-motion.js','pages/live-replay/replay-modes.js','pages/live-replay/nba-center.js','pages/data-explorer/nba-platform.js','pages/membership/club.js','pages/home/personal.js']) await import(`../${file}`);
+  const account = await request('/api/account').catch(() => ({ user: null }));
+  const pending = takePending(account.user);
+  accountStore.set({ ...account, pending });
+  applyTheme(pending ? preferences(pending) : initialPreferences(account));
+  for (const file of [
+    'shell/nba-identity.js',
+    'shell/studio.js',
+    'pages/live-replay/replay-motion.js',
+    'pages/live-replay/replay-modes.js',
+    'pages/live-replay/nba-center.js',
+    'pages/data-explorer/nba-platform.js',
+    'pages/membership/club.js',
+    'pages/home/personal.js',
+  ])
+    await import(`../${file}`);
   connectRouter();
   window.navigate(location.hash.slice(1) || 'dashboard');
   mountAuthStage();
-  for(const mode of ['login','signup']) {
-    createRoot(document.querySelector('#'+mode+' .auth-mount')).render(h(AuthPage,{mode}));
+  for (const mode of ['login', 'signup']) {
+    createRoot(document.querySelector('#' + mode + ' .auth-mount')).render(h(AuthPage, { mode }));
   }
-  document.addEventListener('click',async event=>{
-    const button=event.target.closest('.sign-out');
-    if(!button)return;
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('.sign-out');
+    if (!button) return;
     event.preventDefault();
-    if(button.disabled)return;
-    const finish=busyButton(button,'Signing out…');
-    try { await auth.signOut();history.replaceState(null,'','/#dashboard');location.reload(); }
-    catch(error) { alert(error.message); }
-    finally { finish(); }
+    if (button.disabled) return;
+    const finish = busyButton(button, 'Signing out…');
+    try {
+      await auth.signOut();
+      history.replaceState(null, '', '/#dashboard');
+      location.reload();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      finish();
+    }
   });
-} catch(error) {
-  const p=document.createElement('p');p.setAttribute('role','alert');p.textContent=error.message+' — Check the server and reload.';document.body.prepend(p);console.error(error);
+} catch (error) {
+  const p = document.createElement('p');
+  p.setAttribute('role', 'alert');
+  p.textContent = error.message + ' — Check the server and reload.';
+  document.body.prepend(p);
+  console.error(error);
 } finally {
   startup.remove();
-  document.querySelector('.app')?.setAttribute('aria-busy','false');
+  document.querySelector('.app')?.setAttribute('aria-busy', 'false');
   document.documentElement.removeAttribute('data-starting');
 }

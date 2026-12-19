@@ -1,261 +1,819 @@
 /* Wait for the existing private account request before painting account-specific UI. */
-html[data-starting] { background:#22232b; }
-html[data-starting] body { background:transparent; }
-html[data-starting] .app { visibility:hidden; }
-:root[data-team-theme=true] {
-  --paper:var(--team-background);
-  --surface:var(--team-surface);
-  --surface-soft:var(--team-surface-elevated);
-  --text:var(--team-text);
-  --ink:var(--text);
-  --text-muted:var(--team-text-muted);
-  --muted:var(--text-muted);
-  --line:var(--team-border);
-  --border:var(--line);
-  --fan-primary:var(--team-button);
-  --fan-secondary:var(--team-highlight);
-  --violet:var(--team-accent);
-  --lime:var(--team-highlight);
-  --focus:var(--team-focus);
-  --accent-fill:var(--team-button);
-  --accent-soft:var(--team-surface-hover);
-  --on-bright:var(--team-on-highlight);
-  accent-color:var(--team-accent);
-  background:var(--paper);
+html[data-starting] {
+  background: #22232b;
+}
+html[data-starting] body {
+  background: transparent;
+}
+html[data-starting] .app {
+  visibility: hidden;
+}
+:root[data-team-theme='true'] {
+  --paper: var(--team-background);
+  --surface: var(--team-surface);
+  --surface-soft: var(--team-surface-elevated);
+  --text: var(--team-text);
+  --ink: var(--text);
+  --text-muted: var(--team-text-muted);
+  --muted: var(--text-muted);
+  --line: var(--team-border);
+  --border: var(--line);
+  --fan-primary: var(--team-button);
+  --fan-secondary: var(--team-highlight);
+  --violet: var(--team-accent);
+  --lime: var(--team-highlight);
+  --focus: var(--team-focus);
+  --accent-fill: var(--team-button);
+  --accent-soft: var(--team-surface-hover);
+  --on-bright: var(--team-on-highlight);
+  accent-color: var(--team-accent);
+  background: var(--paper);
 }
 
 /* Leave chart colors, court graphics and semantic status colors in their own scopes. */
-:root[data-team-theme=true] {
+:root[data-team-theme='true'] {
   & body {
-    background-color:var(--paper);
-    background-image:linear-gradient(180deg,color-mix(in srgb,var(--team-primary) 9%,transparent),transparent 660px);
-    color:var(--text);
+    background-color: var(--paper);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--team-primary) 9%, transparent),
+      transparent 660px
+    );
+    color: var(--text);
   }
   & .side.masthead {
-    background:var(--team-navigation); color:white; border-color:var(--team-highlight);
-    box-shadow:inset 0 -3px var(--team-highlight);
+    background: var(--team-navigation);
+    color: white;
+    border-color: var(--team-highlight);
+    box-shadow: inset 0 -3px var(--team-highlight);
   }
-  & .masthead :is(.brand,.brand small,.club-link,.login-link,.main-nav button,.nav-more summary) { color:white; }
-  & .masthead .brand-iq { color:var(--team-highlight); }
-  & .masthead :is(.brand-symbol,.join-link,.menu-toggle) {
-    background:var(--team-secondary); color:var(--team-text-on-secondary); border-color:var(--team-highlight);
+  &
+    .masthead
+    :is(.brand, .brand small, .club-link, .login-link, .main-nav button, .nav-more summary) {
+    color: white;
   }
-  & .side .main-nav :is(button,summary) {
-    background:transparent; position:relative; box-shadow:none;
-    transition:background-color .18s,color .18s;
+  & .masthead .brand-iq {
+    color: var(--team-highlight);
   }
-  & .main-nav :is(button,summary)::after {
-    content:''; position:absolute; inset:auto 8px 0; height:3px;
-    background:var(--team-highlight); transform:scaleX(0); transition:transform .2s ease;
+  & .masthead :is(.brand-symbol, .join-link, .menu-toggle) {
+    background: var(--team-secondary);
+    color: var(--team-text-on-secondary);
+    border-color: var(--team-highlight);
   }
-  & .main-nav :is(button.active,.nav-more[open]>summary,.nav-more:has(.active)>summary)::after { transform:scaleX(1); }
-  & .main-nav button.active { background:#ffffff12; }
-  & .nav-more>div { background:var(--team-footer); border-color:var(--team-highlight); box-shadow:var(--team-shadow); }
-  & #page-heading[hidden] { display:none; }
-  & .topbar .edition b,.rp-kicker,.club-eyebrow { color:var(--team-accent); }
-  & .api-seasonbar { color:var(--text-muted)!important; }
-  & .search { background:var(--surface); border-color:var(--team-border-hover); }
-  & .search :is(kbd,span) { color:var(--text-muted); }
-  & .search input { background:transparent; color:var(--text); min-width:0; }
-  & .footer { color:white; background:var(--team-footer); border-top:3px solid var(--team-highlight); }
-  & .footer :is(a,button) { color:var(--team-highlight); }
+  & .side .main-nav :is(button, summary) {
+    background: transparent;
+    position: relative;
+    box-shadow: none;
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  & .main-nav :is(button, summary)::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 0;
+    height: 3px;
+    background: var(--team-highlight);
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+  }
+  &
+    .main-nav
+    :is(button.active, .nav-more[open] > summary, .nav-more:has(.active) > summary)::after {
+    transform: scaleX(1);
+  }
+  & .main-nav button.active {
+    background: #ffffff12;
+  }
+  & .nav-more > div {
+    background: var(--team-footer);
+    border-color: var(--team-highlight);
+    box-shadow: var(--team-shadow);
+  }
+  & #page-heading[hidden] {
+    display: none;
+  }
+  & .topbar .edition b,
+  .rp-kicker,
+  .club-eyebrow {
+    color: var(--team-accent);
+  }
+  & .api-seasonbar {
+    color: var(--text-muted) !important;
+  }
+  & .search {
+    background: var(--surface);
+    border-color: var(--team-border-hover);
+  }
+  & .search :is(kbd, span) {
+    color: var(--text-muted);
+  }
+  & .search input {
+    background: transparent;
+    color: var(--text);
+    min-width: 0;
+  }
+  & .footer {
+    color: white;
+    background: var(--team-footer);
+    border-top: 3px solid var(--team-highlight);
+  }
+  & .footer :is(a, button) {
+    color: var(--team-highlight);
+  }
 
   /* Editorial cover */
-  & .editorial-hero { position:relative; overflow:clip; display:block; min-height:0; background:var(--team-navigation); color:white; }
-  & .editorial-hero>:is(.cover-copy,.cover-portrait) { display:none; }
+  & .editorial-hero {
+    position: relative;
+    overflow: clip;
+    display: block;
+    min-height: 0;
+    background: var(--team-navigation);
+    color: white;
+  }
+  & .editorial-hero > :is(.cover-copy, .cover-portrait) {
+    display: none;
+  }
   & .team-cover {
-    display:grid; grid-template-columns:1fr 1fr; position:relative; isolation:isolate;
-    min-height:clamp(384px,36vw,550px); background:var(--team-gradient) var(--team-navigation); overflow:clip;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(384px, 36vw, 550px);
+    background: var(--team-gradient) var(--team-navigation);
+    overflow: clip;
   }
   & .team-cover::before {
-    content:''; position:absolute; inset:-32% 32% -35% -25%; z-index:-1;
-    background:var(--team-logo) center/contain no-repeat; opacity:.08; pointer-events:none;
+    content: '';
+    position: absolute;
+    inset: -32% 32% -35% -25%;
+    z-index: -1;
+    background: var(--team-logo) center/contain no-repeat;
+    opacity: 0.08;
+    pointer-events: none;
   }
   & .team-copy {
-    min-width:0; container-type:inline-size; padding:clamp(28px,3.5vw,58px);
-    display:flex; flex-direction:column; align-items:start; justify-content:center;
+    min-width: 0;
+    container-type: inline-size;
+    padding: clamp(28px, 3.5vw, 58px);
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
   }
-  & .team-copy .cover-kicker { white-space:pre-wrap; line-height:1.6; font-size:clamp(9px,2.3cqw,12px); }
+  & .team-copy .cover-kicker {
+    white-space: pre-wrap;
+    line-height: 1.6;
+    font-size: clamp(9px, 2.3cqw, 12px);
+  }
   & .team-copy h1 {
-    margin:clamp(22px,6cqw,40px) 0 20px; font:900 clamp(27px,10cqw,76px)/.95 var(--display);
-    letter-spacing:-.035em; text-transform:uppercase;
+    margin: clamp(22px, 6cqw, 40px) 0 20px;
+    font: 900 clamp(27px, 10cqw, 76px)/0.95 var(--display);
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
   }
   & .team-copy em {
-    display:block; font-style:normal; color:var(--team-highlight); margin-top:5px;
-    font-size:min(22cqw,calc(154cqw / var(--letters)),152px);
+    display: block;
+    font-style: normal;
+    color: var(--team-highlight);
+    margin-top: 5px;
+    font-size: min(22cqw, calc(154cqw / var(--letters)), 152px);
   }
-  & .team-copy p { color:white; font-weight:600; font-size:clamp(14px,3.3cqw,19px); line-height:1.6; margin:0; }
-  & .team-copy .team-next { font-size:14px; margin-top:6px; }
-  & .team-next { min-height:1.6em; }
-  & .team-copy .cover-actions { margin:30px 0 0; flex-direction:row; align-items:center; flex-wrap:wrap; }
-  & .team-copy .cover-text { color:white; border-color:var(--team-highlight); }
-  & .club-shortcuts .shortcut-violet,.plan-pro,.api-hero {
-    background:var(--team-navigation); color:white; border-color:var(--team-navigation);
+  & .team-copy p {
+    color: white;
+    font-weight: 600;
+    font-size: clamp(14px, 3.3cqw, 19px);
+    line-height: 1.6;
+    margin: 0;
   }
-  & .club-shortcuts .shortcut-lime,.auth-poster,.account-aside,.plan-flag,.cover-button {
-    background:var(--team-secondary); color:var(--team-text-on-secondary);
+  & .team-copy .team-next {
+    font-size: 14px;
+    margin-top: 6px;
   }
-  & .cover-button { box-shadow:0 0 0 1px var(--team-highlight); }
-  & .auth-poster .club-eyebrow,.account-aside a { color:inherit; }
-  & .api-hero p,.plan-pro .plan-note { color:white; }
-  & .club-shortcuts .shortcut-paper { color:var(--team-accent); background:var(--surface-soft); box-shadow:inset 0 0 0 1px var(--line); }
+  & .team-next {
+    min-height: 1.6em;
+  }
+  & .team-copy .cover-actions {
+    margin: 30px 0 0;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  & .team-copy .cover-text {
+    color: white;
+    border-color: var(--team-highlight);
+  }
+  & .club-shortcuts .shortcut-violet,
+  .plan-pro,
+  .api-hero {
+    background: var(--team-navigation);
+    color: white;
+    border-color: var(--team-navigation);
+  }
+  & .club-shortcuts .shortcut-lime,
+  .auth-poster,
+  .account-aside,
+  .plan-flag,
+  .cover-button {
+    background: var(--team-secondary);
+    color: var(--team-text-on-secondary);
+  }
+  & .cover-button {
+    box-shadow: 0 0 0 1px var(--team-highlight);
+  }
+  & .auth-poster .club-eyebrow,
+  .account-aside a {
+    color: inherit;
+  }
+  & .api-hero p,
+  .plan-pro .plan-note {
+    color: white;
+  }
+  & .club-shortcuts .shortcut-paper {
+    color: var(--team-accent);
+    background: var(--surface-soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
 
   /* Shared panels, profiles, tables and form surfaces */
-  & :is(.card,.api-player,.my-courtside,.plan-free,.auth-layout,.auth-content,.account-form,.club-faq details,
-    .ui-empty,.career-chart,.injury-summary,.performance-card,.learn-dialog,.api-detail-dialog,.api-detail-header,
-    .api-detail-body,.duel-dialog,.personal-dialog,.replay-guide,.replay-modebar,.mode-tab,.journey,.skip:focus) {
-    color:var(--text); background-color:var(--surface); border-color:var(--line);
+  &
+    :is(
+      .card,
+      .api-player,
+      .my-courtside,
+      .plan-free,
+      .auth-layout,
+      .auth-content,
+      .account-form,
+      .club-faq details,
+      .ui-empty,
+      .career-chart,
+      .injury-summary,
+      .performance-card,
+      .learn-dialog,
+      .api-detail-dialog,
+      .api-detail-header,
+      .api-detail-body,
+      .duel-dialog,
+      .personal-dialog,
+      .replay-guide,
+      .replay-modebar,
+      .mode-tab,
+      .journey,
+      .skip:focus
+    ) {
+    color: var(--text);
+    background-color: var(--surface);
+    border-color: var(--line);
   }
-  & :is(.my-courtside,.plan-free,.account-form,.ui-empty) { border-top-color:var(--team-accent); }
-  & .my-courtside:not(:has(.favorite-grid)) { padding-block:16px; margin-bottom:20px; }
-  & .my-courtside:not(:has(.favorite-grid)) p { margin:6px 0 0; }
-  & .my-courtside:not(:has(.favorite-grid)) h2 { font-size:clamp(21px,2vw,30px); margin-bottom:0; }
-  & :is(.my-courtside,.card.hc,.account-form,dialog) { box-shadow:var(--team-shadow); }
-  & #dashboard>.api-two>.card:first-child { border-top-color:var(--team-accent); }
-  & #dashboard>.api-two>.card:last-child { background:var(--surface-soft); border-color:var(--line); }
-  & :is(.api-message,.api-mini>span:not(.nba-identity),.api-stat-grid>div,.nba-stats>div,.nba-status,.nba-action,
-    .api-profile-hero,.compare-insight,.learn-item,.replay-guide-top>span,.achievement-tile,.nba-event-row) {
-    background:var(--surface-soft); color:var(--text); border-color:var(--line);
+  & :is(.my-courtside, .plan-free, .account-form, .ui-empty) {
+    border-top-color: var(--team-accent);
   }
-  & :is(.compare-insight,.api-message) { border-left:3px solid var(--team-accent); }
-  & :is(.api-player .api-face,.api-team-select .nba-avatar.is-large,.performance-portrait) {
-    background:linear-gradient(125deg,var(--surface-soft),color-mix(in srgb,var(--team-primary) 14%,var(--surface)));
+  & .my-courtside:not(:has(.favorite-grid)) {
+    padding-block: 16px;
+    margin-bottom: 20px;
   }
-  & :is(.api-face,.nba-avatar):not(:has(img)) { color:var(--team-accent); }
-  & :is(.api-face,.nba-avatar):has(img) { color:transparent; }
-  & :is(.favorite-card,.api-team-select) .nba-avatar.is-large img { background:transparent; }
-  & .favorite-card .nba-avatar.is-large { background:var(--surface); }
-  & .api-team-select .nba-avatar.is-large:has(img) { background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--team-primary) 9%,white)); }
-  & :is(.performance-initials,.api-link,.learn-item b,.compare-insight .eyebrow,.favorite-name,.injury-summary strong) { color:var(--team-accent); }
-  & :is(.api-field,.api-player p,.api-stat-grid small,.compare-verdict,.secinfo,.nba-stats small,
-    .nba-event-row time,.mode-tab span,.api-loading,.achievement-tile p,.nba-actions,.pagelead) { color:var(--text-muted); }
-  & .api-selection-preview { color:var(--text); }
-  & .performance-card .performance-stat.is-highlight { background:var(--team-navigation); color:white; }
-  & .performance-choice[aria-pressed=true] { background:var(--surface); color:var(--team-accent); }
-  & .performance-choice[aria-pressed=true] small { color:inherit; }
-  & .api-roster-row,.standtable td { border-color:var(--line); }
-  & .standtable th { color:white; background:var(--team-navigation); border-color:var(--line); }
-  & .standtable tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--team-accent) 4%,transparent); }
-  & .standtable tbody tr:is(:focus-within,[aria-selected=true]) td { background:var(--team-surface-hover); }
-  & .hc { --accent:var(--team-accent); }
-  & .hc .hc-tabs button[aria-selected=true],.auth-tabs button.active { color:var(--team-accent); }
-  & .is-my-team { outline:2px solid var(--team-accent); outline-offset:-2px; background-color:var(--surface-soft); }
-  & .api-team-select.is-my-team h3::after { content:' ★'; color:var(--team-accent); }
+  & .my-courtside:not(:has(.favorite-grid)) p {
+    margin: 6px 0 0;
+  }
+  & .my-courtside:not(:has(.favorite-grid)) h2 {
+    font-size: clamp(21px, 2vw, 30px);
+    margin-bottom: 0;
+  }
+  & :is(.my-courtside, .card.hc, .account-form, dialog) {
+    box-shadow: var(--team-shadow);
+  }
+  & #dashboard > .api-two > .card:first-child {
+    border-top-color: var(--team-accent);
+  }
+  & #dashboard > .api-two > .card:last-child {
+    background: var(--surface-soft);
+    border-color: var(--line);
+  }
+  &
+    :is(
+      .api-message,
+      .api-mini > span:not(.nba-identity),
+      .api-stat-grid > div,
+      .nba-stats > div,
+      .nba-status,
+      .nba-action,
+      .api-profile-hero,
+      .compare-insight,
+      .learn-item,
+      .replay-guide-top > span,
+      .achievement-tile,
+      .nba-event-row
+    ) {
+    background: var(--surface-soft);
+    color: var(--text);
+    border-color: var(--line);
+  }
+  & :is(.compare-insight, .api-message) {
+    border-left: 3px solid var(--team-accent);
+  }
+  & :is(.api-player .api-face, .api-team-select .nba-avatar.is-large, .performance-portrait) {
+    background: linear-gradient(
+      125deg,
+      var(--surface-soft),
+      color-mix(in srgb, var(--team-primary) 14%, var(--surface))
+    );
+  }
+  & :is(.api-face, .nba-avatar):not(:has(img)) {
+    color: var(--team-accent);
+  }
+  & :is(.api-face, .nba-avatar):has(img) {
+    color: transparent;
+  }
+  & :is(.favorite-card, .api-team-select) .nba-avatar.is-large img {
+    background: transparent;
+  }
+  & .favorite-card .nba-avatar.is-large {
+    background: var(--surface);
+  }
+  & .api-team-select .nba-avatar.is-large:has(img) {
+    background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--team-primary) 9%, white));
+  }
+  &
+    :is(
+      .performance-initials,
+      .api-link,
+      .learn-item b,
+      .compare-insight .eyebrow,
+      .favorite-name,
+      .injury-summary strong
+    ) {
+    color: var(--team-accent);
+  }
+  &
+    :is(
+      .api-field,
+      .api-player p,
+      .api-stat-grid small,
+      .compare-verdict,
+      .secinfo,
+      .nba-stats small,
+      .nba-event-row time,
+      .mode-tab span,
+      .api-loading,
+      .achievement-tile p,
+      .nba-actions,
+      .pagelead
+    ) {
+    color: var(--text-muted);
+  }
+  & .api-selection-preview {
+    color: var(--text);
+  }
+  & .performance-card .performance-stat.is-highlight {
+    background: var(--team-navigation);
+    color: white;
+  }
+  & .performance-choice[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--team-accent);
+  }
+  & .performance-choice[aria-pressed='true'] small {
+    color: inherit;
+  }
+  & .api-roster-row,
+  .standtable td {
+    border-color: var(--line);
+  }
+  & .standtable th {
+    color: white;
+    background: var(--team-navigation);
+    border-color: var(--line);
+  }
+  & .standtable tbody tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--team-accent) 4%, transparent);
+  }
+  & .standtable tbody tr:is(:focus-within, [aria-selected='true']) td {
+    background: var(--team-surface-hover);
+  }
+  & .hc {
+    --accent: var(--team-accent);
+  }
+  & .hc .hc-tabs button[aria-selected='true'],
+  .auth-tabs button.active {
+    color: var(--team-accent);
+  }
+  & .is-my-team {
+    outline: 2px solid var(--team-accent);
+    outline-offset: -2px;
+    background-color: var(--surface-soft);
+  }
+  & .api-team-select.is-my-team h3::after {
+    content: ' ★';
+    color: var(--team-accent);
+  }
 
-  & :is(input:not([type=checkbox],[type=radio],[type=range],#globalSearch),select,textarea,option,.formcontrol) {
-    background-color:var(--surface); color:var(--text); border-color:var(--team-border-hover);
+  &
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], #globalSearch),
+      select,
+      textarea,
+      option,
+      .formcontrol
+    ) {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--team-border-hover);
   }
-  & ::placeholder { color:var(--text-muted); opacity:1; }
-  & :is(.pillbtn,.icon-button,.outline,.follow-button,.api-detail-close,.learn-dialog header button,.moment-tags button,
-    .duel-heading button,.hc-swap,.theme-choice,.follow-tabs button) {
-    background:var(--surface-soft); color:var(--text); border-color:var(--team-border-hover);
+  & ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
   }
-  & :is(.primary,.personal-launch,.ui-badge--accent,.auth-continue,.ui-tabs [aria-pressed=true],
-    .follow-button[aria-pressed=true],.theme-choice[aria-pressed=true],.follow-tabs [aria-pressed=true],
-    .replay-modebar .mode-tab[aria-pressed=true],.moment-tags button.active,.nba-event-row.current) {
-    background:var(--team-button); color:var(--team-on-button); border-color:var(--team-border-hover);
-    box-shadow:inset 0 0 0 1px var(--team-border-hover);
+  &
+    :is(
+      .pillbtn,
+      .icon-button,
+      .outline,
+      .follow-button,
+      .api-detail-close,
+      .learn-dialog header button,
+      .moment-tags button,
+      .duel-heading button,
+      .hc-swap,
+      .theme-choice,
+      .follow-tabs button
+    ) {
+    background: var(--surface-soft);
+    color: var(--text);
+    border-color: var(--team-border-hover);
   }
-  & .replay-modebar .mode-tab[aria-pressed=true] span,.nba-event-row.current time { color:inherit; }
-  & :is(.theme-choice,.follow-tabs button,.mode-tab)[aria-pressed=true] { box-shadow:inset 0 -3px var(--team-highlight); font-weight:800; }
-  & .nba-layout>.card:first-child { background:var(--team-footer); color:white; border-color:var(--team-footer); }
-  & .nba-layout>.card:first-child .secinfo { color:white; }
-  & .nba-center input[type=range] { accent-color:var(--team-highlight); }
-  & :is(.arena-controls,.replay-explore) button { color:white; border-color:var(--team-highlight); background:var(--team-navigation); }
-  & :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible,.search:focus-within,.hc-select:focus-within {
-    outline:3px solid var(--focus); outline-offset:2px;
+  &
+    :is(
+      .primary,
+      .personal-launch,
+      .ui-badge--accent,
+      .auth-continue,
+      .ui-tabs [aria-pressed='true'],
+      .follow-button[aria-pressed='true'],
+      .theme-choice[aria-pressed='true'],
+      .follow-tabs [aria-pressed='true'],
+      .replay-modebar .mode-tab[aria-pressed='true'],
+      .moment-tags button.active,
+      .nba-event-row.current
+    ) {
+    background: var(--team-button);
+    color: var(--team-on-button);
+    border-color: var(--team-border-hover);
+    box-shadow: inset 0 0 0 1px var(--team-border-hover);
   }
-  & :is(.masthead,.team-cover,.plan-pro,.nba-layout>.card:first-child,.footer) :focus-visible { outline-color:white; }
-  & .theme-tile:focus-visible { border-color:var(--focus); background-color:var(--team-surface-hover); }
-  & .hc-tabs button:focus-visible { outline-offset:-3px; }
-  & .search input:focus-visible { outline:none; }
-  & :is(button,input,select):disabled { cursor:not-allowed; opacity:.6; transform:none; box-shadow:none; }
-  & :is(.primary,.pillbtn,.outline):disabled { color:var(--text-muted); background:var(--team-disabled); border-color:var(--line); }
-  & .api-team-select:focus-visible,.api-player:focus-visible,.favorite-card:focus-within { background-color:var(--team-surface-hover); box-shadow:var(--team-shadow); }
+  & .replay-modebar .mode-tab[aria-pressed='true'] span,
+  .nba-event-row.current time {
+    color: inherit;
+  }
+  & :is(.theme-choice, .follow-tabs button, .mode-tab)[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--team-highlight);
+    font-weight: 800;
+  }
+  & .nba-layout > .card:first-child {
+    background: var(--team-footer);
+    color: white;
+    border-color: var(--team-footer);
+  }
+  & .nba-layout > .card:first-child .secinfo {
+    color: white;
+  }
+  & .nba-center input[type='range'] {
+    accent-color: var(--team-highlight);
+  }
+  & :is(.arena-controls, .replay-explore) button {
+    color: white;
+    border-color: var(--team-highlight);
+    background: var(--team-navigation);
+  }
+  & :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+  .search:focus-within,
+  .hc-select:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  &
+    :is(.masthead, .team-cover, .plan-pro, .nba-layout > .card:first-child, .footer)
+    :focus-visible {
+    outline-color: white;
+  }
+  & .theme-tile:focus-visible {
+    border-color: var(--focus);
+    background-color: var(--team-surface-hover);
+  }
+  & .hc-tabs button:focus-visible {
+    outline-offset: -3px;
+  }
+  & .search input:focus-visible {
+    outline: none;
+  }
+  & :is(button, input, select):disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    transform: none;
+    box-shadow: none;
+  }
+  & :is(.primary, .pillbtn, .outline):disabled {
+    color: var(--text-muted);
+    background: var(--team-disabled);
+    border-color: var(--line);
+  }
+  & .api-team-select:focus-visible,
+  .api-player:focus-visible,
+  .favorite-card:focus-within {
+    background-color: var(--team-surface-hover);
+    box-shadow: var(--team-shadow);
+  }
 }
 
-@media (prefers-reduced-motion:no-preference) {
-  :root[data-team-theme=true] :is(body,.masthead,.footer,.topbar,.my-courtside,.personal-dialog,.card,.api-player,.performance-card,
-    .auth-layout,.auth-poster,.plan,.account-form,.club-shortcuts button,.theme-choice,.follow-option) {
-    transition:background-color .34s,color .3s,border-color .3s,box-shadow .24s,transform .22s;
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-team-theme='true']
+    :is(
+      body,
+      .masthead,
+      .footer,
+      .topbar,
+      .my-courtside,
+      .personal-dialog,
+      .card,
+      .api-player,
+      .performance-card,
+      .auth-layout,
+      .auth-poster,
+      .plan,
+      .account-form,
+      .club-shortcuts button,
+      .theme-choice,
+      .follow-option
+    ) {
+    transition:
+      background-color 0.34s,
+      color 0.3s,
+      border-color 0.3s,
+      box-shadow 0.24s,
+      transform 0.22s;
   }
-  :root[data-team-theme=true] :is(.pillbtn,.outline,.primary,.personal-launch,.cover-button,.icon-button,
-    .member-nav button,.menu-toggle,.follow-button,.follow-tabs button,.mode-tab,.performance-choice,
-    .api-detail-close,.hc-swap,.api-link,.favorite-name,.formcontrol,.search,input,select,.hc-tabs button) {
-    transition:background-color .18s,color .18s,box-shadow .18s,border-color .18s,transform .18s;
+  :root[data-team-theme='true']
+    :is(
+      .pillbtn,
+      .outline,
+      .primary,
+      .personal-launch,
+      .cover-button,
+      .icon-button,
+      .member-nav button,
+      .menu-toggle,
+      .follow-button,
+      .follow-tabs button,
+      .mode-tab,
+      .performance-choice,
+      .api-detail-close,
+      .hc-swap,
+      .api-link,
+      .favorite-name,
+      .formcontrol,
+      .search,
+      input,
+      select,
+      .hc-tabs button
+    ) {
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      box-shadow 0.18s,
+      border-color 0.18s,
+      transform 0.18s;
   }
-  :root[data-team-theme=true] :is(.favorite-card,.api-team-select,.api-player) {
-    transition:background-color .23s,border-color .23s,box-shadow .23s,transform .23s;
+  :root[data-team-theme='true'] :is(.favorite-card, .api-team-select, .api-player) {
+    transition:
+      background-color 0.23s,
+      border-color 0.23s,
+      box-shadow 0.23s,
+      transform 0.23s;
   }
-  .personal-dialog[open] { animation:team-appear .27s ease-out; }
+  .personal-dialog[open] {
+    animation: team-appear 0.27s ease-out;
+  }
 
-  @keyframes team-appear { from { opacity:.36; } }
-}
-@media (hover:hover) {
-  :root[data-team-theme=true] {
-    & .masthead .main-nav :is(button,summary):hover { color:white; background:#ffffff18; }
-    & .masthead .main-nav :is(button,summary):hover::after { transform:scaleX(.62); }
-    & .masthead .main-nav button.active:hover::after { transform:scaleX(1); }
-    & .masthead :is(.login-link,.club-link,.brand):hover,.footer a:hover,.team-copy .cover-text:hover { color:var(--team-highlight); text-decoration:underline; text-underline-offset:4px; }
-    & :is(.pillbtn,.icon-button,.follow-button,.theme-choice,.follow-tabs button,.api-detail-close,.outline,
-      .hc-swap,.duel-trigger,.duel-heading button,.mode-tab,.moment-tags button,.performance-choice,
-      .learn-dialog header button,.hc-tabs button,.auth-tabs button,.replay-explore button,.arena-controls button):enabled:hover {
-      background:var(--team-surface-hover); color:var(--team-accent); border-color:var(--team-accent);
-      box-shadow:var(--team-shadow); transform:translateY(-1px);
+  @keyframes team-appear {
+    from {
+      opacity: 0.36;
     }
-    & :is(.primary,.personal-launch,.ui-tabs [aria-pressed=true],.follow-button[aria-pressed=true],
-      .theme-choice[aria-pressed=true],.follow-tabs [aria-pressed=true],.moment-tags button.active,
-      .replay-modebar .mode-tab[aria-pressed=true]):enabled:hover {
-      background:var(--team-button-hover); color:var(--team-on-button);
-      box-shadow:var(--team-shadow),inset 0 -3px var(--team-highlight); transform:translateY(-2px);
-    }
-    & :is(.member-nav .join-link,.menu-toggle,.cover-button):enabled:hover {
-      background:white; color:var(--team-navigation); box-shadow:var(--team-shadow); transform:translateY(-2px);
-    }
-    & :is(.api-player,.api-team-select,.favorite-card,.performance-card,.club-shortcuts button):hover {
-      transform:translateY(-4px); border-color:var(--team-accent); box-shadow:var(--team-shadow);
-    }
-    & :is(.api-player,.api-team-select,.favorite-card,.performance-card):hover { background:var(--team-surface-hover); }
-    & .api-player:hover .api-face img { transform:scale(1.03); }
-    & :is(.api-player,.api-team-select):hover h3 { color:var(--team-accent); }
-    & :is(.api-link,.favorite-name,.auth-free button,.account-aside a,.metric-help summary,.club-faq summary,.performance-name button):hover {
-      text-decoration:underline; text-underline-offset:4px;
-    }
-    & :is(.standtable tbody tr:hover td,.follow-option:hover,.nba-action:hover,.duel-dialog li:hover,.hc-row:hover,
-      .hc-select:hover,.nba-event-row:not(.current):hover,.api-roster-row:hover) { background:var(--team-surface-hover); }
-    & :is(input,select,.search,textarea):hover { border-color:var(--team-accent); }
-    & .hc .hc-tabs button[aria-selected=true]:hover { box-shadow:inset 0 -2px var(--team-accent); }
   }
 }
-:root[data-team-theme=true] :is(.primary,.pillbtn,.follow-button,.personal-launch,.cover-button,.member-nav button,
-  .icon-button,.mode-tab,.theme-choice,.follow-tabs button,.performance-choice,.api-detail-close,.hc-swap):enabled:active {
-  transform:scale(.98); background:var(--team-button-active); color:var(--team-on-button); box-shadow:none;
+@media (hover: hover) {
+  :root[data-team-theme='true'] {
+    & .masthead .main-nav :is(button, summary):hover {
+      color: white;
+      background: #ffffff18;
+    }
+    & .masthead .main-nav :is(button, summary):hover::after {
+      transform: scaleX(0.62);
+    }
+    & .masthead .main-nav button.active:hover::after {
+      transform: scaleX(1);
+    }
+    & .masthead :is(.login-link, .club-link, .brand):hover,
+    .footer a:hover,
+    .team-copy .cover-text:hover {
+      color: var(--team-highlight);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    &
+      :is(
+        .pillbtn,
+        .icon-button,
+        .follow-button,
+        .theme-choice,
+        .follow-tabs button,
+        .api-detail-close,
+        .outline,
+        .hc-swap,
+        .duel-trigger,
+        .duel-heading button,
+        .mode-tab,
+        .moment-tags button,
+        .performance-choice,
+        .learn-dialog header button,
+        .hc-tabs button,
+        .auth-tabs button,
+        .replay-explore button,
+        .arena-controls button
+      ):enabled:hover {
+      background: var(--team-surface-hover);
+      color: var(--team-accent);
+      border-color: var(--team-accent);
+      box-shadow: var(--team-shadow);
+      transform: translateY(-1px);
+    }
+    &
+      :is(
+        .primary,
+        .personal-launch,
+        .ui-tabs [aria-pressed='true'],
+        .follow-button[aria-pressed='true'],
+        .theme-choice[aria-pressed='true'],
+        .follow-tabs [aria-pressed='true'],
+        .moment-tags button.active,
+        .replay-modebar .mode-tab[aria-pressed='true']
+      ):enabled:hover {
+      background: var(--team-button-hover);
+      color: var(--team-on-button);
+      box-shadow:
+        var(--team-shadow),
+        inset 0 -3px var(--team-highlight);
+      transform: translateY(-2px);
+    }
+    & :is(.member-nav .join-link, .menu-toggle, .cover-button):enabled:hover {
+      background: white;
+      color: var(--team-navigation);
+      box-shadow: var(--team-shadow);
+      transform: translateY(-2px);
+    }
+    &
+      :is(
+        .api-player,
+        .api-team-select,
+        .favorite-card,
+        .performance-card,
+        .club-shortcuts button
+      ):hover {
+      transform: translateY(-4px);
+      border-color: var(--team-accent);
+      box-shadow: var(--team-shadow);
+    }
+    & :is(.api-player, .api-team-select, .favorite-card, .performance-card):hover {
+      background: var(--team-surface-hover);
+    }
+    & .api-player:hover .api-face img {
+      transform: scale(1.03);
+    }
+    & :is(.api-player, .api-team-select):hover h3 {
+      color: var(--team-accent);
+    }
+    &
+      :is(
+        .api-link,
+        .favorite-name,
+        .auth-free button,
+        .account-aside a,
+        .metric-help summary,
+        .club-faq summary,
+        .performance-name button
+      ):hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    &
+      :is(
+        .standtable tbody tr:hover td,
+        .follow-option:hover,
+        .nba-action:hover,
+        .duel-dialog li:hover,
+        .hc-row:hover,
+        .hc-select:hover,
+        .nba-event-row:not(.current):hover,
+        .api-roster-row:hover
+      ) {
+      background: var(--team-surface-hover);
+    }
+    & :is(input, select, .search, textarea):hover {
+      border-color: var(--team-accent);
+    }
+    & .hc .hc-tabs button[aria-selected='true']:hover {
+      box-shadow: inset 0 -2px var(--team-accent);
+    }
+  }
 }
-@media (hover:none) {
-  :root[data-team-theme=true] :is(.api-player,.api-team-select):hover { transform:none; box-shadow:none; border-color:var(--line); }
-  :root[data-team-theme=true] .api-player:hover .api-face img { transform:none; }
-  :root[data-team-theme=true] :is(.api-player,.api-team-select):active { background:var(--team-surface-hover); }
+:root[data-team-theme='true']
+  :is(
+    .primary,
+    .pillbtn,
+    .follow-button,
+    .personal-launch,
+    .cover-button,
+    .member-nav button,
+    .icon-button,
+    .mode-tab,
+    .theme-choice,
+    .follow-tabs button,
+    .performance-choice,
+    .api-detail-close,
+    .hc-swap
+  ):enabled:active {
+  transform: scale(0.98);
+  background: var(--team-button-active);
+  color: var(--team-on-button);
+  box-shadow: none;
 }
-@media(max-width:950px) {
-  .nav-open .masthead .nav-more>div { right:0; left:auto; }
-  :root[data-team-theme=true] .team-copy .cover-actions { gap:14px; }
+@media (hover: none) {
+  :root[data-team-theme='true'] :is(.api-player, .api-team-select):hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--line);
+  }
+  :root[data-team-theme='true'] .api-player:hover .api-face img {
+    transform: none;
+  }
+  :root[data-team-theme='true'] :is(.api-player, .api-team-select):active {
+    background: var(--team-surface-hover);
+  }
 }
-@media(max-width:650px) {
-  :root[data-team-theme=true] .team-cover { grid-template-columns:1fr; }
-  :root[data-team-theme=true] .topbar .search { flex-basis:100%; }
-  :root[data-team-theme=true] .topbar .personal-launch { margin-left:auto; }
-  :root[data-team-theme=true] .my-courtside h2 { line-height:1.08; }
-  :root[data-team-theme=true] .my-courtside>header { gap:8px; }
-  :root[data-team-theme=true] .my-courtside>header .pillbtn { padding:9px; }
-  :root[data-team-theme=true] .team-copy { padding:28px 22px; }
+@media (max-width: 950px) {
+  .nav-open .masthead .nav-more > div {
+    right: 0;
+    left: auto;
+  }
+  :root[data-team-theme='true'] .team-copy .cover-actions {
+    gap: 14px;
+  }
+}
+@media (max-width: 650px) {
+  :root[data-team-theme='true'] .team-cover {
+    grid-template-columns: 1fr;
+  }
+  :root[data-team-theme='true'] .topbar .search {
+    flex-basis: 100%;
+  }
+  :root[data-team-theme='true'] .topbar .personal-launch {
+    margin-left: auto;
+  }
+  :root[data-team-theme='true'] .my-courtside h2 {
+    line-height: 1.08;
+  }
+  :root[data-team-theme='true'] .my-courtside > header {
+    gap: 8px;
+  }
+  :root[data-team-theme='true'] .my-courtside > header .pillbtn {
+    padding: 9px;
+  }
+  :root[data-team-theme='true'] .team-copy {
+    padding: 28px 22px;
+  }
 
-  :root[data-team-theme=true] .team-cover::before { inset:-10% -15% 38% -10%; }
-  :root[data-team-theme=true] .team-copy .cover-actions { margin-top:20px; }
-  :root[data-team-theme=true] .team-copy h1 { margin:22px 0 14px; }
-  .nav-open .masthead .nav-more { position:static; }
-  .nav-open .masthead .main-nav { position:relative; }
+  :root[data-team-theme='true'] .team-cover::before {
+    inset: -10% -15% 38% -10%;
+  }
+  :root[data-team-theme='true'] .team-copy .cover-actions {
+    margin-top: 20px;
+  }
+  :root[data-team-theme='true'] .team-copy h1 {
+    margin: 22px 0 14px;
+  }
+  .nav-open .masthead .nav-more {
+    position: static;
+  }
+  .nav-open .masthead .main-nav {
+    position: relative;
+  }
 }
 
-@media(prefers-reduced-motion:reduce) {
-  :root[data-team-theme=true] :is(button,.api-team-select,.performance-card,.favorite-card,.api-player .api-face img):is(:hover,:active) { transform:none!important; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-team-theme='true']
+    :is(button, .api-team-select, .performance-card, .favorite-card, .api-player .api-face img):is(
+      :hover,
+      :active
+    ) {
+    transform: none !important;
+  }
 }

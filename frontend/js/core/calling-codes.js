@@ -207,7 +207,9 @@ const groups = [
   ['996', 'KG'],
   ['998', 'UZ'],
 ];
-const names = new Intl.DisplayNames(['en'], {type:'region'});
-export const callingCountries = groups.flatMap(([code,regions]) =>
-  regions.split(' ').map(region => ({region,code,name:names.of(region)}))
-).sort((a,b) => a.name.localeCompare(b.name, 'en'));
+const names = new Intl.DisplayNames(['en'], { type: 'region' });
+export const callingCountries = groups
+  .flatMap(([code, regions]) =>
+    regions.split(' ').map((region) => ({ region, code, name: names.of(region) }))
+  )
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));

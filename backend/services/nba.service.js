@@ -1,21 +1,42 @@
 // NBA provider proxy: request validation, Sportradar fetch, and in-memory cache.
-import {recentPerformances} from './recent-performances.js';
-const memory=new Map();
-let memoryBytes=0;
-export function nbaPath(url){
- const kind=url.searchParams.get('type'),id=url.searchParams.get('game'),date=url.searchParams.get('date');
- if(kind==='schedule'&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const d=new Date(date+'T00:00:00Z');if(!isNaN(d)&&d.toISOString().slice(0,10)===date)return `games/${date.replaceAll('-','/')}/schedule.json`;}
- if(['pbp','summary'].includes(kind)&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id||''))return `games/${id}/${kind}.json`;
- const uuid=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v||'');
- const team=url.searchParams.get('team'),player=url.searchParams.get('player'),season=url.searchParams.get('season'),stage=url.searchParams.get('stage')||'REG';
- if(['teams','injuries','seasons','hierarchy'].includes(kind))return `league/${kind}.json`;
- if(kind==='roster'&&uuid(team))return `teams/${team}/profile.json`;
- if(kind==='profile'&&uuid(player))return `players/${player}/profile.json`;
- if(/^\d{4}$/.test(season||'')&&+season>=1990&&+season<=new Date().getUTCFullYear()+1&&['REG','PRE','PST'].includes(stage)){
-  if(['standings','leaders','season-schedule'].includes(kind))return `seasons/${season}/${stage}/${kind==='season-schedule'?'schedule':kind}.json`;
-  if(kind==='team-stats'&&uuid(team))return `seasons/${season}/${stage}/teams/${team}/statistics.json`;
- }
- return null;
+import { recentPerformances } from './recent-performances.js';
+const memory = new Map();
+let memoryBytes = 0;
+export function nbaPath(url) {
+  const kind = url.searchParams.get('type'),
+    id = url.searchParams.get('game'),
+    date = url.searchParams.get('date');
+  if (kind === 'schedule' && /^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+    const d = new Date(date + 'T00:00:00Z');
+    if (!isNaN(d) && d.toISOString().slice(0, 10) === date)
+      return `games/${date.replaceAll('-', '/')}/schedule.json`;
+  }
+  if (
+    ['pbp', 'summary'].includes(kind) &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id || '')
+  )
+    return `games/${id}/${kind}.json`;
+  const uuid = (v) =>
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v || '');
+  const team = url.searchParams.get('team'),
+    player = url.searchParams.get('player'),
+    season = url.searchParams.get('season'),
+    stage = url.searchParams.get('stage') || 'REG';
+  if (['teams', 'injuries', 'seasons', 'hierarchy'].includes(kind)) return `league/${kind}.json`;
+  if (kind === 'roster' && uuid(team)) return `teams/${team}/profile.json`;
+  if (kind === 'profile' && uuid(player)) return `players/${player}/profile.json`;
+  if (
+    /^\d{4}$/.test(season || '') &&
+    +season >= 1990 &&
+    +season <= new Date().getUTCFullYear() + 1 &&
+    ['REG', 'PRE', 'PST'].includes(stage)
+  ) {
+    if (['standings', 'leaders', 'season-schedule'].includes(kind))
+      return `seasons/${season}/${stage}/${kind === 'season-schedule' ? 'schedule' : kind}.json`;
+    if (kind === 'team-stats' && uuid(team))
+      return `seasons/${season}/${stage}/teams/${team}/statistics.json`;
+  }
+  return null;
 }
 function seasonTTL(path) {
   if (path === 'league/hierarchy.json' || path === 'league/teams.json') return 7 * 86400;
@@ -59,8 +80,11 @@ async function kvGet(env, key, type) {
 
 function kvPut(env, ctx, key, value, expirationTtl) {
   if (env.NBA_CACHE && ctx) {
-    ctx.waitUntil(env.NBA_CACHE.put(key, value, { expirationTtl })
-      .catch(error => console.warn('NBA KV write failed:', error.message)));
+    ctx.waitUntil(
+      env.NBA_CACHE.put(key, value, { expirationTtl }).catch((error) =>
+        console.warn('NBA KV write failed:', error.message)
+      )
+    );
   }
 }
 
@@ -72,7 +96,9 @@ async function archiveResponse(path, env, ctx) {
   if (packed === null) {
     const rows = await env.DB.prepare(
       'SELECT body FROM nba_archive WHERE path = ? ORDER BY chunk_number'
-    ).bind(path).raw();
+    )
+      .bind(path)
+      .raw();
     if (rows.length === 0) return null;
 
     const parts = rows.map(([chunk]) => new Uint8Array(chunk));
@@ -94,19 +120,28 @@ async function archiveResponse(path, env, ctx) {
   const reader = data.getReader();
   const encoder = new TextEncoder();
   const body = new ReadableStream({
-    start(controller) { controller.enqueue(encoder.encode('{"data":')); },
+    start(controller) {
+      controller.enqueue(encoder.encode('{"data":'));
+    },
     async pull(controller) {
       const { value, done } = await reader.read();
-      if (!done) { controller.enqueue(value); return; }
+      if (!done) {
+        controller.enqueue(value);
+        return;
+      }
       controller.enqueue(encoder.encode(metadata));
       controller.close();
     },
-    cancel(reason) { return reader.cancel(reason); },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
   });
   return new Response(body, {
     headers: {
-      ...feedHeaders, 'Content-Type': 'application/json; charset=utf-8',
-      'X-NBA-Cache': source, 'X-NBA-Source': 'archive',
+      ...feedHeaders,
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-NBA-Cache': source,
+      'X-NBA-Source': 'archive',
     },
   });
 }
@@ -124,24 +159,33 @@ async function upcomingSchedule() {
   const day = 86_400_000;
   const end = now + 3 * day;
   const eastern = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   });
-  const calendarDay = time => Date.parse(eastern.format(time) + 'T00:00:00Z');
+  const calendarDay = (time) => Date.parse(eastern.format(time) + 'T00:00:00Z');
   const dates = [];
   for (let date = calendarDay(now); date <= calendarDay(end); date += day) {
     dates.push(new Date(date).toISOString().slice(0, 10).replaceAll('-', ''));
   }
-  const results = await Promise.allSettled(dates.map(async date => {
-    const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date, {
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw Error('Schedule unavailable');
-    const { events } = await response.json();
-    if (!Array.isArray(events)) throw Error('Invalid schedule');
-    return events;
-  }));
-  const partial = results.some(r => r.status === 'rejected');
-  if (results.every(r => r.status === 'rejected')) return unavailable('The current NBA schedule is temporarily unavailable.', 502);
+  const results = await Promise.allSettled(
+    dates.map(async (date) => {
+      const response = await fetch(
+        'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date,
+        {
+          signal: AbortSignal.timeout(8000),
+        }
+      );
+      if (!response.ok) throw Error('Schedule unavailable');
+      const { events } = await response.json();
+      if (!Array.isArray(events)) throw Error('Invalid schedule');
+      return events;
+    })
+  );
+  const partial = results.some((r) => r.status === 'rejected');
+  if (results.every((r) => r.status === 'rejected'))
+    return unavailable('The current NBA schedule is temporarily unavailable.', 502);
   const games = new Map();
   for (const result of results) {
     if (result.status !== 'fulfilled') continue;
@@ -149,15 +193,21 @@ async function upcomingSchedule() {
       const tip = Date.parse(event.date);
       if (!(tip >= now && tip < end) || event.status?.type?.name !== 'STATUS_SCHEDULED') continue;
       const teams = event.competitions?.[0]?.competitors || [];
-      const side = role => {
-        const t = teams.find(c => c.homeAway === role)?.team;
+      const side = (role) => {
+        const t = teams.find((c) => c.homeAway === role)?.team;
         return t && { name: t.displayName, alias: t.abbreviation };
       };
-      const home = side('home'), away = side('away');
-      if (home && away) games.set(event.id, { scheduled: event.date, home, away, status: 'Scheduled' });
+      const home = side('home'),
+        away = side('away');
+      if (home && away)
+        games.set(event.id, { scheduled: event.date, home, away, status: 'Scheduled' });
     }
   }
-  const body = {data: {games: [...games.values()], partial}, source: 'ESPN', fetchedAt: new Date(now).toISOString()};
+  const body = {
+    data: { games: [...games.values()], partial },
+    source: 'ESPN',
+    fetchedAt: new Date(now).toISOString(),
+  };
   memoryResponse('upcoming', body, partial ? 30_000 : 300_000);
   return nbaResponse(body, 'provider');
 }
@@ -170,13 +220,17 @@ async function recentResponse(env, ctx) {
   const cached = await kvGet(env, key, 'json');
   if (cached) return nbaResponse(cached, 'KV');
   try {
-    recentTask ??= recentPerformances().then(data => {
-      const body = {data, source:'ESPN', fetchedAt:new Date().toISOString()};
-      const ttl = data.games.length && data.games.every(g => g.player) ? 600 : 60;
-      memoryResponse(key, body, ttl * 1000);
-      kvPut(env, ctx, key, JSON.stringify(body), ttl);
-      return body;
-    }).finally(() => { recentTask = null; });
+    recentTask ??= recentPerformances()
+      .then((data) => {
+        const body = { data, source: 'ESPN', fetchedAt: new Date().toISOString() };
+        const ttl = data.games.length && data.games.every((g) => g.player) ? 600 : 60;
+        memoryResponse(key, body, ttl * 1000);
+        kvPut(env, ctx, key, JSON.stringify(body), ttl);
+        return body;
+      })
+      .finally(() => {
+        recentTask = null;
+      });
     return nbaResponse(await recentTask, 'provider');
   } catch {
     return unavailable('Recent game results are temporarily unavailable.', 502);
@@ -191,10 +245,15 @@ export async function nbaAPI(request, env, ctx) {
   const path = nbaPath(url);
   if (!path) return unavailable('Invalid NBA request', 400);
   if (!env.SPORTRADAR_API_KEY) {
-    return await archiveResponse(path, env, ctx) ||
-      unavailable(env.DB
-        ? 'This selection is outside the project archive. Live NBA API access has not been configured.'
-        : 'NBA API access has not been configured.', 503);
+    return (
+      (await archiveResponse(path, env, ctx)) ||
+      unavailable(
+        env.DB
+          ? 'This selection is outside the project archive. Live NBA API access has not been configured.'
+          : 'NBA API access has not been configured.',
+        503
+      )
+    );
   }
 
   const hit = memory.get(path);
@@ -202,7 +261,10 @@ export async function nbaAPI(request, env, ctx) {
   const key = `provider:v1:${path}`;
   const cached = await kvGet(env, key, 'json');
   if (cached?.missing) {
-    return await archiveResponse(path, env, ctx) || unavailable('No NBA data is available for this selection.', 404);
+    return (
+      (await archiveResponse(path, env, ctx)) ||
+      unavailable('No NBA data is available for this selection.', 404)
+    );
   }
   if (cached !== null) return nbaResponse(cached, 'KV');
 
@@ -221,21 +283,23 @@ export async function nbaAPI(request, env, ctx) {
       const ttl = isIDGame ? (completed ? 86_400 : 20) : isGameDate ? 60 : seasonTTL(path);
       if (ttl >= 3_600 && env.NBA_CACHE && ctx) {
         const value = JSON.stringify(body);
-        if (new TextEncoder().encode(value).byteLength <= 24_000_000) kvPut(env, ctx, key, value, ttl);
+        if (new TextEncoder().encode(value).byteLength <= 24_000_000)
+          kvPut(env, ctx, key, value, ttl);
       }
       memoryResponse(path, body, Math.min(ttl, 3_600) * 1000);
       return nbaResponse(body, 'provider');
     }
-    if (response.status === 429) failure = unavailable('NBA request limit reached. Wait a minute and retry.', 429);
+    if (response.status === 429)
+      failure = unavailable('NBA request limit reached. Wait a minute and retry.', 429);
     else if (response.status === 404) {
-      kvPut(env, ctx, key, JSON.stringify({missing:true}), 300);
+      kvPut(env, ctx, key, JSON.stringify({ missing: true }), 300);
       failure = unavailable('No NBA data is available for this selection.', 404);
-    }
-    else if ([401, 403].includes(response.status)) failure = unavailable('The key does not currently authorize this NBA feed.', 502);
+    } else if ([401, 403].includes(response.status))
+      failure = unavailable('The key does not currently authorize this NBA feed.', 502);
     else failure = unavailable('NBA feed is temporarily unavailable.', 502);
   } catch {
     failure = unavailable('Unable to reach the NBA feed. Please retry.', 502);
   }
 
-  return await archiveResponse(path, env, ctx) || failure;
+  return (await archiveResponse(path, env, ctx)) || failure;
 }

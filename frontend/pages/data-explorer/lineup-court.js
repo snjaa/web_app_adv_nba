@@ -1,5 +1,5 @@
-import {tiltCard} from '../../js/core/cardTilt.js';
-import {roles} from './lineup-model.js';
+import { tiltCard } from '../../js/core/cardTilt.js';
+import { roles } from './lineup-model.js';
 
 // Only static artwork goes into the SVG template. Player data is set via textContent.
 const markings = `
@@ -40,23 +40,30 @@ const markings = `
 function jersey(player) {
   const kit = document.createElement('span');
   kit.className = 'lc-kit';
-  kit.setAttribute('aria-hidden','true');
+  kit.setAttribute('aria-hidden', 'true');
   kit.innerHTML = `<svg viewBox="-42 -39 84 74">
     <ellipse cy="32" rx="36" ry="4" fill="#070b10" opacity=".34"/>
     <use href="#lc-shirt" class="lc-shirt"/>
-    ${player ? `<path d="M-35 -3L-26 2L-25 34H-34ZM35 -3L26 2L25 34H34Z" fill="var(--edge)" opacity=".69"/>
+    ${
+      player
+        ? `<path d="M-35 -3L-26 2L-25 34H-34ZM35 -3L26 2L25 34H34Z" fill="var(--edge)" opacity=".69"/>
       <path d="M-28 -30Q-25 -9 -36 -3M28 -30Q25 -9 36 -3M-13 -36Q0 -13 13 -36" fill="none" stroke="var(--trim)" stroke-width="3"/>
       <path d="M-12 -34Q0 -28 12 -34Q0 -16 -12 -34Z" fill="var(--edge)"/>
       <path d="M-29 -5V29M29 -5V29" stroke="var(--seam)" stroke-width="1.3"/>
       <path class="lc-pins" d="M-23 -20V32M23 -20V32M-19 -20V32M19 -20V32" stroke="var(--edge)" stroke-opacity=".28" stroke-width="1.25"/>
-      <text y="22" text-anchor="middle"></text>` : '<path d="M-9 4H9M0 -5V13" stroke="white" stroke-width="3" stroke-linecap="round"/>'}
+      <text y="22" text-anchor="middle"></text>`
+        : '<path d="M-9 4H9M0 -5V13" stroke="white" stroke-width="3" stroke-linecap="round"/>'
+    }
   </svg><span class="lc-plate"></span>`;
   if (player) kit.querySelector('text').textContent = player.number;
   const plate = kit.lastElementChild;
   plate.textContent = player?.surname || 'Add player';
   if (plate.textContent.length > 11) plate.classList.add('lc-long');
   if (player?.surname.length > 16) {
-    const initials = player.name.split(/[\s-]+/).map(part=>part[0]).join('');
+    const initials = player.name
+      .split(/[\s-]+/)
+      .map((part) => part[0])
+      .join('');
     if (initials.length >= 2) plate.dataset.short = initials;
   }
   return kit;
@@ -69,73 +76,108 @@ function showTip(tip, slot, player) {
   detail.textContent = player.detail;
   stats.textContent = player.stats.join('  ·  ');
   tip.showPopover();
-  positionTip(tip,slot);
+  positionTip(tip, slot);
 }
 
-function positionTip(tip,slot) {
+function positionTip(tip, slot) {
   const rect = slot.getBoundingClientRect();
-  const left = Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,rect.left+(rect.width-tip.offsetWidth)/2));
-  const above = rect.top-tip.offsetHeight-16;
-  tip.style.left = left+'px';
-  tip.style.top = Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,above>8 ? above : rect.bottom+12))+'px';
+  const left = Math.max(
+    8,
+    Math.min(innerWidth - tip.offsetWidth - 8, rect.left + (rect.width - tip.offsetWidth) / 2)
+  );
+  const above = rect.top - tip.offsetHeight - 16;
+  tip.style.left = left + 'px';
+  tip.style.top =
+    Math.max(
+      8,
+      Math.min(innerHeight - tip.offsetHeight - 8, above > 8 ? above : rect.bottom + 12)
+    ) + 'px';
 }
 
 export function createCourt(players, choose) {
   const court = document.createElement('div');
   court.className = 'lc-court';
-  court.innerHTML = markings + '<div class="lc-tip" popover="manual" role="tooltip"><strong></strong><span></span><b></b></div>';
+  court.innerHTML =
+    markings +
+    '<div class="lc-tip" popover="manual" role="tooltip"><strong></strong><span></span><b></b></div>';
   const tip = court.querySelector('.lc-tip');
-  function hideTip() { if (tip.matches(':popover-open')) tip.hidePopover(); }
+  function hideTip() {
+    if (tip.matches(':popover-open')) tip.hidePopover();
+  }
   function refreshTip() {
     if (!tip.matches(':popover-open')) return;
     const slot = court.querySelector('.lc-slot:hover, .lc-slot:focus-visible');
-    if (slot) positionTip(tip,slot);
+    if (slot) positionTip(tip, slot);
     else hideTip();
   }
-  const sides = ['A','B'].map((letter,index) => {
+  const sides = ['A', 'B'].map((letter, index) => {
     const side = document.createElement('div');
-    side.className = 'lc-side lc-'+letter;
+    side.className = 'lc-side lc-' + letter;
     side.innerHTML = `<div class="lc-count">SIDE ${letter}<span></span></div>`;
     court.append(side);
-    const slots = roles.map((role,i) => {
+    const slots = roles.map((role, i) => {
       const slot = document.createElement('button');
       slot.type = 'button';
-      slot.className = 'lc-slot lc-'+role;
-      slot.setAttribute('aria-haspopup','dialog');
+      slot.className = 'lc-slot lc-' + role;
+      slot.setAttribute('aria-haspopup', 'dialog');
       const layer = document.createElement('span');
       layer.className = 'lc-layer';
       slot.append(tiltCard(layer));
-      slot.onclick = () => { hideTip(); choose(index,i); };
-      slot.onpointerenter = e => {
-        if (e.pointerType !== 'touch' && matchMedia('(hover:hover)').matches) showTip(tip,slot,players.get(slot.dataset.id));
+      slot.onclick = () => {
+        hideTip();
+        choose(index, i);
       };
-      slot.onfocus = () => { if (slot.matches(':focus-visible')) showTip(tip,slot,players.get(slot.dataset.id)); };
+      slot.onpointerenter = (e) => {
+        if (e.pointerType !== 'touch' && matchMedia('(hover:hover)').matches)
+          showTip(tip, slot, players.get(slot.dataset.id));
+      };
+      slot.onfocus = () => {
+        if (slot.matches(':focus-visible')) showTip(tip, slot, players.get(slot.dataset.id));
+      };
       slot.onblur = slot.onpointerleave = hideTip;
-      slot.onkeydown = e => { if (e.key === 'Escape') hideTip(); };
+      slot.onkeydown = (e) => {
+        if (e.key === 'Escape') hideTip();
+      };
       side.append(slot);
-      return (id,animate) => {
+      return (id, animate) => {
         if (slot.dataset.id === (id || '')) return;
         const player = players.get(id);
         slot.dataset.id = id || '';
-        slot.setAttribute('aria-label',`Side ${letter}, ${role}, ${player ? 'replace '+player.name+', '+player.detail+', '+player.stats.join(', ') : 'add player'}`);
+        slot.setAttribute(
+          'aria-label',
+          `Side ${letter}, ${role}, ${player ? 'replace ' + player.name + ', ' + player.detail + ', ' + player.stats.join(', ') : 'add player'}`
+        );
         const incoming = jersey(player);
-        incoming.classList.toggle('lc-empty',!player);
+        incoming.classList.toggle('lc-empty', !player);
         const old = layer.lastElementChild;
         if (!animate || !old) return layer.replaceChildren(incoming);
-        layer.replaceChildren(old,incoming);
-        old.animate([{opacity:1},{opacity:0,transform:'translateY(7px) scale(.92)'}],
-          {duration:175,easing:'ease-out',fill:'both'}).onfinish = () => old.remove();
-        incoming.animate([{opacity:0,transform:'translateY(9px) scale(.95)'},{opacity:1,transform:'none'}],
-          {duration:290,delay:160,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'});
+        layer.replaceChildren(old, incoming);
+        old.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(7px) scale(.92)' }], {
+          duration: 175,
+          easing: 'ease-out',
+          fill: 'both',
+        }).onfinish = () => old.remove();
+        incoming.animate(
+          [
+            { opacity: 0, transform: 'translateY(9px) scale(.95)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 290, delay: 160, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' }
+        );
       };
     });
-    return (ids,animate) => {
-      side.querySelector('.lc-count span').textContent = ids.filter(Boolean).length+' / 5';
-      slots.forEach((set,i) => set(ids[i],animate));
+    return (ids, animate) => {
+      side.querySelector('.lc-count span').textContent = ids.filter(Boolean).length + ' / 5';
+      slots.forEach((set, i) => set(ids[i], animate));
     };
   });
-  return {court,hideTip,refreshTip,update(lineups,animate) {
-    hideTip();
-    sides.forEach((set,i) => set(lineups[i],animate));
-  }};
+  return {
+    court,
+    hideTip,
+    refreshTip,
+    update(lineups, animate) {
+      hideTip();
+      sides.forEach((set, i) => set(lineups[i], animate));
+    },
+  };
 }

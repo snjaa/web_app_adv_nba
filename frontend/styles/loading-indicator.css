@@ -1,127 +1,275 @@
 /* All movement shares one clock. The two halves approximate ballistic flight. */
-:root { --dribble-time:780ms; }
+:root {
+  --dribble-time: 780ms;
+}
 .dribble {
-  --diameter:36px;
-  --lift:30px;
-  --loader-ball:var(--team-primary,#ec711e);
-  --loader-seam:var(--team-loader-seam,#351f19);
-  --loader-edge:var(--team-loader-edge,#80340f);
-  --loader-highlight:color-mix(in srgb,var(--loader-ball),white 64%);
-  --loader-shade:color-mix(in srgb,var(--loader-ball),black 50%);
-  --loader-shadow:color-mix(in srgb,var(--team-primary,#39333a),#12121c 48%);
-  --loader-ripple:var(--team-accent,#c96120);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-  gap:12px;
-  padding:24px 0;
-  color:var(--text-muted,#686875);
-  font-size:14px;
-  font-weight:600;
-  line-height:1.4;
-  text-align:center;
-  pointer-events:none;
-  animation:dribble-reveal 160ms var(--dribble-delay) backwards;
+  --diameter: 36px;
+  --lift: 30px;
+  --loader-ball: var(--team-primary, #ec711e);
+  --loader-seam: var(--team-loader-seam, #351f19);
+  --loader-edge: var(--team-loader-edge, #80340f);
+  --loader-highlight: color-mix(in srgb, var(--loader-ball), white 64%);
+  --loader-shade: color-mix(in srgb, var(--loader-ball), black 50%);
+  --loader-shadow: color-mix(in srgb, var(--team-primary, #39333a), #12121c 48%);
+  --loader-ripple: var(--team-accent, #c96120);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 0;
+  color: var(--text-muted, #686875);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  animation: dribble-reveal 160ms var(--dribble-delay) backwards;
 }
-.dribble[data-size=xs] { --diameter:15px; --lift:6px; }
-.dribble[data-size=small] { --diameter:22px; --lift:12px; }
-.dribble[data-size=large] { --diameter:52px; --lift:45px; min-height:clamp(215px,36vh,360px); }
-.dribble[data-size=xl] { --diameter:72px; --lift:68px; }
-.dribble[data-variant=inline] { display:inline-flex; flex-direction:row; padding:0; gap:7px; font-size:13px; vertical-align:middle; color:inherit; }
+.dribble[data-size='xs'] {
+  --diameter: 15px;
+  --lift: 6px;
+}
+.dribble[data-size='small'] {
+  --diameter: 22px;
+  --lift: 12px;
+}
+.dribble[data-size='large'] {
+  --diameter: 52px;
+  --lift: 45px;
+  min-height: clamp(215px, 36vh, 360px);
+}
+.dribble[data-size='xl'] {
+  --diameter: 72px;
+  --lift: 68px;
+}
+.dribble[data-variant='inline'] {
+  display: inline-flex;
+  flex-direction: row;
+  padding: 0;
+  gap: 7px;
+  font-size: 13px;
+  vertical-align: middle;
+  color: inherit;
+}
 .dribble-art {
-  display:block;
-  position:relative;
-  width:calc(var(--diameter)*1.6);
-  height:calc(var(--diameter)*1.14 + var(--lift));
-  flex:none;
+  display: block;
+  position: relative;
+  width: calc(var(--diameter) * 1.6);
+  height: calc(var(--diameter) * 1.14 + var(--lift));
+  flex: none;
 }
-.dribble-flight, .dribble-floor, .dribble-ring {
-  position:absolute;
-  width:var(--diameter);
-  left:calc(50% - var(--diameter)*.5);
-  bottom:calc(var(--diameter)*.08);
-  height:var(--diameter);
-  animation:dribble-flight var(--dribble-time) infinite;
+.dribble-flight,
+.dribble-floor,
+.dribble-ring {
+  position: absolute;
+  width: var(--diameter);
+  left: calc(50% - var(--diameter) * 0.5);
+  bottom: calc(var(--diameter) * 0.08);
+  height: var(--diameter);
+  animation: dribble-flight var(--dribble-time) infinite;
 }
 .dribble-flight svg {
-  display:block;
-  width:100%;
-  height:100%;
-  transform-origin:50% 98%;
-  animation:dribble-impact var(--dribble-time) infinite;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 98%;
+  animation: dribble-impact var(--dribble-time) infinite;
 }
-.dribble-spin { transform-origin:50px 50px; animation:dribble-roll calc(var(--dribble-time)*4) linear infinite; }
-.dribble-floor, .dribble-ring {
-  height:calc(var(--diameter)*.18);
-  bottom:0;
-  border-radius:50%;
-  background:radial-gradient(ellipse,var(--loader-shadow),transparent 72%);
-  animation-name:dribble-shadow;
+.dribble-spin {
+  transform-origin: 50px 50px;
+  animation: dribble-roll calc(var(--dribble-time) * 4) linear infinite;
+}
+.dribble-floor,
+.dribble-ring {
+  height: calc(var(--diameter) * 0.18);
+  bottom: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--loader-shadow), transparent 72%);
+  animation-name: dribble-shadow;
 }
 .dribble-ring {
-  background:none;
-  border:1px solid var(--loader-ripple);
-  animation-name:dribble-ring;
+  background: none;
+  border: 1px solid var(--loader-ripple);
+  animation-name: dribble-ring;
 }
-.dribble[data-size=xs] .dribble-spin { stroke-width:6; }
-.dribble[data-size=xs] .dribble-ring { display:none; }
-.dribble[data-variant=button], .dribble[data-variant=overlay] {
-  position:absolute;
-  inset:0;
-  padding:0;
-  z-index:2;
-  --loader-edge:var(--loader-seam);
+.dribble[data-size='xs'] .dribble-spin {
+  stroke-width: 6;
 }
-.dribble[data-variant=button] { --loader-edge:currentColor; color:inherit; }
-.dribble:is([data-variant=button],[data-variant=overlay]) .dribble-label {
-  position:absolute; height:1px; width:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+.dribble[data-size='xs'] .dribble-ring {
+  display: none;
 }
-:is(button,.sign-out):has(> .dribble) { position:relative; }
-:is(button,.sign-out)[aria-busy=true]:has(> .dribble) { opacity:1!important; cursor:progress; }
-:is(button,.sign-out):has(> .dribble) > .dribble-caption { animation:dribble-hide 0s 200ms forwards; }
-.dribble-start { position:fixed; inset:0; background:var(--paper,#fafafa); z-index:10000; }
-html[data-starting] { background:var(--paper,#fafafa); }
-html[data-starting] body > :not(.dribble-start) { visibility:hidden; }
-html:not([data-starting]) .app { animation:dribble-reveal 160ms ease-out; }
-.api-player-grid > .dribble { grid-column:1/-1; }
-.arena-event:has(.dribble) { justify-content:center; background:transparent; border:0; padding:0; }
-.arena-event .dribble { padding:4px; color:var(--text); }
-.dribble-slot:empty { display:none; }
-.spotlight-photo > .dribble { bottom:28%; --loader-edge:white; }
-.dribble-slot { max-width:100%; }
-.dribble[data-variant=inline] .dribble-label { min-width:0; }
+.dribble[data-variant='button'],
+.dribble[data-variant='overlay'] {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  z-index: 2;
+  --loader-edge: var(--loader-seam);
+}
+.dribble[data-variant='button'] {
+  --loader-edge: currentColor;
+  color: inherit;
+}
+.dribble:is([data-variant='button'], [data-variant='overlay']) .dribble-label {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+:is(button, .sign-out):has(> .dribble) {
+  position: relative;
+}
+:is(button, .sign-out)[aria-busy='true']:has(> .dribble) {
+  opacity: 1 !important;
+  cursor: progress;
+}
+:is(button, .sign-out):has(> .dribble) > .dribble-caption {
+  animation: dribble-hide 0s 200ms forwards;
+}
+.dribble-start {
+  position: fixed;
+  inset: 0;
+  background: var(--paper, #fafafa);
+  z-index: 10000;
+}
+html[data-starting] {
+  background: var(--paper, #fafafa);
+}
+html[data-starting] body > :not(.dribble-start) {
+  visibility: hidden;
+}
+html:not([data-starting]) .app {
+  animation: dribble-reveal 160ms ease-out;
+}
+.api-player-grid > .dribble {
+  grid-column: 1/-1;
+}
+.arena-event:has(.dribble) {
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.arena-event .dribble {
+  padding: 4px;
+  color: var(--text);
+}
+.dribble-slot:empty {
+  display: none;
+}
+.spotlight-photo > .dribble {
+  bottom: 28%;
+  --loader-edge: white;
+}
+.dribble-slot {
+  max-width: 100%;
+}
+.dribble[data-variant='inline'] .dribble-label {
+  min-width: 0;
+}
 
-:root[data-theme=dark] .dribble { --loader-shadow:color-mix(in srgb,var(--team-primary,#737684),white 36%); }
-@media (prefers-reduced-motion:no-preference) {
-  .api-detail-body > .api-card:first-child { animation:dribble-reveal 160ms ease-out; }
+:root[data-theme='dark'] .dribble {
+  --loader-shadow: color-mix(in srgb, var(--team-primary, #737684), white 36%);
 }
-@keyframes dribble-reveal { from { opacity:0; } to { opacity:1; } }
-@keyframes dribble-hide { to { opacity:0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .api-detail-body > .api-card:first-child {
+    animation: dribble-reveal 160ms ease-out;
+  }
+}
+@keyframes dribble-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dribble-hide {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes dribble-flight {
-  0%,100% { transform:translateY(calc(-1 * var(--lift))); animation-timing-function:cubic-bezier(.33,0,.67,.34); }
-  46% { transform:translateY(0); }
-  53% { transform:translateY(0); animation-timing-function:cubic-bezier(.33,.66,.67,1); }
+  0%,
+  100% {
+    transform: translateY(calc(-1 * var(--lift)));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.34);
+  }
+  46% {
+    transform: translateY(0);
+  }
+  53% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.33, 0.66, 0.67, 1);
+  }
 }
 @keyframes dribble-impact {
-  0%,44%,65%,100% { transform:scale(1); }
-  50% { transform:scale(1.09,.91); }
-  57% { transform:scale(.98,1.025); }
+  0%,
+  44%,
+  65%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09, 0.91);
+  }
+  57% {
+    transform: scale(0.98, 1.025);
+  }
 }
-@keyframes dribble-roll { from { transform:rotate(-24deg); } to { transform:rotate(336deg); } }
+@keyframes dribble-roll {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(336deg);
+  }
+}
 @keyframes dribble-shadow {
-  0%,100% { opacity:.17; transform:scale(.63,1.12); }
-  48%,52% { opacity:.55; transform:scale(1.22,.86); }
+  0%,
+  100% {
+    opacity: 0.17;
+    transform: scale(0.63, 1.12);
+  }
+  48%,
+  52% {
+    opacity: 0.55;
+    transform: scale(1.22, 0.86);
+  }
 }
 @keyframes dribble-ring {
-  0%,45% { opacity:0; transform:scale(.6,.5); }
-  47% { opacity:.38; }
-  85%,100% { opacity:0; transform:scale(1.56,1.18); }
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(0.6, 0.5);
+  }
+  47% {
+    opacity: 0.38;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: scale(1.56, 1.18);
+  }
 }
-@media (prefers-reduced-motion:reduce) {
-  .dribble-art *, html:not([data-starting]) .app { animation:none!important; }
-  .dribble { animation-duration:0s; }
-  .dribble-ring { display:none; }
-  .dribble-floor { opacity:.4; }
-  .dribble-spin { transform:rotate(-24deg); }
+@media (prefers-reduced-motion: reduce) {
+  .dribble-art *,
+  html:not([data-starting]) .app {
+    animation: none !important;
+  }
+  .dribble {
+    animation-duration: 0s;
+  }
+  .dribble-ring {
+    display: none;
+  }
+  .dribble-floor {
+    opacity: 0.4;
+  }
+  .dribble-spin {
+    transform: rotate(-24deg);
+  }
 }

@@ -4,10 +4,15 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../../cloudflare/worker.js';
 
-test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache', async t => {
+test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache', async (t) => {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
-  for (const name of ['0001_cloudflare_schema', '0002_nba_snapshot', '0003_signup_identity','0004_signup_sms']) {
+  for (const name of [
+    '0001_cloudflare_schema',
+    '0002_nba_snapshot',
+    '0003_signup_identity',
+    '0004_signup_sms',
+  ]) {
     sqlite.exec(await readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), 'utf8'));
   }
   const db = {
@@ -28,7 +33,7 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     batch(statements) {
       sqlite.exec('BEGIN');
       try {
-        const results = statements.map(stmt => stmt.run());
+        const results = statements.map((stmt) => stmt.run());
         sqlite.exec('COMMIT');
         return results;
       } catch (error) {
@@ -37,34 +42,53 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
       }
     },
   };
-  const photo = await readFile(new URL('../../frontend/assets/anthony-edwards.png', import.meta.url));
+  const photo = await readFile(
+    new URL('../../frontend/assets/anthony-edwards.png', import.meta.url)
+  );
   const imageMetadata = {
-    httpEtag: '"hero-test-etag"', size: photo.byteLength,
-    writeHttpMetadata: headers => headers.set('Content-Type', 'image/png'),
+    httpEtag: '"hero-test-etag"',
+    size: photo.byteLength,
+    writeHttpMetadata: (headers) => headers.set('Content-Type', 'image/png'),
   };
   const cache = new Map();
   const allow = { limit: async () => ({ success: true }) };
   const env = {
     DB: db,
-    NBA_CACHE: { get: key => cache.get(key) ?? null, put: async (key, value) => cache.set(key, value) },
+    NBA_CACHE: {
+      get: (key) => cache.get(key) ?? null,
+      put: async (key, value) => cache.set(key, value),
+    },
     IMAGES: {
-      get: (key, { onlyIf }) => key === 'anthony-edwards.png'
-        ? (onlyIf.get('if-none-match') === imageMetadata.httpEtag ? imageMetadata : { ...imageMetadata, body: photo })
-        : null,
-      head: key => key === 'anthony-edwards.png' ? imageMetadata : null,
+      get: (key, { onlyIf }) =>
+        key === 'anthony-edwards.png'
+          ? onlyIf.get('if-none-match') === imageMetadata.httpEtag
+            ? imageMetadata
+            : { ...imageMetadata, body: photo }
+          : null,
+      head: (key) => (key === 'anthony-edwards.png' ? imageMetadata : null),
     },
     ASSETS: { fetch: () => new Response('asset') },
     AUTH_LIMIT: allow,
     NBA_LIMIT: allow,
   };
   const origin = 'https://court.example';
-  const get = (path, options) => worker.fetch(new Request(origin + path, options), env, { waitUntil() {} });
-  const post = (path, data, cookie) => get(path, {
-    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
-    body: JSON.stringify(data),
-  });
+  const get = (path, options) =>
+    worker.fetch(new Request(origin + path, options), env, { waitUntil() {} });
+  const post = (path, data, cookie) =>
+    get(path, {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        ...(cookie && { Cookie: cookie }),
+      },
+      body: JSON.stringify(data),
+    });
 
-  assert.equal((await get('/api/nba?type=availability').then(r => r.json())).archiveSeason, '2025');
+  assert.equal(
+    (await get('/api/nba?type=availability').then((r) => r.json())).archiveSeason,
+    '2025'
+  );
   assert.equal((await get('/api/nba?type=hierarchy')).status, 401);
   const leaders = '/api/nba?type=leaders&season=2025&stage=REG';
   const cold = await get(leaders);
@@ -75,8 +99,10 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   assert.equal(warm.headers.get('X-NBA-Cache'), 'KV');
   assert.deepEqual(await warm.json(), data);
   assert.equal(db.archiveReads, 1);
-  const replayDay = await get('/api/nba?type=schedule&date=2025-10-21').then(r => r.json());
-  const replay = await get(`/api/nba?type=pbp&game=${replayDay.data.games[0].id}`).then(r => r.json());
+  const replayDay = await get('/api/nba?type=schedule&date=2025-10-21').then((r) => r.json());
+  const replay = await get(`/api/nba?type=pbp&game=${replayDay.data.games[0].id}`).then((r) =>
+    r.json()
+  );
   assert.equal(replay.data.home.alias, 'OKC');
   assert.equal(replay.data.away.alias, 'HOU');
   assert.ok(replay.data.periods.length >= 4);
@@ -84,97 +110,195 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   const image = await get('/assets/anthony-edwards.png');
   assert.equal(image.headers.get('Content-Type'), 'image/png');
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), photo);
-  assert.equal((await get('/assets/anthony-edwards.png', { method: 'HEAD' })).headers.get('Content-Length'), String(photo.byteLength));
-  assert.equal((await get('/assets/anthony-edwards.png', { headers: { 'If-None-Match': imageMetadata.httpEtag } })).status, 304);
+  assert.equal(
+    (await get('/assets/anthony-edwards.png', { method: 'HEAD' })).headers.get('Content-Length'),
+    String(photo.byteLength)
+  );
+  assert.equal(
+    (
+      await get('/assets/anthony-edwards.png', {
+        headers: { 'If-None-Match': imageMetadata.httpEtag },
+      })
+    ).status,
+    304
+  );
 
-  const credentials = { email: 'worker@example.test', password: 'local-test-only-123456', confirmPassword: 'local-test-only-123456', username: 'Worker1', phone: '+97699112233' };
+  const credentials = {
+    email: 'worker@example.test',
+    password: 'local-test-only-123456',
+    confirmPassword: 'local-test-only-123456',
+    username: 'Worker1',
+    phone: '+97699112233',
+  };
   for (const override of [
-    {confirmPassword:'different'}, {username:'With spaces!'}, {phone:'abc'},
-    ...['short1!', 'nodigits!', 'letters123', 'bad;pass1!'].map(password => ({password,confirmPassword:password})),
+    { confirmPassword: 'different' },
+    { username: 'With spaces!' },
+    { phone: 'abc' },
+    ...['short1!', 'nodigits!', 'letters123', 'bad;pass1!'].map((password) => ({
+      password,
+      confirmPassword: password,
+    })),
   ]) {
-    assert.equal((await post('/api/auth',{action:'signup',...credentials,...override})).status, 400);
+    assert.equal(
+      (await post('/api/auth', { action: 'signup', ...credentials, ...override })).status,
+      400
+    );
   }
-  env.VERIFY_MN_API_KEY='test';
+  env.VERIFY_MN_API_KEY = 'test';
   async function register(fields) {
-    let status='PENDING';
-    const sessionId=crypto.randomUUID();
-    const sms = t.mock.method(globalThis,'fetch',async (url,options)=>{
-      if (url==='https://api.verify.mn/sessions/'+sessionId) return Response.json({status});
-      assert.equal(url,'https://api.verify.mn/sessions');
-      const payload=JSON.parse(options.body);
-      assert.equal(payload.phone,fields.phone.slice(4));
-      return Response.json({...payload,sessionId,shortcode:'144773',expiresAt:new Date(Date.now()+300000)},{status:201});
+    let status = 'PENDING';
+    const sessionId = crypto.randomUUID();
+    const sms = t.mock.method(globalThis, 'fetch', async (url, options) => {
+      if (url === 'https://api.verify.mn/sessions/' + sessionId) return Response.json({ status });
+      assert.equal(url, 'https://api.verify.mn/sessions');
+      const payload = JSON.parse(options.body);
+      assert.equal(payload.phone, fields.phone.slice(4));
+      return Response.json(
+        { ...payload, sessionId, shortcode: '144773', expiresAt: new Date(Date.now() + 300000) },
+        { status: 201 }
+      );
     });
-    const send = ()=>post('/api/auth',{action:'startSignupVerification',...fields});
-    const sent=await send();
-    assert.equal(sent.status,200);
-    assert.equal((await sent.json()).sessionId,sessionId);
-    assert.equal((await send()).status,429);
-    assert.equal(sms.mock.callCount(),1);
-    const submit=extra=>post('/api/auth',{action:'signup',...fields,sessionId,...extra});
-    assert.equal((await submit({status:'VERIFIED'})).status,409);
-    status='VERIFIED';
-    assert.equal((await submit({phone:'+97699112299'})).status,400);
-    const registration=await submit({});
+    const send = () => post('/api/auth', { action: 'startSignupVerification', ...fields });
+    const sent = await send();
+    assert.equal(sent.status, 200);
+    assert.equal((await sent.json()).sessionId, sessionId);
+    assert.equal((await send()).status, 429);
+    assert.equal(sms.mock.callCount(), 1);
+    const submit = (extra) =>
+      post('/api/auth', { action: 'signup', ...fields, sessionId, ...extra });
+    assert.equal((await submit({ status: 'VERIFIED' })).status, 409);
+    status = 'VERIFIED';
+    assert.equal((await submit({ phone: '+97699112299' })).status, 400);
+    const registration = await submit({});
     sms.mock.restore();
     return registration;
   }
-  assert.equal((await post('/api/auth',{action:'signup',...credentials})).status,400);
+  assert.equal((await post('/api/auth', { action: 'signup', ...credentials })).status, 400);
   const registration = await register(credentials);
   assert.equal(registration.status, 200);
-  assert.match(registration.headers.get('Set-Cookie'), /HttpOnly; SameSite=Strict; Path=\/; Max-Age=86400; Secure/);
+  assert.match(
+    registration.headers.get('Set-Cookie'),
+    /HttpOnly; SameSite=Strict; Path=\/; Max-Age=86400; Secure/
+  );
   const session = registration.headers.get('Set-Cookie').split(';')[0];
   const asUser = { headers: { Cookie: session } };
   assert.equal((await post('/api/auth', { action: 'signup', ...credentials })).status, 409);
-  assert.deepEqual((await get('/api/account', asUser).then(r => r.json())).user, {username:'worker1', email:credentials.email, phone:credentials.phone});
+  assert.deepEqual((await get('/api/account', asUser).then((r) => r.json())).user, {
+    username: 'worker1',
+    email: credentials.email,
+    phone: credentials.phone,
+  });
 
-  assert.equal((await post('/api/auth',{action:'signup',...credentials,email:'another@example.test',phone:'+97699112244',username:'worker1'})).status,409);
-  const codeRequest = {action:'requestCode',email:credentials.email,channel:'sms'};
-  assert.equal((await post('/api/auth',codeRequest)).status,503);
-  Object.assign(env,{TWILIO_ACCOUNT_SID:'test',TWILIO_AUTH_TOKEN:'test',TWILIO_VERIFY_SERVICE_SID:'test'});
+  assert.equal(
+    (
+      await post('/api/auth', {
+        action: 'signup',
+        ...credentials,
+        email: 'another@example.test',
+        phone: '+97699112244',
+        username: 'worker1',
+      })
+    ).status,
+    409
+  );
+  const codeRequest = { action: 'requestCode', email: credentials.email, channel: 'sms' };
+  assert.equal((await post('/api/auth', codeRequest)).status, 503);
+  Object.assign(env, {
+    TWILIO_ACCOUNT_SID: 'test',
+    TWILIO_AUTH_TOKEN: 'test',
+    TWILIO_VERIFY_SERVICE_SID: 'test',
+  });
   let destination;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     destination = options.body.get('To');
     const channel = destination.includes('@') ? 'email' : 'sms';
-    return Response.json({to:destination,channel,status:options.body.get('Code')==='123456'?'approved':'pending'});
+    return Response.json({
+      to: destination,
+      channel,
+      status: options.body.get('Code') === '123456' ? 'approved' : 'pending',
+    });
   });
-  for (const channel of ['sms','email']) {
-    const body = {...codeRequest,channel};
-    assert.equal((await post('/api/auth',body)).status,200);
-    assert.equal(destination,channel==='sms'?credentials.phone:credentials.email);
-    assert.equal((await post('/api/auth',{...body,action:'verifyCode',code:'123457'})).status,401);
-    const verified = await post('/api/auth',{...body,action:'verifyCode',code:'123456'});
-    assert.equal(verified.status,200);
+  for (const channel of ['sms', 'email']) {
+    const body = { ...codeRequest, channel };
+    assert.equal((await post('/api/auth', body)).status, 200);
+    assert.equal(destination, channel === 'sms' ? credentials.phone : credentials.email);
+    assert.equal(
+      (await post('/api/auth', { ...body, action: 'verifyCode', code: '123457' })).status,
+      401
+    );
+    const verified = await post('/api/auth', { ...body, action: 'verifyCode', code: '123456' });
+    assert.equal(verified.status, 200);
     const cookie = verified.headers.get('Set-Cookie').split(';')[0];
-    assert.equal((await get('/api/account',{headers:{Cookie:cookie}}).then(r=>r.json())).user.email,credentials.email);
+    assert.equal(
+      (await get('/api/account', { headers: { Cookie: cookie } }).then((r) => r.json())).user.email,
+      credentials.email
+    );
   }
-  const standings = await get('/api/nba?type=standings&season=2025&stage=REG', asUser).then(r => r.json());
-  const teams = standings.data.conferences.flatMap(c => c.divisions.flatMap(d => d.teams));
+  const standings = await get('/api/nba?type=standings&season=2025&stage=REG', asUser).then((r) =>
+    r.json()
+  );
+  const teams = standings.data.conferences.flatMap((c) => c.divisions.flatMap((d) => d.teams));
   assert.equal(teams.length, 30);
-  const teamStats = await get(`/api/nba?type=team-stats&team=${teams[0].id}&season=2025&stage=REG`, asUser).then(r => r.json());
+  const teamStats = await get(
+    `/api/nba?type=team-stats&team=${teams[0].id}&season=2025&stage=REG`,
+    asUser
+  ).then((r) => r.json());
   assert.ok(teamStats.data.players.length > 0);
   const preferences = { players: [], teams: [], theme: 'team', themeTeam: 'OKC' };
   assert.equal((await post('/api/preferences', preferences, session)).status, 200);
-  assert.deepEqual(await get('/api/preferences', asUser).then(r => r.json()), preferences);
+  assert.deepEqual(await get('/api/preferences', asUser).then((r) => r.json()), preferences);
   const before = sqlite.prepare('SELECT total_changes() AS n').get().n;
   assert.equal((await post('/api/preferences', preferences, session)).status, 200);
   assert.equal(sqlite.prepare('SELECT total_changes() AS n').get().n, before);
-  const combined = {...preferences,appearance:'dark'};
+  const combined = { ...preferences, appearance: 'dark' };
   assert.equal((await post('/api/preferences', combined, session)).status, 200);
-  assert.deepEqual((await get('/api/account',asUser).then(r=>r.json())).preferences,combined);
-  assert.equal((await post('/api/preferences', {...combined,appearance:'neon'}, session)).status, 400);
-  assert.equal((await post('/api/account', { favoriteTeam: 'OKC', proInterest: true }, session)).status, 200);
-  assert.equal((await get('/api/account', asUser).then(r => r.json())).profile.favoriteTeam, 'OKC');
-  const profileUpdate = {favoriteTeam:'OKC',proInterest:true};
-  assert.equal((await post('/api/account',{...profileUpdate,username:'HoopsFan'},session)).status,200);
-  const other = {...credentials,email:'another@example.test',phone:'+97699112244',username:'Member2'};
-  assert.equal((await register(other)).status,200);
-  assert.equal((await post('/api/account',{...profileUpdate,username:'MEMBER2'},session)).status,409);
-  for (const identifier of [credentials.email,'HoopsFan',credentials.phone]) {
-    assert.equal((await post('/api/auth',{action:'login',identifier,password:credentials.password})).status,200);
+  assert.deepEqual((await get('/api/account', asUser).then((r) => r.json())).preferences, combined);
+  assert.equal(
+    (await post('/api/preferences', { ...combined, appearance: 'neon' }, session)).status,
+    400
+  );
+  assert.equal(
+    (await post('/api/account', { favoriteTeam: 'OKC', proInterest: true }, session)).status,
+    200
+  );
+  assert.equal(
+    (await get('/api/account', asUser).then((r) => r.json())).profile.favoriteTeam,
+    'OKC'
+  );
+  const profileUpdate = { favoriteTeam: 'OKC', proInterest: true };
+  assert.equal(
+    (await post('/api/account', { ...profileUpdate, username: 'HoopsFan' }, session)).status,
+    200
+  );
+  const other = {
+    ...credentials,
+    email: 'another@example.test',
+    phone: '+97699112244',
+    username: 'Member2',
+  };
+  assert.equal((await register(other)).status, 200);
+  assert.equal(
+    (await post('/api/account', { ...profileUpdate, username: 'MEMBER2' }, session)).status,
+    409
+  );
+  for (const identifier of [credentials.email, 'HoopsFan', credentials.phone]) {
+    assert.equal(
+      (await post('/api/auth', { action: 'login', identifier, password: credentials.password }))
+        .status,
+      200
+    );
   }
-  assert.equal((await post('/api/auth',{action:'login',identifier:'Worker1',password:credentials.password})).status,401);
-  assert.equal((await get('/api/account',asUser).then(r=>r.json())).user.username,'hoopsfan');
+  assert.equal(
+    (
+      await post('/api/auth', {
+        action: 'login',
+        identifier: 'Worker1',
+        password: credentials.password,
+      })
+    ).status,
+    401
+  );
+  assert.equal((await get('/api/account', asUser).then((r) => r.json())).user.username, 'hoopsfan');
   assert.equal((await post('/api/auth', { action: 'logout' }, session)).status, 200);
   assert.equal((await get('/api/preferences', asUser)).status, 401);
   assert.equal((await post('/api/auth', { action: 'login', ...credentials })).status, 200);

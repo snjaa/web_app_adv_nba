@@ -2,15 +2,23 @@
   container-type: inline-size;
   align-self: start;
 }
-.performance-section > h3 { margin-bottom: 6px; }
-.performance-intro { margin: 0 0 18px; font-size: 13px; color: var(--text-muted); }
+.performance-section > h3 {
+  margin-bottom: 6px;
+}
+.performance-intro {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
 .performance-layout {
   display: grid;
   grid-template-columns: minmax(0, 255px) minmax(125px, 1fr);
   align-items: start;
   gap: 18px;
 }
-.performance-panel { min-width: 0; }
+.performance-panel {
+  min-width: 0;
+}
 .performance-card {
   overflow: hidden;
   background: var(--surface);
@@ -25,45 +33,157 @@
   aspect-ratio: 4 / 3;
   background: #ffe3d2;
 }
-.performance-initials { color: #78533f; font: 800 40px var(--display); }
-.performance-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
-.performance-info { padding: 14px; }
-.performance-name { margin: 0 0 5px; font-size: 21px; letter-spacing: -.035em; line-height: 1.2; }
-.performance-name :is(a,button) { font: inherit; letter-spacing: inherit; color: inherit; text-decoration: none; background: none; padding: 0; border: 0; text-align: left; cursor: pointer; }
-.performance-name :is(a,button):hover { text-decoration: underline; }
-.performance-team { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 11px; min-height: 21px; }
-.performance-team img { width: 20px; height: 20px; object-fit: contain; }
-.performance-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-top: 14px; }
+.performance-initials {
+  color: #78533f;
+  font: 800 40px var(--display);
+}
+.performance-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.performance-info {
+  padding: 14px;
+}
+.performance-name {
+  margin: 0 0 5px;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.performance-name :is(a, button) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.performance-name :is(a, button):hover {
+  text-decoration: underline;
+}
+.performance-team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  min-height: 21px;
+}
+.performance-team img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.performance-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 14px;
+}
 .performance-stat {
-  display: flex; flex-flow: column; justify-content: end; align-items: center;
-  position: relative; overflow: hidden; border-radius: 6px;
-  background: var(--surface-soft); padding: 6px 2px; min-height: 51px;
+  display: flex;
+  flex-flow: column;
+  justify-content: end;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  padding: 6px 2px;
+  min-height: 51px;
 }
-.performance-stat strong { font: 800 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.performance-stat > span { font-size: 10px; font-weight: 700; }
-.performance-stat.is-highlight { background: #372b52; color: #fff; padding-top: 32px; }
-.performance-stat .api-performance-motion { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) scale(.65); }
-.performance-picker { display: grid; gap: 6px; }
+.performance-stat strong {
+  font: 800 22px/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.performance-stat > span {
+  font-size: 10px;
+  font-weight: 700;
+}
+.performance-stat.is-highlight {
+  background: #372b52;
+  color: #fff;
+  padding-top: 32px;
+}
+.performance-stat .api-performance-motion {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.65);
+}
+.performance-picker {
+  display: grid;
+  gap: 6px;
+}
 .performance-choice {
-  display: grid; gap: 5px; text-align: left;
-  padding: 10px 12px; border: 1px solid transparent; border-radius: 7px;
-  font: inherit; color: var(--text); background: transparent; cursor: pointer;
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
 }
-.performance-choice small { color: var(--text-muted); font-size: 13px; font-weight: 600; }
-.performance-choice strong { font-size: 15px; font-variant-numeric: tabular-nums; }
-.performance-choice:hover { background: var(--surface-soft); }
-.performance-choice[aria-pressed=true] { background: var(--surface); box-shadow: inset 3px 0 var(--violet); }
-.performance-section :is(button,a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.performance-card.is-unavailable { padding: 16px; }
-[data-theme=dark] .performance-portrait { background: #493d48; }
-[data-theme=dark] .performance-initials { color: #e8c9bb; }
-[data-theme=dark] .performance-stat.is-highlight { background: #4b3c65; }
+.performance-choice small {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.performance-choice strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.performance-choice:hover {
+  background: var(--surface-soft);
+}
+.performance-choice[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: inset 3px 0 var(--violet);
+}
+.performance-section :is(button, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.performance-card.is-unavailable {
+  padding: 16px;
+}
+[data-theme='dark'] .performance-portrait {
+  background: #493d48;
+}
+[data-theme='dark'] .performance-initials {
+  color: #e8c9bb;
+}
+[data-theme='dark'] .performance-stat.is-highlight {
+  background: #4b3c65;
+}
 @container (max-width: 405px) {
-  .performance-layout { grid-template-columns: minmax(0,255px); gap: 12px; }
-  .performance-picker { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
-  .performance-choice { padding: 8px 5px; }
-  .performance-choice strong { font-size: 14px; }
-  .performance-choice[aria-pressed=true] { box-shadow: inset 0 -3px var(--violet); }
+  .performance-layout {
+    grid-template-columns: minmax(0, 255px);
+    gap: 12px;
+  }
+  .performance-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .performance-choice {
+    padding: 8px 5px;
+  }
+  .performance-choice strong {
+    font-size: 14px;
+  }
+  .performance-choice[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--violet);
+  }
 }
 .api-performance-motion {
   position: relative;
@@ -102,11 +222,11 @@
   border-radius: 50%;
   background: currentColor;
 }
-:is(.is-shot,.is-three) > .api-performance-target,
+:is(.is-shot, .is-three) > .api-performance-target,
 .is-rebound > .api-performance-target {
   background: #ffac61;
 }
-:is(.is-shot,.is-three) > .api-performance-target::before,
+:is(.is-shot, .is-three) > .api-performance-target::before,
 .is-rebound > .api-performance-target::before {
   content: '';
   position: absolute;
@@ -117,7 +237,7 @@
   border-radius: 2px;
   background: currentColor;
 }
-:is(.is-shot,.is-three) > .api-performance-target::after,
+:is(.is-shot, .is-three) > .api-performance-target::after,
 .is-rebound > .api-performance-target::after {
   content: '';
   position: absolute;
@@ -162,13 +282,27 @@
   offset-distance: 85%;
   offset-rotate: 0deg;
 }
-.api-performance-motion.is-three { --ball-path: path('M 3 38 Q 27 -18 57 19 L 57 38'); }
+.api-performance-motion.is-three {
+  --ball-path: path('M 3 38 Q 27 -18 57 19 L 57 38');
+}
 @media (prefers-reduced-motion: no-preference) {
-  .performance-stat .api-performance-ball { animation: performance-play 1.9s ease-in-out 2 both; }
-  .performance-stat:nth-child(2n) .api-performance-ball { animation-delay: .12s; }
-  .performance-stat:nth-child(3n) .api-performance-ball { animation-delay: .24s; }
+  .performance-stat .api-performance-ball {
+    animation: performance-play 1.9s ease-in-out 2 both;
+  }
+  .performance-stat:nth-child(2n) .api-performance-ball {
+    animation-delay: 0.12s;
+  }
+  .performance-stat:nth-child(3n) .api-performance-ball {
+    animation-delay: 0.24s;
+  }
 }
 @keyframes performance-play {
-  0%, 10% { offset-distance: 0%; }
-  78%, 100% { offset-distance: 100%; }
+  0%,
+  10% {
+    offset-distance: 0%;
+  }
+  78%,
+  100% {
+    offset-distance: 100%;
+  }
 }

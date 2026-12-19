@@ -1,4 +1,4 @@
-import {h, element, useMemo} from '../core/runtime.js';
+import { h, element, useMemo } from '../core/runtime.js';
 
 let serial = 0;
 function graphic() {
@@ -6,7 +6,7 @@ function graphic() {
   const id = 'dribble-' + ++serial;
   const art = document.createElement('span');
   art.className = 'dribble-art';
-  art.setAttribute('aria-hidden','true');
+  art.setAttribute('aria-hidden', 'true');
   art.innerHTML = `
     <span class="dribble-floor"></span><span class="dribble-ring"></span>
     <span class="dribble-flight">
@@ -33,43 +33,59 @@ function graphic() {
   return art;
 }
 
-export function LoadingIndicator({size='medium', variant='section', message='Loading…',
-  accessibleLabel, className='', delay=200}={}) {
+export function LoadingIndicator({
+  size = 'medium',
+  variant = 'section',
+  message = 'Loading…',
+  accessibleLabel,
+  className = '',
+  delay = 200,
+} = {}) {
   const art = useMemo(graphic, []);
-  return h('span', {
-    className:'dribble '+className, 'data-size':size, 'data-variant':variant,
-    role:'status', 'aria-label':accessibleLabel, 'aria-live':'polite', 'aria-atomic':true,
-    style:{'--dribble-delay':Math.max(0,delay)+'ms'}
-  }, art, h('span',{className:'dribble-label'}, message || accessibleLabel || 'Loading…'));
+  return h(
+    'span',
+    {
+      className: 'dribble ' + className,
+      'data-size': size,
+      'data-variant': variant,
+      role: 'status',
+      'aria-label': accessibleLabel,
+      'aria-live': 'polite',
+      'aria-atomic': true,
+      style: { '--dribble-delay': Math.max(0, delay) + 'ms' },
+    },
+    art,
+    h('span', { className: 'dribble-label' }, message || accessibleLabel || 'Loading…')
+  );
 }
 
-export const loader = (message, options={}) => element(LoadingIndicator, {message,...options});
+export const loader = (message, options = {}) => element(LoadingIndicator, { message, ...options });
 
 // A completion only owns its own node, even if a new operation reused the host.
 const running = new WeakMap();
-export function beginLoading(host, message, options={}) {
+export function beginLoading(host, message, options = {}) {
   running.get(host)?.();
   const indicator = loader(message, options);
-  host.setAttribute('aria-busy','true');
+  host.setAttribute('aria-busy', 'true');
   host.append(indicator);
   function finish() {
     if (running.get(host) !== finish) return;
     indicator.remove();
-    host.setAttribute('aria-busy','false');
+    host.setAttribute('aria-busy', 'false');
     running.delete(host);
   }
-  running.set(host,finish);
+  running.set(host, finish);
   return finish;
 }
 
 export function busyButton(button, message) {
   const label = document.createElement('span');
   label.className = 'dribble-caption';
-  label.setAttribute('aria-hidden','true');
+  label.setAttribute('aria-hidden', 'true');
   label.append(...button.childNodes);
   button.append(label);
   button.disabled = true;
-  const finish = beginLoading(button, message, {size:'xs',variant:'button'});
+  const finish = beginLoading(button, message, { size: 'xs', variant: 'button' });
   return () => {
     finish();
     label.replaceWith(...label.childNodes);
@@ -80,7 +96,7 @@ export function busyButton(button, message) {
 // Only large, standalone portraits need an indicator. A grid shares one loader.
 export function watchPortrait(host, image) {
   if (image.complete) return;
-  const finish = beginLoading(host, 'Loading portrait…', {size:'small',variant:'overlay'});
+  const finish = beginLoading(host, 'Loading portrait…', { size: 'small', variant: 'overlay' });
   const deadline = setTimeout(stop, 12000);
   function stop() {
     clearTimeout(deadline);

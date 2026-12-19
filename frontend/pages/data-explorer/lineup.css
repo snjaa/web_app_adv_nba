@@ -3,19 +3,32 @@
   color: var(--text);
   --lc-stripes: repeating-linear-gradient(122deg, transparent 0 6px, #fff6 6px 8px);
 }
-[data-theme=dark] #compare {
+[data-theme='dark'] #compare {
   --lc-stripes: repeating-linear-gradient(122deg, transparent 0 6px, #080c154d 6px 8px);
 }
-#compare .sectionhead, #compare .lc-comparison header, #compare .lc-caption, #compare .lc-picker header {
+#compare .sectionhead,
+#compare .lc-comparison header,
+#compare .lc-caption,
+#compare .lc-picker header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
 }
-#compare .sectionhead { margin: 0 0 22px; }
-#compare .sectionhead h2 { font-size: clamp(38px,4.2cqw,58px); }
-#compare .pagelead { margin: 6px 0 0; color: var(--text-muted); }
-#compare .lc-actions { display: flex; gap: 12px; }
+#compare .sectionhead {
+  margin: 0 0 22px;
+}
+#compare .sectionhead h2 {
+  font-size: clamp(38px, 4.2cqw, 58px);
+}
+#compare .pagelead {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+}
+#compare .lc-actions {
+  display: flex;
+  gap: 12px;
+}
 #compare .lc-actions button {
   display: inline-flex;
   align-items: center;
@@ -32,19 +45,35 @@
   cursor: pointer;
 }
 #compare .lc-actions button.primary {
-  background: var(--team-button,var(--fan-primary));
-  color: var(--team-on-button,white);
-  border-color: var(--team-button,var(--fan-primary));
+  background: var(--team-button, var(--fan-primary));
+  color: var(--team-on-button, white);
+  border-color: var(--team-button, var(--fan-primary));
 }
-#compare .lc-actions button:hover { box-shadow: 0 4px 12px #0001; border-color: var(--violet); }
-#compare .lc-actions button.primary:hover { background: var(--team-button-hover,color-mix(in srgb,var(--fan-primary),black 16%)); }
-#compare .lc-actions button:disabled { opacity: .55; cursor: default; }
-#compare .lc-actions svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#compare .lc-actions button:hover {
+  box-shadow: 0 4px 12px #0001;
+  border-color: var(--violet);
+}
+#compare .lc-actions button.primary:hover {
+  background: var(--team-button-hover, color-mix(in srgb, var(--fan-primary), black 16%));
+}
+#compare .lc-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#compare .lc-actions svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 /* A fixed court coordinate system keeps jerseys upright when the lines rotate. */
 #compare .lc-court {
   --direction: 90deg;
-  --shirt-width: clamp(64px,6.8cqw,102px);
+  --shirt-width: clamp(64px, 6.8cqw, 102px);
   --plate-width: 13.4cqw;
   position: relative;
   isolation: isolate;
@@ -52,197 +81,609 @@
   width: 100%;
   aspect-ratio: 1240 / 410;
   min-height: 320px;
-  background: linear-gradient(var(--direction),
-    color-mix(in srgb,var(--lc-home) 82%,var(--lc-dark)),
-    color-mix(in srgb,var(--lc-home) 32%,var(--lc-dark)) 40%,var(--lc-dark) 50%,
-    color-mix(in srgb,var(--lc-away) 13%,var(--lc-ink)) 60%,
-    color-mix(in srgb,var(--lc-away) 49%,var(--lc-ink)));
+  background: linear-gradient(
+    var(--direction),
+    color-mix(in srgb, var(--lc-home) 82%, var(--lc-dark)),
+    color-mix(in srgb, var(--lc-home) 32%, var(--lc-dark)) 40%,
+    var(--lc-dark) 50%,
+    color-mix(in srgb, var(--lc-away) 13%, var(--lc-ink)) 60%,
+    color-mix(in srgb, var(--lc-away) 49%, var(--lc-ink))
+  );
 }
-#compare .lc-floor { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+#compare .lc-floor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
 #compare .lc-center {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-  display: grid; place-items: center; width: 10.2cqw; aspect-ratio: 1;
-  border-radius: 50%; border: 2px solid #ffffff38; color: #fff;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 10.2cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffffff38;
+  color: #fff;
 }
 #compare .lc-center b {
-  display: grid; place-items: center; width: 73%; aspect-ratio: 1;
-  background: var(--lc-dark); border-radius: 50%;
-  font: italic 900 clamp(24px,3.3cqw,50px)/1 var(--display);
+  display: grid;
+  place-items: center;
+  width: 73%;
+  aspect-ratio: 1;
+  background: var(--lc-dark);
+  border-radius: 50%;
+  font: italic 900 clamp(24px, 3.3cqw, 50px)/1 var(--display);
 }
 #compare .lc-A {
-  --kit: var(--lc-home-print); --fill: url(#lc-kit-a); --trim: var(--lc-home-trim);
-  --edge: var(--lc-dark); --print: #fff; --plate: var(--lc-dark);
-  --seam: color-mix(in srgb,var(--trim) 50%,white);
+  --kit: var(--lc-home-print);
+  --fill: url(#lc-kit-a);
+  --trim: var(--lc-home-trim);
+  --edge: var(--lc-dark);
+  --print: #fff;
+  --plate: var(--lc-dark);
+  --seam: color-mix(in srgb, var(--trim) 50%, white);
 }
 #compare .lc-B {
-  --kit: var(--lc-away); --fill: url(#lc-kit-b); --trim: var(--lc-ink);
-  --edge: var(--lc-ink); --print: var(--lc-ink);
-  --plate: color-mix(in srgb,var(--lc-away) 11%,white);
-  --seam: color-mix(in srgb,var(--lc-away) 32%,white);
+  --kit: var(--lc-away);
+  --fill: url(#lc-kit-b);
+  --trim: var(--lc-ink);
+  --edge: var(--lc-ink);
+  --print: var(--lc-ink);
+  --plate: color-mix(in srgb, var(--lc-away) 11%, white);
+  --seam: color-mix(in srgb, var(--lc-away) 32%, white);
 }
 #compare .lc-count {
-  position: absolute; top: 7.5%; left: 2.5%; display: flex; align-items: center; gap: 1.6cqw;
-  padding: .48em 1em; border-radius: 7px; border: 1px solid var(--seam);
-  color: var(--print); background: var(--kit); font-size: clamp(11px,1cqw,15px);
-  line-height: 1.25; font-weight: 800;
+  position: absolute;
+  top: 7.5%;
+  left: 2.5%;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 0.48em 1em;
+  border-radius: 7px;
+  border: 1px solid var(--seam);
+  color: var(--print);
+  background: var(--kit);
+  font-size: clamp(11px, 1cqw, 15px);
+  line-height: 1.25;
+  font-weight: 800;
 }
 #compare .lc-B .lc-count {
-  left: auto; right: 2.5%;
+  left: auto;
+  right: 2.5%;
   background-image: repeating-linear-gradient(122deg, transparent 0 6px, #fff4 6px 8px);
 }
 #compare .lc-slot {
-  position: absolute; left: var(--x); top: var(--y); transform: translate(-50%,-50%);
-  width: max-content; min-width: var(--shirt-width); background: transparent; border: 0;
-  padding: 0; border-radius: 8px; cursor: pointer; color: var(--print); text-align: center;
-  --tilt-scale: .06;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  width: max-content;
+  min-width: var(--shirt-width);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--print);
+  text-align: center;
+  --tilt-scale: 0.06;
 }
-#compare .lc-B .lc-slot { left: calc(100% - var(--x)); }
-#compare .lc-PG { --x: 37.5%; --y: 50%; }
-#compare .lc-SG { --x: 26.13%; --y: 23.5%; }
-#compare .lc-SF { --x: 26.13%; --y: 76%; }
-#compare .lc-PF { --x: 10.65%; --y: 72.6%; }
-#compare .lc-C { --x: 12.82%; --y: 29.8%; }
-#compare .lc-slot:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-#compare .lc-slot .tilt-surface::after { content: none; }
+#compare .lc-B .lc-slot {
+  left: calc(100% - var(--x));
+}
+#compare .lc-PG {
+  --x: 37.5%;
+  --y: 50%;
+}
+#compare .lc-SG {
+  --x: 26.13%;
+  --y: 23.5%;
+}
+#compare .lc-SF {
+  --x: 26.13%;
+  --y: 76%;
+}
+#compare .lc-PF {
+  --x: 10.65%;
+  --y: 72.6%;
+}
+#compare .lc-C {
+  --x: 12.82%;
+  --y: 29.8%;
+}
+#compare .lc-slot:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+#compare .lc-slot .tilt-surface::after {
+  content: none;
+}
 #compare .lc-slot .is-tilting .tilt-surface {
-  filter: drop-shadow(calc(-5px * var(--tilt-x)) calc(6px - 4px * var(--tilt-y)) 5px rgb(0 0 0 / calc(.36 * var(--tilt-intensity))));
+  filter: drop-shadow(
+    calc(-5px * var(--tilt-x)) calc(6px - 4px * var(--tilt-y)) 5px
+      rgb(0 0 0 / calc(0.36 * var(--tilt-intensity)))
+  );
 }
-#compare .lc-layer { display: grid; place-items: center; }
-#compare .lc-kit { grid-area: 1/1; display: grid; justify-items: center; filter: drop-shadow(0 3px 2px #060a122e); }
-#compare .lc-kit svg { width: var(--shirt-width); display: block; overflow: visible; }
-#compare .lc-kit text { fill: var(--print); font: 900 41px var(--display); letter-spacing: -1.5px; }
-#compare .lc-shirt { fill: var(--fill); stroke: var(--seam); stroke-width: 1.45; }
-#compare .lc-A .lc-pins { display: none; }
-#compare .lc-empty .lc-shirt { fill: #07101c47; stroke: #fffd; stroke-dasharray: 4 3; }
+#compare .lc-layer {
+  display: grid;
+  place-items: center;
+}
+#compare .lc-kit {
+  grid-area: 1/1;
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(0 3px 2px #060a122e);
+}
+#compare .lc-kit svg {
+  width: var(--shirt-width);
+  display: block;
+  overflow: visible;
+}
+#compare .lc-kit text {
+  fill: var(--print);
+  font: 900 41px var(--display);
+  letter-spacing: -1.5px;
+}
+#compare .lc-shirt {
+  fill: var(--fill);
+  stroke: var(--seam);
+  stroke-width: 1.45;
+}
+#compare .lc-A .lc-pins {
+  display: none;
+}
+#compare .lc-empty .lc-shirt {
+  fill: #07101c47;
+  stroke: #fffd;
+  stroke-dasharray: 4 3;
+}
 #compare .lc-plate {
-  position: relative; display: block; margin-top: -1px;
-  padding: .4em .85em; min-width: min(8.1cqw,126px); max-width: var(--plate-width);
-  background: var(--plate); border: 1px solid color-mix(in srgb,var(--kit) 60%,white);
-  color: var(--print); border-radius: 6px; line-height: 1.15;
-  font-size: clamp(12px,1.18cqw,18px); font-weight: 700;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  position: relative;
+  display: block;
+  margin-top: -1px;
+  padding: 0.4em 0.85em;
+  min-width: min(8.1cqw, 126px);
+  max-width: var(--plate-width);
+  background: var(--plate);
+  border: 1px solid color-mix(in srgb, var(--kit) 60%, white);
+  color: var(--print);
+  border-radius: 6px;
+  line-height: 1.15;
+  font-size: clamp(12px, 1.18cqw, 18px);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-#compare .lc-long { padding-inline: .5em; font-size: clamp(11px,1.08cqw,16px); }
-#compare .lc-slot:is(:hover,:focus-visible) .lc-plate { border-color: white; box-shadow: 0 3px 9px #0003; }
+#compare .lc-long {
+  padding-inline: 0.5em;
+  font-size: clamp(11px, 1.08cqw, 16px);
+}
+#compare .lc-slot:is(:hover, :focus-visible) .lc-plate {
+  border-color: white;
+  box-shadow: 0 3px 9px #0003;
+}
 #compare .lc-tip {
-  position: fixed; inset: auto; pointer-events: none; margin: 0;
-  max-width: calc(100vw - 16px); padding: 13px 16px; border-radius: 10px;
-  color: white; background: var(--lc-dark); box-shadow: 0 8px 22px #0003;
-  border: 1px solid #fff4; font-size: 12px;
+  position: fixed;
+  inset: auto;
+  pointer-events: none;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  padding: 13px 16px;
+  border-radius: 10px;
+  color: white;
+  background: var(--lc-dark);
+  box-shadow: 0 8px 22px #0003;
+  border: 1px solid #fff4;
+  font-size: 12px;
 }
-#compare .lc-tip strong { display: block; font-size: 16px; }
-#compare .lc-tip span { display: block; margin: 3px 0 8px; color: #ffffffcd; }
-#compare .lc-tip b { color: var(--lc-away); }
+#compare .lc-tip strong {
+  display: block;
+  font-size: 16px;
+}
+#compare .lc-tip span {
+  display: block;
+  margin: 3px 0 8px;
+  color: #ffffffcd;
+}
+#compare .lc-tip b {
+  color: var(--lc-away);
+}
 
 /* Mirrored per-game totals. */
-#compare .lc-comparison { margin: 28px 0; }
-#compare .lc-comparison header { flex-wrap: wrap; margin-bottom: 14px; gap: 10px; }
-#compare .lc-comparison h3, #compare .lc-picker h3 { margin: 0; font: 900 clamp(26px,2.3cqw,36px)/1.15 var(--display); letter-spacing: -.6px; }
-#compare .lc-comparison [role=group] { display: flex; gap: 6px; }
+#compare .lc-comparison {
+  margin: 28px 0;
+}
+#compare .lc-comparison header {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+#compare .lc-comparison h3,
+#compare .lc-picker h3 {
+  margin: 0;
+  font: 900 clamp(26px, 2.3cqw, 36px)/1.15 var(--display);
+  letter-spacing: -0.6px;
+}
+#compare .lc-comparison [role='group'] {
+  display: flex;
+  gap: 6px;
+}
 #compare .lc-comparison button {
-  cursor: pointer; border-radius: 7px; padding: 10px 18px; border: 1px solid transparent;
-  color: var(--text-muted); font-size: 14px; font-weight: 800; background: transparent;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 800;
+  background: transparent;
 }
-#compare .lc-comparison button:hover { background: var(--surface-soft); }
-#compare .lc-comparison button[aria-pressed=true] { background: var(--team-button,var(--fan-primary)); color: white; border-color: var(--line); }
-#compare .lc-rows { display: grid; gap: 7px; font-variant-numeric: tabular-nums; }
+#compare .lc-comparison button:hover {
+  background: var(--surface-soft);
+}
+#compare .lc-comparison button[aria-pressed='true'] {
+  background: var(--team-button, var(--fan-primary));
+  color: white;
+  border-color: var(--line);
+}
+#compare .lc-rows {
+  display: grid;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
 #compare .lc-stat {
-  display: grid; grid-template-columns: 3em 1fr clamp(168px,16cqw,244px) 1fr 3em;
-  align-items: center; gap: 12px; padding: 9px clamp(14px,1.5cqw,24px);
-  border-radius: 9px; background: var(--surface); border: 1px solid var(--line);
-  font-size: clamp(20px,1.8cqw,27px);
+  display: grid;
+  grid-template-columns: 3em 1fr clamp(168px, 16cqw, 244px) 1fr 3em;
+  align-items: center;
+  gap: 12px;
+  padding: 9px clamp(14px, 1.5cqw, 24px);
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: clamp(20px, 1.8cqw, 27px);
 }
-#compare .lc-stat strong { font: 700 1em/1.3 var(--display); color: var(--text-muted); text-align: center; border-radius: 6px; }
-#compare .lc-stat[data-lead=A] strong:first-child,
-#compare .lc-stat[data-lead=B] strong:last-child {
-  color: var(--lead); font-weight: 900; background: color-mix(in srgb,var(--lead) 9%,var(--surface));
+#compare .lc-stat strong {
+  font: 700 1em/1.3 var(--display);
+  color: var(--text-muted);
+  text-align: center;
+  border-radius: 6px;
 }
-#compare .lc-stat[data-lead=A] { --lead: var(--lc-home-value); }
-#compare .lc-stat[data-lead=B] { --lead: var(--lc-away-value); }
-#compare .lc-label { text-align: center; font-size: clamp(14px,1.25cqw,19px); line-height: 1.3; }
-#compare .lc-label small { display: block; color: var(--lead,var(--text-muted)); font-weight: 800; font-size: 12px; margin-top: 2px; }
-#compare .lc-track { display: flex; height: clamp(8px,.8cqw,12px); background: var(--surface-soft); border-radius: 20px; }
-#compare .lc-track:nth-child(2) { justify-content: end; }
-#compare .lc-track i { display: block; border-radius: inherit; background: var(--lc-home-bar); }
-#compare .lc-track:nth-child(4) i { background: var(--lc-stripes),var(--lc-away-bar); }
-#compare .lc-note, #compare .lc-rows p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+#compare .lc-stat[data-lead='A'] strong:first-child,
+#compare .lc-stat[data-lead='B'] strong:last-child {
+  color: var(--lead);
+  font-weight: 900;
+  background: color-mix(in srgb, var(--lead) 9%, var(--surface));
+}
+#compare .lc-stat[data-lead='A'] {
+  --lead: var(--lc-home-value);
+}
+#compare .lc-stat[data-lead='B'] {
+  --lead: var(--lc-away-value);
+}
+#compare .lc-label {
+  text-align: center;
+  font-size: clamp(14px, 1.25cqw, 19px);
+  line-height: 1.3;
+}
+#compare .lc-label small {
+  display: block;
+  color: var(--lead, var(--text-muted));
+  font-weight: 800;
+  font-size: 12px;
+  margin-top: 2px;
+}
+#compare .lc-track {
+  display: flex;
+  height: clamp(8px, 0.8cqw, 12px);
+  background: var(--surface-soft);
+  border-radius: 20px;
+}
+#compare .lc-track:nth-child(2) {
+  justify-content: end;
+}
+#compare .lc-track i {
+  display: block;
+  border-radius: inherit;
+  background: var(--lc-home-bar);
+}
+#compare .lc-track:nth-child(4) i {
+  background: var(--lc-stripes), var(--lc-away-bar);
+}
+#compare .lc-note,
+#compare .lc-rows p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
 
 #compare .lc-picker {
-  width: min(620px,94vw); max-height: 90dvh; padding: 0; overflow: auto;
-  background: var(--surface); color: var(--text); border: 1px solid var(--line);
-  border-radius: 16px; box-shadow: 0 22px 90px #060a1640; overscroll-behavior: contain;
+  width: min(620px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 22px 90px #060a1640;
+  overscroll-behavior: contain;
 }
-#compare .lc-picker::backdrop { background: #070b1894; backdrop-filter: blur(3px); }
-#compare .lc-inner { padding: clamp(15px,3vw,26px); }
-#compare .lc-picker header b { display: block; margin-bottom: 5px; font-size: 12px; letter-spacing: .1em; color: var(--lc-home-value); }
-#compare .lc-picker header button, #compare .lc-filters > * {
-  min-width: 0; padding: 10px 12px; background: var(--surface-soft);
-  border: 1px solid var(--line); border-radius: 7px; color: var(--text); font-size: 15px;
+#compare .lc-picker::backdrop {
+  background: #070b1894;
+  backdrop-filter: blur(3px);
 }
-#compare .lc-picker header button { font-size: 24px; line-height: 1; cursor: pointer; }
-#compare .lc-filters { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin: 18px 0 8px; }
-#compare .lc-filters input::placeholder { color: var(--text-muted); }
-#compare .lc-caption { min-height: 37px; font-size: 12px; color: var(--text-muted); }
-#compare .lc-caption button { border: 0; background: none; padding: 8px 0; font-size: 13px; font-weight: 800; cursor: pointer; color: var(--lc-home-value); }
-#compare .lc-caption button:hover { text-decoration: underline; }
-#compare .lc-results { height: min(48dvh,420px); overflow: auto; overscroll-behavior: contain; padding: 4px; }
+#compare .lc-inner {
+  padding: clamp(15px, 3vw, 26px);
+}
+#compare .lc-picker header b {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--lc-home-value);
+}
+#compare .lc-picker header button,
+#compare .lc-filters > * {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 15px;
+}
+#compare .lc-picker header button {
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+#compare .lc-filters {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+#compare .lc-filters input::placeholder {
+  color: var(--text-muted);
+}
+#compare .lc-caption {
+  min-height: 37px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+#compare .lc-caption button {
+  border: 0;
+  background: none;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--lc-home-value);
+}
+#compare .lc-caption button:hover {
+  text-decoration: underline;
+}
+#compare .lc-results {
+  height: min(48dvh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
 #compare .lc-option {
-  width: 100%; display: grid; grid-template-columns: 42px 1fr auto; gap: 12px;
-  align-items: center; padding: 12px 6px; text-align: left; background: transparent;
-  color: var(--text); font-size: 14px; border: 0; border-bottom: 1px solid var(--line); cursor: pointer;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 6px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
 }
-#compare .lc-option:hover, #compare .lc-option:focus-visible { background: var(--surface-soft); }
-#compare .lc-option .nba-avatar { width: 42px; height: 42px; }
-#compare .lc-option .nba-avatar:not(.lc-loaded) { background: var(--surface-soft); color: var(--lc-home-value); }
-#compare .lc-option .nba-avatar.lc-loaded { color: transparent; }
-#compare .lc-option small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; }
-#compare .lc-option > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+#compare .lc-option:hover,
+#compare .lc-option:focus-visible {
+  background: var(--surface-soft);
+}
+#compare .lc-option .nba-avatar {
+  width: 42px;
+  height: 42px;
+}
+#compare .lc-option .nba-avatar:not(.lc-loaded) {
+  background: var(--surface-soft);
+  color: var(--lc-home-value);
+}
+#compare .lc-option .nba-avatar.lc-loaded {
+  color: transparent;
+}
+#compare .lc-option small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+#compare .lc-option > span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 
-@media (prefers-reduced-motion:no-preference) {
-  #compare .lc-track i { transition: width .42s cubic-bezier(.22,.7,.23,1); }
-  #compare .lc-stat strong, #compare .lc-plate, #compare .lc-comparison button { transition: color .25s,background-color .25s,box-shadow .2s; }
-  #compare .lc-picker[open] { animation: lc-in .19s ease-out; }
-  @keyframes lc-in { from { transform: translateY(6px); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  #compare .lc-track i {
+    transition: width 0.42s cubic-bezier(0.22, 0.7, 0.23, 1);
+  }
+  #compare .lc-stat strong,
+  #compare .lc-plate,
+  #compare .lc-comparison button {
+    transition:
+      color 0.25s,
+      background-color 0.25s,
+      box-shadow 0.2s;
+  }
+  #compare .lc-picker[open] {
+    animation: lc-in 0.19s ease-out;
+  }
+  @keyframes lc-in {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+  }
 }
 @container (max-width: 840px) {
-  #compare .sectionhead { flex-direction: column; align-items: start; gap: 14px; margin-bottom: 16px; }
+  #compare .sectionhead {
+    flex-direction: column;
+    align-items: start;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
   #compare .lc-court {
     --direction: 180deg;
-    --shirt-width: clamp(56px,19cqw,86px);
-    --plate-width: min(32cqw,184px);
-    aspect-ratio: auto; height: clamp(590px,187cqw,820px);
+    --shirt-width: clamp(56px, 19cqw, 86px);
+    --plate-width: min(32cqw, 184px);
+    aspect-ratio: auto;
+    height: clamp(590px, 187cqw, 820px);
   }
-  #compare .lc-lines { transform: matrix(0,.330645,-3.02439,0,1240,0); }
-  #compare .lc-center { width: min(21cqw,88px); }
-  #compare .lc-center b { font-size: clamp(23px,7cqw,36px); }
-  #compare .lc-count { top: 1.7%; left: 3.5%; gap: 15px; }
-  #compare .lc-B .lc-count { top: auto; left: 3.5%; right: auto; bottom: 1.7%; }
-  #compare .lc-B .lc-slot { left: var(--x); top: calc(100% - var(--y)); }
-  #compare .lc-PG { --x: 50%; --y: 37%; }
-  #compare .lc-SG { --x: 19%; --y: 27.3%; }
-  #compare .lc-SF { --x: 81%; --y: 27.3%; }
-  #compare .lc-PF { --x: 28%; --y: 13.6%; }
-  #compare .lc-C { --x: 72%; --y: 13.6%; }
-  #compare .lc-plate { font-size: clamp(12px,3.6cqw,17px); min-width: min(23cqw,115px); padding-inline: .6em; }
-  #compare .lc-long { font-size: clamp(11px,3cqw,15px); }
+  #compare .lc-lines {
+    transform: matrix(0, 0.330645, -3.02439, 0, 1240, 0);
+  }
+  #compare .lc-center {
+    width: min(21cqw, 88px);
+  }
+  #compare .lc-center b {
+    font-size: clamp(23px, 7cqw, 36px);
+  }
+  #compare .lc-count {
+    top: 1.7%;
+    left: 3.5%;
+    gap: 15px;
+  }
+  #compare .lc-B .lc-count {
+    top: auto;
+    left: 3.5%;
+    right: auto;
+    bottom: 1.7%;
+  }
+  #compare .lc-B .lc-slot {
+    left: var(--x);
+    top: calc(100% - var(--y));
+  }
+  #compare .lc-PG {
+    --x: 50%;
+    --y: 37%;
+  }
+  #compare .lc-SG {
+    --x: 19%;
+    --y: 27.3%;
+  }
+  #compare .lc-SF {
+    --x: 81%;
+    --y: 27.3%;
+  }
+  #compare .lc-PF {
+    --x: 28%;
+    --y: 13.6%;
+  }
+  #compare .lc-C {
+    --x: 72%;
+    --y: 13.6%;
+  }
+  #compare .lc-plate {
+    font-size: clamp(12px, 3.6cqw, 17px);
+    min-width: min(23cqw, 115px);
+    padding-inline: 0.6em;
+  }
+  #compare .lc-long {
+    font-size: clamp(11px, 3cqw, 15px);
+  }
 }
 @container (max-width: 600px) {
-  #compare .lc-plate[data-short] { font-size: 0; padding: 5px 8px; }
-  #compare .lc-plate[data-short]::before { content: attr(data-short); font-size: 13px; }
-  #compare .lc-actions, #compare .lc-comparison [role=group] { width: 100%; gap: 6px; }
-  #compare .lc-actions button, #compare .lc-comparison button { flex: 1; padding: 10px 3px; font-size: 13px; gap: 6px; }
-  #compare .lc-actions svg { width: 17px; }
-  #compare .lc-stat { grid-template-columns: 1fr auto 1fr; gap: 8px 4px; padding: 9px; }
-  #compare .lc-stat strong:first-child { grid-area: 1/1; justify-self: start; }
-  #compare .lc-stat strong:last-child { grid-area: 1/3; justify-self: end; }
-  #compare .lc-stat strong { min-width: 2.6em; }
-  #compare .lc-label { grid-area: 1/2; font-size: 13px; max-width: 42cqw; }
-  #compare .lc-track { grid-area: 2/1/3/4; width: calc(50% - 3px); }
-  #compare .lc-track:nth-child(4) { justify-self: end; }
-  #compare .lc-filters { grid-template-columns: 1fr; gap: 6px; }
-  #compare .lc-filters > * { font-size: 16px; }
-  #compare .lc-option { grid-template-columns: 30px 1fr; gap: 6px 10px; }
-  #compare .lc-option .nba-avatar { width: 30px; height: 30px; }
-  #compare .lc-option > span:last-child { grid-column: 2; text-align: left; display: flex; gap: 6px; align-items: center; font-size: 12px; flex-wrap: wrap; }
-  #compare .lc-option small { margin: 0; }
+  #compare .lc-plate[data-short] {
+    font-size: 0;
+    padding: 5px 8px;
+  }
+  #compare .lc-plate[data-short]::before {
+    content: attr(data-short);
+    font-size: 13px;
+  }
+  #compare .lc-actions,
+  #compare .lc-comparison [role='group'] {
+    width: 100%;
+    gap: 6px;
+  }
+  #compare .lc-actions button,
+  #compare .lc-comparison button {
+    flex: 1;
+    padding: 10px 3px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #compare .lc-actions svg {
+    width: 17px;
+  }
+  #compare .lc-stat {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px 4px;
+    padding: 9px;
+  }
+  #compare .lc-stat strong:first-child {
+    grid-area: 1/1;
+    justify-self: start;
+  }
+  #compare .lc-stat strong:last-child {
+    grid-area: 1/3;
+    justify-self: end;
+  }
+  #compare .lc-stat strong {
+    min-width: 2.6em;
+  }
+  #compare .lc-label {
+    grid-area: 1/2;
+    font-size: 13px;
+    max-width: 42cqw;
+  }
+  #compare .lc-track {
+    grid-area: 2/1/3/4;
+    width: calc(50% - 3px);
+  }
+  #compare .lc-track:nth-child(4) {
+    justify-self: end;
+  }
+  #compare .lc-filters {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #compare .lc-filters > * {
+    font-size: 16px;
+  }
+  #compare .lc-option {
+    grid-template-columns: 30px 1fr;
+    gap: 6px 10px;
+  }
+  #compare .lc-option .nba-avatar {
+    width: 30px;
+    height: 30px;
+  }
+  #compare .lc-option > span:last-child {
+    grid-column: 2;
+    text-align: left;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  #compare .lc-option small {
+    margin: 0;
+  }
 }

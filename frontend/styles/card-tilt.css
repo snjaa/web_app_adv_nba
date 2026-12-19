@@ -1,13 +1,23 @@
 /* Keep the original grid footprint and a stationary hit area around the surface. */
-.tilt-track, .tilt-surface {
+.tilt-track,
+.tilt-surface {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
-.tilt-surface { position: relative; border-radius: 6px; }
-.performance-panel .tilt-surface { border-radius: 10px; }
-.api-team-grid .tilt-surface > .api-team-select { margin: 0; }
-:is(.api-team-grid, .api-player-grid) > .tilt-track { cursor: pointer; }
+.tilt-surface {
+  position: relative;
+  border-radius: 6px;
+}
+.performance-panel .tilt-surface {
+  border-radius: 10px;
+}
+.api-team-grid .tilt-surface > .api-team-select {
+  margin: 0;
+}
+:is(.api-team-grid, .api-player-grid) > .tilt-track {
+  cursor: pointer;
+}
 
 /* Replace the old player/team hover lift and portrait zoom with one motion. */
 :root .tilt-track .tilt-surface > :is(.api-player, .api-team-select):hover {
@@ -15,36 +25,51 @@
   box-shadow: none;
   border-color: var(--line);
 }
-:root .tilt-track .api-player:hover .api-face img { transform: none; }
+:root .tilt-track .api-player:hover .api-face img {
+  transform: none;
+}
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .tilt-track.is-tilting { z-index: 1; }
-  .tilt-track.is-moving > .tilt-surface { will-change: transform; }
+  .tilt-track.is-tilting {
+    z-index: 1;
+  }
+  .tilt-track.is-moving > .tilt-surface {
+    will-change: transform;
+  }
   .is-tilting > .tilt-surface {
     --tilt-accent: var(--card-accent, var(--violet));
     --pointer-x: calc(50% + 50% * var(--tilt-x));
     --pointer-y: calc(50% + 50% * var(--tilt-y));
     transform-style: preserve-3d;
-    transform: perspective(1000px)
-      translateY(calc(var(--tilt-lift, -5px) * var(--tilt-intensity)))
+    transform: perspective(1000px) translateY(calc(var(--tilt-lift, -5px) * var(--tilt-intensity)))
       translateZ(calc(var(--tilt-inset, 0px) * sin(var(--tilt-angle))))
       rotate3d(calc(-1 * var(--tilt-y)), var(--tilt-x), 0, var(--tilt-angle))
-      scale(calc(1 + var(--tilt-scale, .015) * var(--tilt-intensity)));
+      scale(calc(1 + var(--tilt-scale, 0.015) * var(--tilt-intensity)));
   }
   /* Keep the near edge inside narrow row gaps as perspective increases. */
-  .api-team-grid .tilt-track { --tilt-inset: -105px; --tilt-lift: -4px; }
+  .api-team-grid .tilt-track {
+    --tilt-inset: -105px;
+    --tilt-lift: -4px;
+  }
   @media (max-width: 620px) {
-    .api-player-grid .tilt-track { --tilt-inset: -160px; --tilt-lift: -4px; }
+    .api-player-grid .tilt-track {
+      --tilt-inset: -160px;
+      --tilt-lift: -4px;
+    }
   }
   /* Follow the existing 4px theme transition on Today's Player, including its rim. */
-  :root[data-team-theme=true] .performance-panel .tilt-track { --tilt-lift: -1px; }
-  :root[data-team-theme=true] .performance-panel .tilt-surface::after {
+  :root[data-team-theme='true'] .performance-panel .tilt-track {
+    --tilt-lift: -1px;
+  }
+  :root[data-team-theme='true'] .performance-panel .tilt-surface::after {
     content: '';
     position: absolute;
     pointer-events: none;
-    transition: transform .22s;
+    transition: transform 0.22s;
   }
-  :root[data-team-theme=true] .performance-panel .tilt-surface:has(.performance-card:hover)::after {
+  :root[data-team-theme='true']
+    .performance-panel
+    .tilt-surface:has(.performance-card:hover)::after {
     transform: translateY(-4px);
   }
   .is-tilting > .tilt-surface::after {
@@ -54,22 +79,31 @@
     border-radius: inherit;
     pointer-events: none;
     opacity: var(--tilt-intensity);
-    background: radial-gradient(ellipse 75% 65% at var(--pointer-x) var(--pointer-y),
-      rgb(255 255 255 / var(--glare, .13)), transparent 100%);
+    background: radial-gradient(
+      ellipse 75% 65% at var(--pointer-x) var(--pointer-y),
+      rgb(255 255 255 / var(--glare, 0.13)),
+      transparent 100%
+    );
     box-shadow:
       calc(-6px * var(--tilt-x)) calc(10px - 6px * var(--tilt-y)) 22px -6px
         color-mix(in srgb, var(--tilt-accent) 21%, transparent),
-      0 6px 14px -6px rgb(0 0 0 / .14),
+      0 6px 14px -6px rgb(0 0 0 / 0.14),
       inset 0 0 0 1px color-mix(in srgb, var(--tilt-accent) 42%, transparent);
   }
-  [data-theme=dark] .tilt-track { --glare: .085; }
+  [data-theme='dark'] .tilt-track {
+    --glare: 0.085;
+  }
 
   /* Individual translate leaves the original transform and animation timelines alone. */
   .is-tilting :is(.api-player, .api-team-select) > :is(h3, p, .api-mini, .api-link),
   .is-tilting :is(.performance-name, .performance-team, .performance-stats),
   .is-tilting .api-team-select > .nba-avatar.is-large img {
-    translate: calc(var(--tilt-x) * var(--depth, .65px)) calc(var(--tilt-y) * var(--depth, .65px));
+    translate: calc(var(--tilt-x) * var(--depth, 0.65px)) calc(var(--tilt-y) * var(--depth, 0.65px));
   }
-  .is-tilting :is(h3, .performance-name) { --depth: 1.2px; }
-  .is-tilting .api-team-select > .nba-avatar.is-large img { --depth: 2px; }
+  .is-tilting :is(h3, .performance-name) {
+    --depth: 1.2px;
+  }
+  .is-tilting .api-team-select > .nba-avatar.is-large img {
+    --depth: 2px;
+  }
 }

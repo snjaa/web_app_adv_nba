@@ -1,4 +1,4 @@
-import {categories,lineupRows} from './lineup-model.js';
+import { categories, lineupRows } from './lineup-model.js';
 
 function statRow(key) {
   const row = document.createElement('div');
@@ -34,42 +34,57 @@ export function createComparison(pool, state) {
 
   function update(animate) {
     cancelAnimationFrame(frame);
-    for (const tab of tabs.children) tab.setAttribute('aria-pressed',String(state.lineupTab===tab.textContent));
-    const rows = lineupRows(state.lineups,pool,state.lineupTab);
+    for (const tab of tabs.children)
+      tab.setAttribute('aria-pressed', String(state.lineupTab === tab.textContent));
+    const rows = lineupRows(state.lineups, pool, state.lineupTab);
     if (!rows.length) {
       table.innerHTML = '<p role="status">Select five players on each side to compare.</p>';
       return;
     }
-    if (!table.querySelector('.lc-stat')) table.replaceChildren(...rows.map(r=>statRow(r.key)));
+    if (!table.querySelector('.lc-stat')) table.replaceChildren(...rows.map((r) => statRow(r.key)));
     const counters = [];
-    rows.forEach(({label,values,diff,lower,winner,widths},i) => {
+    rows.forEach(({ label, values, diff, lower, winner, widths }, i) => {
       const row = table.children[i];
       row.querySelector('b').textContent = label;
       row.dataset.lead = winner === null ? '' : 'AB'[winner];
       const change = row.querySelector('small');
-      const amount = diff < .05 ? '<0.1' : diff.toFixed(1);
-      const message = diff===null ? 'Unavailable' : winner===null ? 'Even' :
-        'Side '+'AB'[winner]+' '+(lower?'−':'+')+amount;
-      if (animate && message!==change.textContent) {
-        change.animate([{opacity:.25,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:360});
+      const amount = diff < 0.05 ? '<0.1' : diff.toFixed(1);
+      const message =
+        diff === null
+          ? 'Unavailable'
+          : winner === null
+            ? 'Even'
+            : 'Side ' + 'AB'[winner] + ' ' + (lower ? '−' : '+') + amount;
+      if (animate && message !== change.textContent) {
+        change.animate(
+          [
+            { opacity: 0.25, transform: 'translateY(3px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 360 }
+        );
       }
       change.textContent = message;
-      row.querySelectorAll('i').forEach((bar,s) => { bar.style.width = widths[s]+'%'; });
-      row.querySelectorAll('strong').forEach((node,s) => {
-        const from = Number(node.textContent), to = values[s];
-        if (animate && Number.isFinite(from) && to!==null && from.toFixed(1)!==to.toFixed(1)) {
-          counters.push({node,from,to});
-        } else node.textContent = to===null ? '—' : to.toFixed(1);
+      row.querySelectorAll('i').forEach((bar, s) => {
+        bar.style.width = widths[s] + '%';
+      });
+      row.querySelectorAll('strong').forEach((node, s) => {
+        const from = Number(node.textContent),
+          to = values[s];
+        if (animate && Number.isFinite(from) && to !== null && from.toFixed(1) !== to.toFixed(1)) {
+          counters.push({ node, from, to });
+        } else node.textContent = to === null ? '—' : to.toFixed(1);
       });
     });
     if (!counters.length) return;
     const start = performance.now();
     function tick(now) {
-      const t = Math.min(1, Math.max(0,(now-start)/420));
-      for (const {node,from,to} of counters) node.textContent = (t===1 ? to : to+(from-to)*(1-t)**3).toFixed(1);
-      if (t<1) frame = requestAnimationFrame(tick);
+      const t = Math.min(1, Math.max(0, (now - start) / 420));
+      for (const { node, from, to } of counters)
+        node.textContent = (t === 1 ? to : to + (from - to) * (1 - t) ** 3).toFixed(1);
+      if (t < 1) frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
   }
-  return {section,update,stop:()=>cancelAnimationFrame(frame)};
+  return { section, update, stop: () => cancelAnimationFrame(frame) };
 }

@@ -12,7 +12,9 @@ export function tiltCard(card, accent) {
 
 const maxTilt = 10;
 const returnMs = 400;
-const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+const motion = matchMedia(
+  '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+);
 const moving = new Map();
 let active, frame;
 
@@ -27,8 +29,8 @@ function reset(track) {
 }
 
 // Also handles removal or a view being hidden while the pointer is stationary.
-const observer = new ResizeObserver(entries => {
-  for (const {target, contentRect} of entries) {
+const observer = new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) {
     if (target === active && !contentRect.width) reset(target);
   }
 });
@@ -40,7 +42,7 @@ function schedule() {
 function leave() {
   if (!active) return;
   const state = moving.get(active);
-  state.release = {time:performance.now(), x:state.x, y:state.y, lift:state.lift};
+  state.release = { time: performance.now(), x: state.x, y: state.y, lift: state.lift };
   observer.disconnect();
   active = null;
   schedule();
@@ -54,7 +56,7 @@ function follow(event) {
   if (!active) {
     active = track;
     observer.observe(track);
-    if (!moving.has(track)) moving.set(track, {x:0, y:0, lift:0});
+    if (!moving.has(track)) moving.set(track, { x: 0, y: 0, lift: 0 });
   }
   const state = moving.get(track);
   state.release = null;
@@ -69,7 +71,7 @@ function measureActive() {
   schedule();
 }
 
-const normalize = value => Math.max(-1, Math.min(1, 2 * value - 1));
+const normalize = (value) => Math.max(-1, Math.min(1, 2 * value - 1));
 
 function update(now) {
   frame = 0;
@@ -87,13 +89,19 @@ function update(now) {
   }
 
   for (const [track, state] of moving) {
-    if (!track.isConnected) { reset(track); continue; }
-    const {release, toX, toY} = state;
+    if (!track.isConnected) {
+      reset(track);
+      continue;
+    }
+    const { release, toX, toY } = state;
     if (!release && state.settled) continue;
     let settled = false;
     if (release) {
       const remaining = Math.min(1, 1 - (now - release.time) / returnMs);
-      if (remaining <= 0) { reset(track); continue; }
+      if (remaining <= 0) {
+        reset(track);
+        continue;
+      }
       const ease = remaining ** 3;
       state.x = release.x * ease;
       state.y = release.y * ease;
@@ -105,12 +113,12 @@ function update(now) {
       state.x += (toX - state.x) * blend;
       state.y += (toY - state.y) * blend;
       state.lift += (1 - state.lift) * blend;
-      settled = Math.max(Math.abs(toX-state.x), Math.abs(toY-state.y), 1-state.lift) < .001;
-      if (settled) Object.assign(state, {x:toX, y:toY, lift:1});
+      settled = Math.max(Math.abs(toX - state.x), Math.abs(toY - state.y), 1 - state.lift) < 0.001;
+      if (settled) Object.assign(state, { x: toX, y: toY, lift: 1 });
     }
     state.last = now;
     state.settled = settled;
-    const {x, y, lift} = state;
+    const { x, y, lift } = state;
     // rotate3d normalizes the axis, so even diagonal input stays within 10°.
     const angle = Math.min(1, Math.hypot(x, y)) * maxTilt;
     const style = track.firstElementChild.style;
@@ -131,19 +139,19 @@ function clear() {
 }
 
 // A single listener set covers all current and future cards.
-document.addEventListener('click', event => {
+document.addEventListener('click', (event) => {
   // The projected surface can expose a few pixels of the original hit area.
   if (event.target.matches('.tilt-track')) {
     event.target.querySelector('.api-player, .api-team-select')?.click();
   }
 });
 document.addEventListener('pointerover', follow);
-document.addEventListener('pointermove', follow, {passive:true});
-document.addEventListener('pointerout', event => {
+document.addEventListener('pointermove', follow, { passive: true });
+document.addEventListener('pointerout', (event) => {
   if (active && !active.contains(event.relatedTarget)) leave();
 });
 document.addEventListener('pointercancel', leave);
-document.addEventListener('scroll', measureActive, {passive:true});
+document.addEventListener('scroll', measureActive, { passive: true });
 window.addEventListener('resize', measureActive);
 window.addEventListener('blur', clear);
 document.addEventListener('visibilitychange', clear);
