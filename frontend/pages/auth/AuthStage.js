@@ -1,4 +1,5 @@
 import { routeStore } from '../../js/core/router.js';
+import { homeTransition } from './HomeTransition.js';
 import { createAuthVisual } from './AuthVisual.js';
 
 // Both route sections stay mounted. Only the artwork and form transforms
@@ -21,6 +22,7 @@ export function mountAuthStage() {
   const visual = createAuthVisual(stage, home);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const viewport = window.visualViewport;
+  let route, flight;
   let active = -1,
     frame = 0,
     moving = false,
@@ -37,6 +39,7 @@ export function mountAuthStage() {
   }
   function updatePointer(event) {
     if (
+      flight ||
       moving ||
       reduced.matches ||
       portrait ||
@@ -53,7 +56,7 @@ export function mountAuthStage() {
     if (x || y) schedule();
   }
   function schedule() {
-    if (!frame && active >= 0) frame = requestAnimationFrame(tick);
+    if (!flight && !frame && active >= 0) frame = requestAnimationFrame(tick);
   }
   function settle(focus) {
     moving = false;
@@ -99,8 +102,7 @@ export function mountAuthStage() {
     });
     schedule();
   }
-  function resize() {
-    if (active < 0) return;
+  function layout() {
     width = stage.clientWidth;
     height = Math.min(window.innerHeight, Math.round(viewport?.height || window.innerHeight));
     if (!width || !height) return;
@@ -109,34 +111,54 @@ export function mountAuthStage() {
     portrait = width <= 740 || width < window.innerHeight * 0.96;
     stage.toggleAttribute('data-portrait', portrait);
     visual.resize(width, height, portrait);
+  }
+  function resize() {
+    if (flight) {
+      flight.invalidate();
+      return;
+    }
+    if (active < 0) return;
+    layout();
     if (!moving) visual.draw(active);
     const field = stage.querySelector('input:focus,select:focus');
     if (field) field.scrollIntoView({ block: 'nearest' });
   }
   const themes = new MutationObserver(() => {
-    if (active >= 0) visual.theme();
+    if (!flight && active >= 0) visual.theme();
   });
-  function sync() {
-    const next = panels.findIndex((panel) => panel.id === routeStore.get());
-    if (next === active) return;
-    const previous = active;
-    active = next;
-    cancelAnimationFrame(frame);
-    frame = 0;
-    x = y = 0;
-    resetPointer();
-    stage.style.opacity = '';
+  function complete(focus = true) {
+    flight = null;
     stage.hidden = active < 0;
     if (active < 0) {
       themes.disconnect();
       window.removeEventListener('resize', resize);
       viewport?.removeEventListener('resize', resize);
       viewport?.removeEventListener('scroll', resize);
-      settle(false);
-      return;
-    }
-    if (previous < 0) {
+      if (focus && route === 'dashboard')
+        document.querySelector('.masthead .brand')?.focus({ preventScroll: true });
+    } else {
       visual.theme();
+      resize();
+    }
+    settle(focus);
+  }
+  function sync() {
+    const destination = routeStore.get();
+    if (destination === route) return;
+    const source = route;
+    flight?.finish();
+    route = destination;
+    const next = panels.findIndex((panel) => panel.id === route);
+    if (next === active) return;
+    const previous = active;
+    active = next;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    const offset = [x, y];
+    x = y = 0;
+    resetPointer();
+    if (previous < 0) {
+      stage.hidden = false;
       themes.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-theme', 'data-club'],
@@ -144,8 +166,22 @@ export function mountAuthStage() {
       window.addEventListener('resize', resize);
       viewport?.addEventListener('resize', resize);
       viewport?.addEventListener('scroll', resize);
-      resize();
-      settle(true);
+    }
+    if (active < 0 || previous < 0) {
+      const travel = source === 'dashboard' || route === 'dashboard';
+      if (moving) settle(false);
+      if (travel && !reduced.matches) {
+        const panel = panels[active < 0 ? previous : active];
+        flight = homeTransition({
+          stage,
+          visual,
+          panel,
+          offset,
+          toHome: active < 0,
+          resize: layout,
+          done: complete,
+        });
+      } else complete();
       return;
     }
     if (moving) {
@@ -163,9 +199,13 @@ export function mountAuthStage() {
     start = performance.now();
     schedule();
   }
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) flight?.finish();
+  });
   stage.addEventListener('pointermove', updatePointer);
   stage.addEventListener('pointerleave', rest);
   stage.addEventListener('focusin', rest);
   routeStore.subscribe(sync);
   sync();
+  return { whenIdle: () => flight?.settled };
 }

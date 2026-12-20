@@ -79,7 +79,7 @@ function SmsInstructions({ session, phone, seconds }) {
   );
 }
 
-export function AuthPage({ mode = 'login' }) {
+export function AuthPage({ mode = 'login', onAuthenticated }) {
   const signup = mode === 'signup';
   const visible = useRoute() === mode;
   const [email, setEmail] = useState(''),
@@ -170,11 +170,22 @@ export function AuthPage({ mode = 'login' }) {
         await request('/api/auth', { action: 'verifyCode', email, channel, code });
       else if (signup) await auth.signUp({ ...details, sessionId: session.sessionId });
       else await auth.signIn(email, password);
-      // Set the destination before reloading, even when opened with a query string.
-      history.replaceState(null, '', '/#dashboard');
-      location.reload();
+      // Reuse the account read that used to run on reload. The POST alone
+      // doesn't prove the browser accepted the session cookie.
+      const current = await request('/api/account');
+      if (!current.user) throw Error('Your session could not be confirmed. Please log in again.');
+      setBusy(false);
+      await onAuthenticated(mode, current);
     } catch (error) {
       setMessage(error.message);
+      if (
+        panel.current?.closest('.active') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        panel.current.animate?.(
+          [0, -4, 4, -2, 2, 0].map((x) => ({ translate: x + 'px 0' })),
+          { duration: 300 }
+        );
     } finally {
       inFlight.current = false;
       setBusy(false);

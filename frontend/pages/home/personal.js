@@ -20,10 +20,8 @@ const el = (tag, cls, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const account = accountStore.get(),
-  signed = !!account.user;
-let prefs = initialPreferences(account),
-  tab = 'players',
+let account, signed, prefs, writer, savedText, interrupted;
+let tab = 'players',
   browsing = false;
 const modal = el('dialog', 'personal-dialog');
 modal.setAttribute('aria-labelledby', 'personal-title');
@@ -62,11 +60,9 @@ modal.onclose = () => {
   writer.flush();
 };
 
-const savedText = signed ? 'Saved to your account.' : 'Saved in this browser.';
-status.textContent = savedText;
-const interrupted = account.pending && preferences(account.pending);
 let saving = false;
-async function persist(next) {
+async function persist(next, owner) {
+  if (owner !== account) return;
   if (!signed) return localStorage.setItem('court-guest', JSON.stringify(next));
   if (next === interrupted) {
     // Only recheck after interrupted navigation. Ordinary loads need no extra read.
@@ -75,7 +71,8 @@ async function persist(next) {
       signal: AbortSignal.timeout(30000),
       cache: 'no-store',
     }).then((r) => r.json());
-    if (!current.user || current.user.email !== account.user.email) throw Error('Session changed');
+    if (owner !== account || !current.user || current.user.email !== owner.user.email)
+      throw Error('Session changed');
     if (JSON.stringify(preferences(current.preferences)) === JSON.stringify(next)) return;
   }
   const response = await fetch('/api/preferences', {
@@ -88,41 +85,50 @@ async function persist(next) {
   if (!response.ok || !(await response.json()).ok) throw Error('Save failed');
 }
 let errorTimer;
-const writer = preferenceWriter(prefs, persist, (next, state) => {
-  saving = state === 'pending';
-  const favoritesChanged = next.teams !== prefs.teams || next.players !== prefs.players;
-  const themeChanged =
-    next.theme !== prefs.theme ||
-    next.themeTeam !== prefs.themeTeam ||
-    next.appearance !== prefs.appearance;
-  prefs = next;
-  status.textContent =
-    state === 'error'
-      ? 'Could not save your changes. Please try again.'
-      : state === 'pending'
-        ? ''
-        : savedText;
-  status.setAttribute('aria-busy', String(saving));
-  if (saving) status.append(loader('Saving preferences…', { size: 'small', variant: 'inline' }));
-  status.classList.toggle('ui-error', state === 'error');
-  error.hidden = true;
-  if (state === 'error' && !modal.open) {
-    error.textContent = status.textContent;
-    error.hidden = false;
-    clearTimeout(errorTimer);
-    errorTimer = setTimeout(() => (error.hidden = true), 5000);
-  }
-  if (themeChanged) {
-    applyTheme(prefs);
-    syncTheme();
-  }
-  if (favoritesChanged) {
-    render();
-    syncTeam();
-    drawOptions();
-    syncButtons();
-  }
-});
+function createWriter(owner) {
+  return preferenceWriter(
+    prefs,
+    (next) => persist(next, owner),
+    (next, state) => {
+      if (owner !== account) return;
+      saving = state === 'pending';
+      const favoritesChanged = next.teams !== prefs.teams || next.players !== prefs.players;
+      const themeChanged =
+        next.theme !== prefs.theme ||
+        next.themeTeam !== prefs.themeTeam ||
+        next.appearance !== prefs.appearance;
+      prefs = next;
+      status.textContent =
+        state === 'error'
+          ? 'Could not save your changes. Please try again.'
+          : state === 'pending'
+            ? ''
+            : savedText;
+      status.setAttribute('aria-busy', String(saving));
+      if (saving)
+        status.append(loader('Saving preferences…', { size: 'small', variant: 'inline' }));
+      status.classList.toggle('ui-error', state === 'error');
+      error.hidden = true;
+      if (state === 'error' && !modal.open) {
+        error.textContent = status.textContent;
+        error.hidden = false;
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(() => (error.hidden = true), 5000);
+      }
+      if (themeChanged) {
+        applyTheme(prefs);
+        syncTheme();
+      }
+      if (favoritesChanged) {
+        render();
+        syncTeam();
+        drawOptions();
+        syncButtons();
+      }
+    }
+  );
+}
+
 window.addEventListener('pagehide', () => {
   if (signed && saving) rememberPending(account.user, prefs);
   writer.flush();
@@ -415,8 +421,26 @@ window.addEventListener('court-data', () => {
   if (modal.open) drawOptions();
 });
 window.addEventListener('court-schedule', () => updateTeamHero(selectedTeam(prefs)));
-if (interrupted) writer.update(interrupted, true);
-render();
-syncTheme();
-syncButtons();
+// Bind a new writer to each session so guest edits and delayed saves
+// cannot replace the signed-in account's preferences.
+function syncAccount() {
+  account = accountStore.get();
+  signed = !!account.user;
+  prefs = initialPreferences(account);
+  interrupted = account.pending && preferences(account.pending);
+  writer = createWriter(account);
+  saving = false;
+  savedText = signed ? 'Saved to your account.' : 'Saved in this browser.';
+  status.textContent = savedText;
+  status.setAttribute('aria-busy', 'false');
+  status.classList.remove('ui-error');
+  error.hidden = true;
+  if (interrupted) writer.update(interrupted, true);
+  applyTheme(prefs);
+  syncTheme();
+  render();
+  syncButtons();
+}
+accountStore.subscribe(syncAccount);
+syncAccount();
 if (signed && (prefs.players.length || prefs.teams.length)) window.CourtData?.refreshFavorites();

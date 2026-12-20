@@ -45,10 +45,25 @@ try {
     await import(`../${file}`);
   connectRouter();
   window.navigate(location.hash.slice(1) || 'dashboard');
-  mountAuthStage();
-  for (const mode of ['login', 'signup']) {
-    createRoot(document.querySelector('#' + mode + ' .auth-mount')).render(h(AuthPage, { mode }));
+  const stage = mountAuthStage();
+  const forms = ['login', 'signup'].map((mode) => ({
+    mode,
+    root: createRoot(document.querySelector('#' + mode + ' .auth-mount')),
+  }));
+  let revision = 0;
+  function renderForms() {
+    for (const { mode, root } of forms)
+      root.render(h(AuthPage, { mode, key: revision, onAuthenticated }));
   }
+  async function onAuthenticated(mode, current) {
+    accountStore.set({ ...current, pending: takePending(current.user) });
+    if (location.hash === '#' + mode) window.navigate('dashboard');
+    await stage.whenIdle();
+    // Dispose both forms, including any credentials and verification timers.
+    revision++;
+    renderForms();
+  }
+  renderForms();
   document.addEventListener('click', async (event) => {
     const button = event.target.closest('.sign-out');
     if (!button) return;

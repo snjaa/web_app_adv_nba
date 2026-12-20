@@ -269,6 +269,7 @@ import { validUsername } from '../../js/core/signup-rules.js';
     )
       navigate(id);
   });
+  accountStore.subscribe(() => load(accountStore.get()).catch(() => {}));
   renderAccount();
   load(accountStore.get()).catch(() => {});
   document.body.dataset.page = document.querySelector('.view.active')?.id || 'dashboard';

@@ -149,7 +149,17 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     let status = 'PENDING';
     const sessionId = crypto.randomUUID();
     const sms = t.mock.method(globalThis, 'fetch', async (url, options) => {
-      if (url === 'https://api.verify.mn/sessions/' + sessionId) return Response.json({ status });
+      const sessionUrl = 'https://api.verify.mn/sessions/' + sessionId;
+      if (url === sessionUrl) return Response.json({ sessionStatus: status });
+      if (url === sessionUrl + '/phone') {
+        assert.equal(status, 'VERIFIED');
+        assert.equal(options.headers.Authorization, 'Bearer test');
+        return Response.json({
+          sessionId,
+          phone: fields.phone.slice(4),
+          verifiedAt: new Date().toISOString(),
+        });
+      }
       assert.equal(url, 'https://api.verify.mn/sessions');
       const payload = JSON.parse(options.body);
       assert.equal(payload.phone, fields.phone.slice(4));

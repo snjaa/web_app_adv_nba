@@ -391,3 +391,66 @@ body:is([data-page='login'], [data-page='signup']) > :is(.app, .skip) {
     width: 16px;
   }
 }
+
+/* Only during the shared flight are both real routes painted together. */
+body[data-home-flight] {
+  overflow: hidden;
+}
+body[data-home-flight] > .app {
+  display: block;
+  pointer-events: none;
+}
+body[data-home-flight] .app .api-seasonbar {
+  display: flex;
+}
+body[data-home-flight] #dashboard {
+  display: block;
+}
+body[data-home-flight] .auth-stage {
+  z-index: 1000;
+  background: transparent;
+  pointer-events: none;
+}
+body[data-home-flight] .auth-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  opacity: var(--flight-veil, 1);
+}
+body[data-home-flight] .auth-stage [data-flight-panel] {
+  display: flex;
+  will-change: transform, opacity;
+}
+.auth-landing {
+  fill: none;
+  stroke: var(--court);
+  stroke-width: 2;
+}
+body[data-home-flight] .app {
+  & .masthead {
+    opacity: var(--enter-nav);
+  }
+  & .brand-symbol {
+    opacity: var(--enter-mark);
+  }
+  & .brand > span + span {
+    opacity: var(--enter-word);
+  }
+  & :is(.topbar, .api-seasonbar, #dashboard > .sectionhead) {
+    opacity: var(--enter-tools);
+    translate: 0 calc((1 - var(--enter-tools)) * 12px);
+  }
+  & #dashboard > .editorial-hero {
+    opacity: var(--enter-hero);
+  }
+  & #dashboard > .my-courtside {
+    opacity: var(--enter-favorites);
+    translate: 0 calc((1 - var(--enter-favorites)) * 14px);
+  }
+  & #dashboard > :is(.club-shortcuts, .api-two, .api-card),
+  & .footer {
+    opacity: var(--enter-cards);
+    translate: 0 calc((1 - var(--enter-cards)) * 16px);
+  }
+}

@@ -15,7 +15,8 @@ test('Verify sessions are bound to the signup, expire and can only be used once'
     status = 'PENDING',
     conflict = true;
   t.mock.method(Date, 'now', () => now);
-  const sessions = new Set();
+  const sessions = new Map();
+  let wrongPhone = true;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === 'https://api.verify.mn/sessions') {
       assert.equal(options.headers.Authorization, 'Bearer test');
@@ -26,11 +27,22 @@ test('Verify sessions are bound to the signup, expire and can only be used once'
         return new Response(null, { status: 409 });
       }
       const sessionId = crypto.randomUUID();
-      sessions.add(url + '/' + sessionId);
+      sessions.set(url + '/' + sessionId, { sessionId, phone: payload.phone });
       return Response.json(
         { ...payload, sessionId, shortcode: '144773', expiresAt: new Date(now + 300000) },
         { status: 201 }
       );
+    }
+    if (url.endsWith('/phone')) {
+      const session = sessions.get(url.slice(0, -'/phone'.length));
+      assert.ok(session);
+      assert.equal(status, 'VERIFIED');
+      assert.equal(options.headers.Authorization, 'Bearer test');
+      return Response.json({
+        sessionId: session.sessionId,
+        phone: wrongPhone ? '99112299' : session.phone,
+        verifiedAt: new Date(now).toISOString(),
+      });
     }
     assert.ok(sessions.has(url));
     return Response.json({ status });
@@ -61,6 +73,8 @@ test('Verify sessions are bound to the signup, expire and can only be used once'
   assert.equal((await request(second)).status, 400);
   const last = await start();
   assert.equal((await request({ ...last, email: 'else@example.test' })).status, 400);
+  assert.equal((await request(last)).status, 400);
+  wrongPhone = false;
   const outcomes = await Promise.all([request(last), request(last)]);
   assert.equal(outcomes.filter((r) => r === null).length, 1);
   assert.equal(outcomes.filter((r) => r?.status === 400).length, 1);

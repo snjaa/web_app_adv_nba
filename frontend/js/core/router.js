@@ -6,6 +6,14 @@ export const useRoute = () => useStore(routeStore);
 export function connectRouter() {
   const previous = window.navigate;
   window.navigate = (id) => {
+    // The legacy router replaces hashes. Keep Home in history on explicit
+    // auth entry, without adding entries when handling back/forward.
+    if (
+      currentRoute() === 'dashboard' &&
+      routeStore.get() === 'dashboard' &&
+      (id === 'login' || id === 'signup')
+    )
+      history.pushState(null, '', '#' + id);
     previous(id);
     routeStore.set(currentRoute());
   };

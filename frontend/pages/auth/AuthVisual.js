@@ -98,6 +98,7 @@ export function createAuthVisual(stage, home) {
   const art = Object.fromEntries(
     [...svg.querySelectorAll('[id]')].map((node) => [node.id.slice(5), node])
   );
+  let palette;
   function theme() {
     const root = document.documentElement;
     const styles = getComputedStyle(root);
@@ -124,6 +125,9 @@ export function createAuthVisual(stage, home) {
     };
     for (const [key, value] of Object.entries(paint)) stage.style.setProperty('--' + key, value);
     art.stamp.textContent = root.dataset.club || 'IQ';
+    const tokens = ['--surface', '--surface-soft', '--text', '--text-muted', '--line'];
+    palette = { paint, form: tokens.map((key) => [key, styles.getPropertyValue(key)]) };
+    return palette;
   }
 
   let w, h, mobile, wide, split, scale, side;
@@ -229,5 +233,13 @@ export function createAuthVisual(stage, home) {
     attrs(art.spin, { transform: `rotate(${-28 + 368 * motion + dx * 0.64})` });
     return { right, opacity: 1 - ease((q - 0.09) / 0.25), edge };
   }
-  return { resize, draw, theme };
+  return {
+    resize,
+    draw,
+    theme,
+    art,
+    get palette() {
+      return palette;
+    },
+  };
 }
