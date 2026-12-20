@@ -23,7 +23,7 @@ function PlayerResult({ player, active, optionId, onChoose }) {
   );
 }
 
-export function PlayerSearch({ side, other, options, index, onSelect }) {
+export function PlayerSearch({ side, other, options, index, onSelect, triggerLabel }) {
   const dialog = useRef();
   const input = useRef();
   const list = useRef();
@@ -74,7 +74,7 @@ export function PlayerSearch({ side, other, options, index, onSelect }) {
       'button',
       {
         type: 'button',
-        className: 'duel-trigger',
+        className: triggerLabel ? 'menu duel-trigger' : 'duel-trigger',
         'aria-haspopup': 'dialog',
         'aria-label': 'Search players to replace ' + side.name,
         onClick: () => {
@@ -84,8 +84,8 @@ export function PlayerSearch({ side, other, options, index, onSelect }) {
           setOpen(true);
         },
       },
-      h('span', null, side.name),
-      h('i', { className: 'duel-lens', 'aria-hidden': true })
+      h('span', null, triggerLabel || side.name),
+      h('i', { className: triggerLabel ? 'down' : 'duel-lens', 'aria-hidden': true })
     ),
     h(
       'dialog',

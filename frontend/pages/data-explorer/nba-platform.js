@@ -1,3 +1,4 @@
+import { createPredictions } from './predictions.js';
 import { playerDirectory, careerTable } from './directory.js';
 import { createDraft } from './draft.js';
 import {
@@ -123,8 +124,6 @@ import { accountStore } from '../../js/core/account.js';
     lineups: null,
     lineupTab: 'Overview',
     duel: ['', ''],
-    predictPlayer: '',
-    opponent: '',
   };
   function name(t) {
     return [t?.market, t?.name].filter(Boolean).join(' ') || 'Unknown team';
@@ -1094,78 +1093,21 @@ import { accountStore } from '../../js/core/account.js';
     unmountLineup?.();
     unmountLineup = null;
   }
+  let predictions;
   function renderPredict() {
-    const root = title(
-      'predict',
-      'Player Projections',
-      'A transparent baseline from actual season averages, adjusted for opponent points allowed.'
-    );
-    const items = poolItems();
-    if (!items.length) {
-      if (directoryPending()) root.append(loader('Loading predictions…'));
-      else message(root, 'Player data unavailable. Please try again later.');
-      return;
-    }
-    if (!pool.has(state.predictPlayer)) state.predictPlayer = items[0][0];
-    state.opponent ||= teamList[0]?.id;
-    const c = card('Choose a matchup');
-    c.append(
-      select('Player', items, state.predictPlayer, (v) => {
-        state.predictPlayer = v;
-        renderPredict();
-      }),
-      select('Opponent', teamItems(), state.opponent, (v) => {
-        state.opponent = v;
-        renderPredict();
-      })
-    );
-    root.append(c);
-    const p = pool.get(state.predictPlayer),
-      opp = teamData.get(state.opponent),
-      league = standingTeams().filter((t) => Number.isFinite(t.points_against)),
-      mean = league.length
-        ? league.reduce((s, t) => s + t.points_against, 0) / league.length
-        : null,
-      allowed = opp?.opponents?.average?.points,
-      factor = mean && allowed ? Math.max(0.85, Math.min(1.15, allowed / mean)) : null;
-    const box = card('Estimated per-game output');
-    if (
-      factor === null &&
-      (waiting('standings') || (!opp && !missingTeams.has(state.opponent) && directoryPending()))
-    ) {
-      box.append(loader('Loading matchup data…'));
-    } else if (factor === null) {
-      note(box, 'Opponent or league data is unavailable. Projection cannot be calculated.');
-    } else {
-      const rows = metrics.map(([k, l]) => [
-        l,
-        N(p.average?.[k]),
-        N(
-          Number.isFinite(p.average?.[k])
-            ? p.average[k] *
-                (new Set([
-                  'points',
-                  'three_points_made',
-                  'two_points_made',
-                  'free_throws_made',
-                ]).has(k)
-                  ? factor
-                  : 1)
-            : null
-        ),
-      ]);
-      box.append(table(['Statistic', 'Season average', 'Estimate'], rows));
-      note(
-        box,
-        `Scoring multiplier: opponent points allowed (${N(allowed)}) ÷ mean team points allowed (${N(mean)}), limited to 0.85–1.15. Shooting makes use the same multiplier; other statistics retain the season average. Not trained or validated; no injury or lineup adjustment.`
-      );
-      note(
-        box,
-        `Sample: ${p.total?.games_played ?? '—'} games · ${label()}. This is an exploratory estimate, not an official prediction.`
-      );
-    }
-    root.append(box);
-    syncProgress();
+    predictions ??= createPredictions(sections.predict, seasonControls);
+    predictions({
+      label: label(),
+      archive: usesArchive,
+      pending: directoryPending() || waiting('standings'),
+      failed,
+      pool,
+      items: poolItems(),
+      badges,
+      teams: teamList,
+      feeds: teamData,
+      standings: standingTeams(),
+    });
   }
   const draftView = createDraft(sections.draft, showProfile, (id) => api('roster', { team: id }));
   const renderers = {
@@ -1335,7 +1277,12 @@ import { accountStore } from '../../js/core/account.js';
         if (!jobs.has('team:' + id)) teamFeed(id);
       }
     }
-    for (const t of teamList) {
+    // Show the reference matchup early without issuing any extra requests.
+    const directory =
+      activeView() === 'predict'
+        ? [...teamList].sort((a, b) => Number(b.alias === 'LAL') - Number(a.alias === 'LAL'))
+        : teamList;
+    for (const t of directory) {
       if (generation !== version || !needsDirectory()) return;
       if (teamData.has(t.id) || missingTeams.has(t.id)) continue;
       await (jobs.get('team:' + t.id) || teamFeed(t.id));
