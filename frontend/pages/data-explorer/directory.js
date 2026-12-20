@@ -1,4 +1,5 @@
-import { pageOf, sortCareer, columns, value } from './directory-model.js';
+import { request } from '../../js/services/api.js';
+import { sortCareer, columns, value } from './directory-model.js';
 import { teamLogoUrl } from '../../js/core/theme.js';
 import { loader } from '../../js/components/LoadingIndicator.js';
 
@@ -100,7 +101,7 @@ function filterMenu(title, onChange) {
   return { wrapper, set };
 }
 
-export function playerDirectory({ root, filters, playerCard }) {
+export function playerDirectory({ root, filters, playerCard, season, stage, setClubs, clearPage }) {
   const tools = node('div', 'directory-tools'),
     field = node('label', 'directory-field');
   const input = node('input', 'formcontrol');
@@ -109,14 +110,19 @@ export function playerDirectory({ root, filters, playerCard }) {
   input.placeholder = 'Search by name';
   input.setAttribute('aria-label', 'Search player name');
   field.append(node('span', 'directory-label', 'Player'), input);
+  input.maxLength = 100;
   let page = 1,
-    snapshot,
+    hasNext = false,
+    ready = false,
+    busy = false,
     clubs,
-    previousSlice = [];
+    controller,
+    timer;
   function filter(key, value) {
     filters[key] = value;
     page = 1;
-    draw();
+    hasNext = false;
+    load(1, key === 'query' ? 270 : 0);
   }
   input.oninput = () => filter('query', input.value);
   const team = filterMenu('Team', (v) => filter('team', v));
@@ -149,14 +155,12 @@ export function playerDirectory({ root, filters, playerCard }) {
       b.type = 'button';
       b.setAttribute('aria-label', direction < 0 ? 'Previous page' : 'Next page');
       b.onclick = () => {
-        page += direction;
-        draw();
+        if (busy) return;
+        load(page + direction);
         if (bottom) {
           top.nav.scrollIntoView({ block: 'start' });
-          const target = direction < 0 ? top.prev : top.next;
-          (target.disabled ? (direction < 0 ? top.next : top.prev) : target).focus({
-            preventScroll: true,
-          });
+          top.nav.tabIndex = -1;
+          top.nav.focus({ preventScroll: true });
         }
       };
       return b;
@@ -170,48 +174,98 @@ export function playerDirectory({ root, filters, playerCard }) {
     bottom = pager(true);
   tools.append(top.nav);
   root.append(tools, status, grid, bottom.nav);
-  function draw() {
-    const { players, pending, unavailable } = snapshot;
-    const { pages, current, rows } = pageOf(players, filters, page);
-    page = current;
+
+  function controls() {
+    root.setAttribute('aria-busy', String(busy));
     for (const p of [top, bottom]) {
-      p.label.textContent = page + ' / ' + pages;
-      p.prev.disabled = page === 1;
-      p.next.disabled = page === pages;
-      p.nav.hidden = pages <= 1;
+      p.label.textContent = 'Page ' + page;
+      p.prev.disabled = busy || page === 1;
+      p.next.disabled = busy || !hasNext;
+      p.nav.hidden = page === 1 && !hasNext;
     }
-    status.hidden = !!rows.length;
-    if (!rows.length && pending) {
-      if (!status.querySelector('.dribble')) status.replaceChildren(loader('Loading players…'));
-    } else {
-      status.textContent = rows.length
-        ? ''
-        : unavailable
-          ? 'Player data is unavailable for this season.'
-          : 'No players match these filters.';
-    }
-    if (
-      previousSlice.length === rows.length &&
-      rows.every((p, i) => previousSlice[i] === p.average)
-    )
-      return;
-    previousSlice = rows.map((p) => p.average);
-    grid.replaceChildren(...rows.map(playerCard));
   }
-  return (data) => {
-    snapshot = data;
-    if (clubs !== data.teams) {
-      clubs = data.teams;
-      if (!clubs.some((t) => t.id === filters.team)) filters.team = 'all';
-      team.set(
-        [
-          ['all', 'All teams'],
-          ...clubs.map((t) => [t.id, [t.market, t.name].filter(Boolean).join(' '), () => crest(t)]),
-        ],
-        filters.team
-      );
+  function fillTeams(list) {
+    clubs = list;
+    setClubs(list);
+    team.set(
+      [
+        ['all', 'All teams'],
+        ...list.map((t) => [t.id, [t.market, t.name].filter(Boolean).join(' '), () => crest(t)]),
+      ],
+      filters.team
+    );
+  }
+  function cancel() {
+    clearTimeout(timer);
+    controller?.abort();
+    busy = false;
+    root.setAttribute('aria-busy', 'false');
+  }
+  function load(target, delay = 0) {
+    cancel();
+    controller = new AbortController();
+    const { signal } = controller;
+    ready = false;
+    busy = true;
+    controls();
+    clearPage();
+    grid.replaceChildren();
+    status.hidden = false;
+    status.replaceChildren(loader('Loading players…'));
+    const params = new URLSearchParams({
+      type: 'players',
+      season,
+      stage,
+      page: target,
+      team: filters.team,
+      position: filters.position,
+      query: filters.query.trim(),
+    });
+    if (!clubs) params.set('clubs', '1');
+    async function fetchPage(attempt = 0) {
+      try {
+        const result = await request('/api/nba?' + params, undefined, { signal });
+        if (signal.aborted) return;
+        if (result.pending) {
+          if (attempt >= 8) throw Error('Season data is still loading. Please retry.');
+          timer = setTimeout(() => fetchPage(attempt + 1), 1100);
+          return;
+        }
+        const data = result.data;
+        if (data.clubs) fillTeams(data.clubs);
+        if (!data.players.length && target > 1) {
+          load(1);
+          return;
+        }
+        const cards = data.players.map(playerCard);
+        page = data.page;
+        hasNext = data.hasNext;
+        grid.replaceChildren(...cards);
+        status.hidden = cards.length > 0;
+        status.textContent = cards.length ? '' : 'No players match these filters.';
+        ready = true;
+      } catch (error) {
+        if (signal.aborted) return;
+        const retry = node('button', 'pillbtn', 'Retry');
+        retry.type = 'button';
+        retry.onclick = () => load(target);
+        status.replaceChildren(
+          node('p', '', error.name === 'TimeoutError' ? 'Request timed out.' : error.message),
+          retry
+        );
+      }
+      busy = false;
+      controls();
     }
-    draw();
+    if (delay) timer = setTimeout(fetchPage, delay);
+    else fetchPage();
+  }
+  team.set([['all', 'All teams']], 'all');
+  return {
+    show() {
+      if (!ready && !busy) load(page);
+    },
+    cancel,
   };
 }
 

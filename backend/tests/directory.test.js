@@ -1,28 +1,115 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pageOf, sortCareer } from '../../frontend/pages/data-explorer/directory-model.js';
+import { sortCareer } from '../../frontend/pages/data-explorer/directory-model.js';
 import { gameDays } from '../../frontend/pages/live-replay/game-picker.js';
 
-test('Player pages contain 20 distinct players and apply filters before pagination', () => {
+import worker from '../../cloudflare/worker.js';
+import { nbaAPI } from '../services/nba.service.js';
+import { nbaRoutes } from '../routes/nba.routes.js';
+
+const url = 'https://court.example/api/nba?type=players&season=2026&stage=REG';
+test('Player pages require authentication on both servers and reject invalid parameters', async () => {
+  assert.equal((await worker.fetch(new Request(url), {}, {})).status, 401);
+  let statusCode;
+  await nbaRoutes({
+    url: new URL(url),
+    req: { method: 'GET' },
+    res: {
+      writeHead(n) {
+        statusCode = n;
+      },
+      setHeader() {},
+      end() {},
+    },
+  });
+  assert.equal(statusCode, 401);
+  for (const param of [
+    'page=0',
+    'page=1.2',
+    'page=-1',
+    'position=invalid',
+    'query=' + 'a'.repeat(101),
+  ])
+    assert.equal((await nbaAPI(new Request(url + '&' + param), {}, {})).status, 400);
+});
+
+test('Players API stops early, limits rows, deduplicates trades and filters before paging', async (t) => {
+  const clubs = Array.from({ length: 30 }, (_, i) => ({
+    id: 'team' + i,
+    alias: 'T' + i,
+    market: 'City ' + String(i).padStart(2, '0'),
+    name: 'Club',
+  }));
   const players = Array.from({ length: 545 }, (_, i) => ({
     id: String(i),
     full_name: i === 544 ? 'Luka Dončić' : 'Player ' + i,
     position: i % 2 ? 'C' : 'G-F',
-    records: new Map([[i === 544 ? 'DAL' : 'DET', {}]]),
-    average: { points: i },
+    average: { points: i, minutes: 40 },
+    total: { games_played: 5 },
   }));
-  const filters = { team: 'all', query: '', position: 'all' };
-  const first = pageOf(players, filters, 1);
-  assert.equal(first.pages, 28);
-  assert.equal(first.rows.length, 20);
-  const items = Array.from({ length: 28 }, (_, i) => pageOf(players, filters, i + 1).rows).flat();
-  assert.equal(new Set(items).size, 545);
-  assert.equal(pageOf(players, filters, 29).rows.length, 5);
-  const found = pageOf(players, { team: 'DAL', query: 'Doncic', position: 'G' }, 8);
-  assert.equal(found.current, 1);
-  assert.deepEqual(found.rows, [players.at(-1)]);
-  assert.equal(pageOf(players, { ...filters, query: 'zzz' }, 1).rows.length, 0);
+  const stats = new Map(
+    clubs.map(({ id }, i) => [id, { id, players: players.slice(i * 19, i * 19 + 19) }])
+  );
+  stats.get('team2').players.unshift(players[0]);
+  const keys = new Map(),
+    visited = [];
+  const env = {
+    SPORTRADAR_API_KEY: 'test',
+    NBA_CACHE: {
+      async get(key) {
+        if (key.endsWith('hierarchy.json'))
+          return { data: { conferences: [{ divisions: [{ teams: clubs }] }] } };
+        if (key.endsWith('statistics.json')) {
+          const team = key.split('/').at(-2);
+          visited.push(team);
+          return { data: stats.get(team) };
+        }
+        return keys.get(key) ?? null;
+      },
+      async put(key, body) {
+        keys.set(key, JSON.parse(body));
+      },
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Unexpected provider request');
+  });
+  async function load(params) {
+    const r = await nbaAPI(new Request(url + '&' + params), env, { waitUntil() {} });
+    assert.equal(r.status, 200);
+    const { data } = await r.json();
+    assert.ok(data.players.length <= 20);
+    return data;
+  }
+  const first = await load('page=1&clubs=1&limit=999');
+  assert.equal(first.clubs.length, 30);
+  assert.equal(first.players.length, 20);
+  assert.equal(first.players[0].average.minutes, undefined);
+  assert.deepEqual(visited, ['team0', 'team1']);
+  const second = await load('page=2');
+  assert.deepEqual(visited, ['team0', 'team1', 'team2']);
+  assert.deepEqual((await load('page=1')).players, first.players);
+  assert.equal(visited.length, 3);
+  assert.equal(second.clubs, undefined);
+  const found = await load('team=team28&query=doncic&position=G');
+  assert.equal(visited.at(-1), 'team28');
+  assert.equal(found.players[0].id, '544');
+  assert.equal(found.hasNext, false);
+  const all = [];
+  for (let page = 1; page <= 28; page++) {
+    const result = await load('page=' + page);
+    assert.equal(result.hasNext, page < 28);
+    assert.equal(result.players.length, page === 28 ? 5 : 20);
+    all.push(...result.players.map((p) => p.id));
+  }
+  assert.equal(new Set(all).size, 545);
+  assert.equal((await load('query=zzz')).players.length, 0);
+  assert.equal(
+    (await load('position=C')).players.every((p) => p.position === 'C'),
+    true
+  );
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('Season stats sort numerically in both directions with missing data last', () => {

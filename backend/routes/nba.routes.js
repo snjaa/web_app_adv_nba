@@ -33,7 +33,7 @@ export async function nbaRoutes({ url, req, res, user }) {
     req.method === 'GET' &&
     nbaPath(url) &&
     !user &&
-    ['profile', 'roster', 'standings', 'team-stats', 'injuries', 'hierarchy'].includes(
+    ['players', 'profile', 'roster', 'standings', 'team-stats', 'injuries', 'hierarchy'].includes(
       url.searchParams.get('type')
     )
   ) {

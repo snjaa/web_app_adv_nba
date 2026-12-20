@@ -1,4 +1,5 @@
 // NBA provider proxy: request validation, Sportradar fetch, and in-memory cache.
+import { playerPage } from './player-pages.js';
 import { recentPerformances } from './recent-performances.js';
 const memory = new Map();
 let memoryBytes = 0;
@@ -31,6 +32,8 @@ export function nbaPath(url) {
     +season <= new Date().getUTCFullYear() + 1 &&
     ['REG', 'PRE', 'PST'].includes(stage)
   ) {
+    // Distinct local request keys keep Node's request coalescing page- and filter-specific.
+    if (kind === 'players') return 'players:' + url.search;
     if (['standings', 'leaders', 'season-schedule'].includes(kind))
       return `seasons/${season}/${stage}/${kind === 'season-schedule' ? 'schedule' : kind}.json`;
     if (kind === 'team-stats' && uuid(team))
@@ -244,6 +247,35 @@ export async function nbaAPI(request, env, ctx) {
   if (url.searchParams.get('type') === 'recent-performances') return recentResponse(env, ctx);
   const path = nbaPath(url);
   if (!path) return unavailable('Invalid NBA request', 400);
+  if (path.startsWith('players:')) {
+    const prefix = env.SPORTRADAR_API_KEY ? 'player-block:v1:' : 'player-block:archive-v1:';
+    return playerPage(url, (feed, onMiss) => readNBAFeed(feed, env, ctx, onMiss), {
+      peek(key) {
+        const hit = memory.get(prefix + key);
+        return hit?.until > Date.now() ? hit.body : null;
+      },
+      remember(key, rows) {
+        memoryResponse(prefix + key, rows, 300000);
+      },
+      async get(key) {
+        const hit = memory.get(prefix + key);
+        if (hit?.until > Date.now()) return hit.body;
+        const value = await kvGet(env, prefix + key, 'json');
+        const block = typeof value === 'string' ? JSON.parse(value) : value;
+        if (block) memoryResponse(prefix + key, block, 300000);
+        return block;
+      },
+      put(key, block) {
+        memoryResponse(prefix + key, block, 3600000);
+        kvPut(env, ctx, prefix + key, JSON.stringify(block), 3600);
+      },
+    });
+  }
+  return readNBAFeed(path, env, ctx);
+}
+
+let nextPlayerRead = 0;
+async function readNBAFeed(path, env, ctx, onPlayerMiss) {
   if (!env.SPORTRADAR_API_KEY) {
     return (
       (await archiveResponse(path, env, ctx)) ||
@@ -270,6 +302,16 @@ export async function nbaAPI(request, env, ctx) {
 
   let failure;
   try {
+    if (onPlayerMiss) {
+      // Match this project's provider pacing across successive page clicks.
+      // Cached reads do not wait or count toward the cold request budget.
+      onPlayerMiss();
+      const now = Date.now();
+      const wait = Math.max(0, nextPlayerRead - now);
+      if (wait > 6000) return unavailable('Player data is busy. Please retry.', 429);
+      nextPlayerRead = now + wait + 1050;
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    }
     const response = await fetch('https://api.sportradar.com/nba/trial/v8/en/' + path, {
       headers: { 'x-api-key': env.SPORTRADAR_API_KEY, accept: 'application/json' },
       signal: AbortSignal.timeout(18_000),

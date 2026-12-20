@@ -336,22 +336,35 @@ import { accountStore } from '../../js/core/account.js';
     return area;
   }
   let updatePlayers;
+  const visiblePlayers = new Map();
   function renderPlayers() {
+    if (!ready || !accountStore.get().user) return;
     if (!updatePlayers) {
       const root = title('players', 'Player Explorer', '');
       root.querySelector('.pagelead').remove();
       updatePlayers = playerDirectory({
         root,
         filters: state,
-        playerCard: (p) => tiltCard(playerCard(p)),
+        season: year,
+        stage,
+        setClubs(clubs) {
+          if (!teamList.length) {
+            teamList = clubs;
+            teamList.forEach((t) => media.register(t, 'team'));
+          }
+        },
+        playerCard(p) {
+          const player = {
+            ...p,
+            records: new Map([[p.team, { average: p.average, total: p.total }]]),
+          };
+          visiblePlayers.set(p.id, player);
+          return tiltCard(playerCard(player));
+        },
+        clearPage: () => visiblePlayers.clear(),
       });
     }
-    updatePlayers({
-      players: [...pool.values()],
-      teams: teamList,
-      pending: directoryPending(),
-      unavailable: hierarchyFailed || failed > 0,
-    });
+    updatePlayers.show();
   }
   async function showProfile(id) {
     if (!accountStore.get().user) {
@@ -359,7 +372,11 @@ import { accountStore } from '../../js/core/account.js';
       return;
     }
     const known =
-      pool.get(id) || favoritePlayers.get(id) || leaderStats.get(id)?.player || media.resolve(id);
+      visiblePlayers.get(id) ||
+      pool.get(id) ||
+      favoritePlayers.get(id) ||
+      leaderStats.get(id)?.player ||
+      media.resolve(id);
     const title = playerName(known);
     const area = openDetail(title === 'Player' ? 'Player profile' : title, 'api-profile'),
       token = ++profileToken;
@@ -489,7 +506,7 @@ import { accountStore } from '../../js/core/account.js';
     } catch (e) {
       if (token === profileToken && area.isConnected) {
         area.replaceChildren(E('p', 'api-message', e.message));
-        const records = pool.get(id)?.records;
+        const records = pool.get(id)?.records || visiblePlayers.get(id)?.records;
         if (records?.size)
           area.append(
             careerChart(
@@ -1161,7 +1178,7 @@ import { accountStore } from '../../js/core/account.js';
     duel: renderDuel,
     predict: renderPredict,
   };
-  const directoryViews = new Set(['players', 'teams', 'duel', 'compare', 'predict']);
+  const directoryViews = new Set(['teams', 'duel', 'compare', 'predict']);
   // Jobs remain cached after settlement. Track completion separately so rejected
   // and empty feeds never look like a request that is still in progress.
   const settled = new Set();
@@ -1184,7 +1201,7 @@ import { accountStore } from '../../js/core/account.js';
   const progress = E('span', 'dribble-slot');
   function syncProgress() {
     const id = activeView();
-    if (id && id !== 'dashboard') {
+    if (id && id !== 'dashboard' && id !== 'players') {
       const busy = directoryViews.has(id)
         ? directoryPending()
         : id === 'standings' && waiting('standings');
@@ -1463,6 +1480,8 @@ import { accountStore } from '../../js/core/account.js';
     profileToken++;
     closeDetail();
     ready = true;
+    updatePlayers?.cancel();
+    visiblePlayers.clear();
     updatePlayers = null;
     state.team = 'all';
     renderVisible();
@@ -1475,6 +1494,7 @@ import { accountStore } from '../../js/core/account.js';
         loadView(id);
       } else {
         root.setAttribute('aria-busy', 'false');
+        if (id === 'players') updatePlayers?.cancel();
         if (id === 'compare') closeLineup();
         if (id === 'draft') draftView(false, teamList, false);
         if (detailDialog.open) closeDetail();

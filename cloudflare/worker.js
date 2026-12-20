@@ -1,7 +1,7 @@
 import { accountAPI, currentUser, privateJSON } from './account.js';
 import { nbaAPI, nbaPath } from '../backend/services/nba.service.js';
 
-const detailed = new Set(['profile', 'roster', 'standings', 'team-stats', 'injuries', 'hierarchy']);
+const detailed = new Set(['players', 'profile', 'roster', 'standings', 'team-stats', 'injuries', 'hierarchy']);
 const imagePath = /^\/assets\/((?:[\w-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|avif|gif|svg))$/i;
 
 async function imageResponse(request, key, bucket) {
