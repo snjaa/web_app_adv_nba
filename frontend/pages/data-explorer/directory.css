@@ -1,0 +1,548 @@
+/* Section controls use the same surfaces and team palette as the rest of the site. */
+.directory-tools,
+.directory-season,
+.player-pages,
+.directory-menu summary,
+.directory-options button,
+.draft-club,
+.draft-name,
+.career-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nba-data-view > .sectionhead {
+  flex-wrap: wrap;
+}
+.directory-season {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.directory-season select {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.api-card > .directory-season {
+  margin: 16px 0;
+}
+.directory-tools {
+  align-items: flex-end;
+  gap: 16px;
+  margin: 20px 0 26px;
+  flex-wrap: wrap;
+}
+.directory-field {
+  flex: 1 1 185px;
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+.directory-tools > .directory-field:first-child,
+.draft-tools > .directory-field:last-child {
+  flex-grow: 1.65;
+}
+.directory-label,
+.nba-center .nba-picker label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.directory-field .formcontrol,
+.directory-menu summary,
+.nba-picker .formcontrol,
+.directory-season select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 9px;
+  min-height: 46px;
+  font-size: 14px;
+  letter-spacing: normal;
+  padding: 8px 13px;
+  font-weight: 600;
+}
+.directory-field .formcontrol {
+  width: 100%;
+  min-width: 0;
+}
+.directory-field :is(input, select):focus,
+.directory-menu[open] summary {
+  border-color: var(--fan-primary);
+}
+.directory-menu {
+  position: relative;
+  min-width: 0;
+}
+.directory-menu summary {
+  cursor: pointer;
+  list-style: none;
+}
+.directory-menu summary::-webkit-details-marker {
+  display: none;
+}
+.directory-menu summary::after {
+  content: '';
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  margin: -3px 4px 0 auto;
+  flex-shrink: 0;
+}
+.directory-menu summary span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.directory-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(320px, 88vw);
+  z-index: 15;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 36px #14143020;
+  padding: 6px;
+  max-height: min(352px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.directory-options button,
+.page-arrow,
+.career-sort,
+.draft-name {
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+}
+.directory-options button {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 7px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.directory-options button:hover,
+.directory-options button:focus-visible {
+  background: var(--surface-soft);
+}
+.directory-options button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--fan-primary) 11%, var(--surface));
+  font-weight: 800;
+}
+.directory-options button[aria-pressed='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+.position-mark,
+.directory-crest,
+.draft-portrait {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 900;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.position-mark {
+  background: var(--fan-primary);
+  color: white;
+  font: 800 14px var(--display);
+  border-radius: 7px;
+}
+.directory-crest,
+.directory-crest img {
+  background: #fff;
+  color: #20202a;
+}
+.directory-crest img,
+.draft-portrait img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  inset: 0;
+}
+.player-pages {
+  flex: none;
+  gap: 11px;
+  scroll-margin-top: 22px;
+}
+.player-pages[hidden],
+.directory-message[hidden],
+.draft-scroll[hidden],
+.nba-picker [hidden] {
+  display: none !important;
+}
+.player-pages span {
+  font-weight: 800;
+  font-size: 14px;
+  min-width: 58px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.page-arrow {
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  height: 44px;
+  width: 44px;
+  text-align: center;
+  font: 600 21px/1 system-ui;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.page-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.page-arrow:not(:disabled):hover,
+.page-arrow:focus-visible {
+  color: white;
+  background: var(--fan-primary);
+  border-color: var(--fan-primary);
+}
+#players > .player-pages {
+  margin: 26px auto 30px;
+  justify-content: center;
+}
+.directory-message {
+  color: var(--text-muted);
+  padding: 40px 0;
+  text-align: center;
+}
+.account-personal {
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 22px;
+  margin-bottom: 26px;
+}
+.account-personal .pillbtn {
+  margin: 15px 0 0;
+}
+.nba-center .nba-picker {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.65fr 1.5fr 1.4fr;
+  gap: 12px;
+}
+.nba-center .nba-picker label,
+.nba-picker .formcontrol {
+  min-width: 0;
+}
+.nba-center .nba-picker select {
+  width: 100%;
+  padding: 8px;
+  font-size: 14px;
+}
+.career-scroll,
+.draft-scroll {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.career-table,
+.draft-table {
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  border-collapse: collapse;
+}
+.career-table :is(th, td) {
+  white-space: nowrap;
+  text-align: right;
+}
+.career-table .career-sort {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 34px;
+}
+.career-sort span {
+  font-size: 16px;
+  opacity: 0.6;
+}
+.career-table th[aria-sort] .career-sort span,
+.career-sort:hover span {
+  opacity: 1;
+}
+.career-table th[aria-sort] {
+  background: color-mix(in srgb, var(--fan-primary) 13%, var(--surface));
+}
+.career-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  color: var(--text);
+  z-index: 1;
+}
+.draft-tools > .directory-field:first-child {
+  flex-grow: 1;
+}
+.draft-note,
+.draft-source {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.draft-note {
+  margin: 0 0 16px;
+}
+.draft-source {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.draft-scroll {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.draft-table :is(th, td) {
+  padding: 12px 16px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.draft-table th {
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.draft-table tr:last-child td {
+  border-bottom: 0;
+}
+.draft-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface), var(--fan-primary) 5%);
+}
+.draft-table td:first-child b {
+  font: 900 23px/1 var(--display);
+  vertical-align: middle;
+}
+.draft-table td:first-child small,
+.draft-table .snapshot {
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  margin-left: 8px;
+}
+.draft-table .snapshot {
+  display: block;
+  padding-left: 29px;
+  font-size: 11px;
+}
+.draft-name {
+  font-weight: 800;
+}
+button.draft-name:hover {
+  text-decoration: underline;
+}
+span.draft-name {
+  cursor: default;
+}
+.draft-portrait {
+  width: 40px;
+  height: 40px;
+  font-size: 12px;
+}
+.draft-portrait img {
+  object-fit: cover;
+  background: var(--surface-soft);
+}
+.draft-position {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 800;
+}
+@media (max-width: 1050px) {
+  .nba-center .nba-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .directory-tools {
+    gap: 12px;
+  }
+  .directory-tools .player-pages {
+    margin-left: auto;
+  }
+  .directory-menu .directory-options {
+    left: auto;
+    right: 0;
+  }
+}
+@media (max-width: 760px) {
+  .directory-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+  .directory-tools:not(.draft-tools) > .directory-field:first-child,
+  .draft-tools > .directory-field:last-child,
+  .directory-tools .player-pages {
+    grid-column: 1/-1;
+  }
+  .directory-tools .player-pages {
+    margin: 4px auto 0;
+  }
+  .directory-menu summary {
+    padding: 6px 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .directory-season {
+    flex-wrap: nowrap;
+  }
+  .directory-tools > .directory-field:nth-child(2) .directory-options {
+    right: auto;
+    left: 0;
+  }
+  .nba-center .nba-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+  }
+  .nba-center .nba-picker .nba-game-label {
+    grid-column: 1/-1;
+  }
+  .draft-scroll {
+    border: 0;
+    background: none;
+  }
+  .draft-scroll .draft-table,
+  .draft-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .draft-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .draft-table tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px 7px;
+    padding: 14px 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .draft-table td {
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+    white-space: normal;
+  }
+  .draft-table td:first-child {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+  .draft-table td:first-child small {
+    margin: 0;
+  }
+  .draft-table td:nth-child(4),
+  .draft-table td:nth-child(5) {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .draft-table td:nth-child(4):before,
+  .draft-table td:nth-child(5):before {
+    content: 'Drafted by';
+    min-width: 72px;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .draft-table td:nth-child(5):before {
+    content: 'Current team';
+  }
+  .draft-table .snapshot {
+    margin: 0 0 0 auto;
+    padding: 0;
+    font-size: 10px;
+    max-width: 46px;
+  }
+  .draft-table td:nth-child(5) {
+    grid-row: 3;
+  }
+  .draft-club {
+    gap: 5px;
+  }
+  .draft-club .directory-crest {
+    width: 23px;
+    height: 23px;
+    font-size: 8px;
+  }
+  #players .api-player-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #players .api-player {
+    min-width: 0;
+    padding: 10px;
+  }
+  #players .api-player h3 {
+    overflow-wrap: anywhere;
+  }
+  #players .api-mini {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-arrow {
+    transition: none;
+  }
+}
+#draft .draft-table tbody tr:hover td {
+  background: transparent;
+}
+.api-detail-dialog .achievement-tile .eyebrow {
+  display: block;
+  margin-bottom: 7px;
+}
+#players .api-face {
+  background: color-mix(in srgb, var(--fan-primary) 12%, var(--surface));
+}
+#players .api-player:nth-child(even) .api-face {
+  background: color-mix(in srgb, var(--fan-secondary) 24%, var(--surface));
+}
+#players .api-player:hover {
+  border-color: var(--fan-primary);
+}
+@media (max-width: 380px) {
+  .directory-season select {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .nba-center .nba-picker select {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}

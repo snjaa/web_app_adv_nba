@@ -4,6 +4,7 @@ const primary = [
   ['replays', 'Replay'],
   ['players', 'Players'],
   ['teams', 'Teams'],
+  ['draft', 'Draft'],
 ];
 const extra = [
   ['live', 'Live games'],
@@ -38,7 +39,12 @@ export function Header() {
         'details',
         { className: 'nav-more' },
         h('summary', null, 'Explore'),
-        h('div', null, ...extra.map(nav))
+        h(
+          'div',
+          null,
+          ...extra.map(nav),
+          h('button', { type: 'button', className: 'guide-open' }, 'Glossary')
+        )
       )
     ),
     h(

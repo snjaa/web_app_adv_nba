@@ -28,17 +28,6 @@ import { allowedRoute } from '../js/core/account.js';
     two_points_made: ['Two-pointers made', 'Shots made from inside the three-point line.', '2PM'],
     free_throws_made: ['Free throws', 'One-point shots taken from the foul line.', 'FTM'],
   };
-  const names = {
-    dashboard: 'See the game differently.',
-    players: 'Behind the player.',
-    teams: 'Every team has a story.',
-    duel: 'Compare their strengths.',
-    compare: 'Build your starting five.',
-    predict: 'Project the next game.',
-    standings: 'Follow the playoff race.',
-    live: 'Welcome to center court.',
-    replays: 'Relive the moment.',
-  };
   window.navigate = (id) => {
     if (!document.querySelector('.view#' + CSS.escape(String(id)))) id = 'dashboard';
     id = allowedRoute(id);
@@ -52,7 +41,6 @@ import { allowedRoute } from '../js/core/account.js';
       if (yes) n.setAttribute('aria-current', 'page');
       else n.removeAttribute('aria-current');
     });
-    document.getElementById('page-heading').textContent = names[id] || names.dashboard;
     history.replaceState(null, '', '#' + id);
     document.body.classList.remove('nav-open');
     document.querySelectorAll('.nav-more').forEach((d) => (d.open = false));
@@ -79,7 +67,13 @@ import { allowedRoute } from '../js/core/account.js';
   };
   const dialog = document.getElementById('learn-dialog');
   document.getElementById('learn-close').onclick = () => dialog.close();
-  document.querySelectorAll('.guide-open').forEach((b) => (b.onclick = () => dialog.showModal()));
+  document.querySelectorAll('.guide-open').forEach(
+    (b) =>
+      (b.onclick = () => {
+        document.querySelector('.nav-more').open = false;
+        dialog.showModal();
+      })
+  );
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) {
       const r = dialog.getBoundingClientRect();
@@ -95,7 +89,9 @@ import { allowedRoute } from '../js/core/account.js';
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      document.getElementById('globalSearch').focus();
+      if (document.querySelector('dialog[open]')) return;
+      window.navigate('players');
+      requestAnimationFrame(() => document.querySelector('#players input[type=search]')?.focus());
     }
   });
   function hero() {

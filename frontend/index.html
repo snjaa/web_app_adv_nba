@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="styles/card-tilt.css" />
     <link rel="stylesheet" href="pages/data-explorer/lineup.css" />
     <link rel="stylesheet" href="pages/auth/auth.css" />
+    <link rel="stylesheet" href="pages/data-explorer/directory.css" />
     <link rel="modulepreload" href="js/core/theme.js" />
     <link rel="modulepreload" href="shell/studio.js" />
     <link rel="modulepreload" href="pages/live-replay/nba-center.js" />
@@ -48,26 +49,10 @@
     <div class="app">
       <header class="side masthead"></header>
       <div class="main">
-        <div class="topbar">
-          <div class="edition">
-            <b>THE COURTSIDE EDIT</b><span>For everyone who loves basketball.</span>
-          </div>
-          <strong id="page-heading" hidden></strong
-          ><label class="search"
-            ><span>⌕</span
-            ><input
-              id="globalSearch"
-              placeholder="Search players…"
-              aria-label="Search players"
-            /><kbd>⌘ K</kbd></label
-          ><button class="icon-button" id="notif" aria-label="Refresh data">↻</button
-          ><button class="guide-open icon-button" aria-label="Glossary">?</button>
-        </div>
-        <div class="topstrip"></div>
         <main id="main-content" class="body">
-          <div class="demo"></div>
           <section class="view active" id="dashboard"></section>
           <section class="view" id="players"></section>
+          <section class="view" id="draft"></section>
           <section class="view" id="teams"></section>
           <section class="view" id="compare"></section>
           <section class="view" id="duel"></section>

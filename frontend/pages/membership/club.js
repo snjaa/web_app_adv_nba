@@ -173,10 +173,16 @@ import { validUsername } from '../../js/core/signup-rules.js';
       <button class="primary" type="submit">Save changes</button>
       <p class="club-status" role="status" aria-live="polite"></p>
     </form>
-    <aside class="account-aside"><span class="plan-label">YOUR MEMBERSHIP</span><h2>Free member</h2>
+    <aside class="account-aside">
+      <section class="account-personal">
+        <h2>My Courtside</h2>
+        <p>Choose your colors and follow players and teams.</p>
+        <button class="pillbtn" type="button" data-customize>Customize</button>
+      </section><span class="plan-label">YOUR MEMBERSHIP</span><h2>Free member</h2>
       <button class="pillbtn" data-go="membership">View plans</button><a class="sign-out" target="_top">Sign out</a>
     </aside>
   </div>`;
+    root.querySelector('[data-customize]').onclick = () => window.CourtPersonal?.open();
     const form = root.querySelector('form'),
       fields = form.elements,
       profile = account.profile || {};
@@ -251,6 +257,7 @@ import { validUsername } from '../../js/core/signup-rules.js';
         'membership',
         'dashboard',
         'players',
+        'draft',
         'teams',
         'live',
         'replays',

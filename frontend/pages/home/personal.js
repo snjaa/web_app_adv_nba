@@ -46,13 +46,10 @@ const status = modal.querySelector('.personal-status'),
   search = modal.querySelector('.theme-search');
 const grid = modal.querySelector('.theme-grid'),
   followSearch = modal.querySelector('.follow-search input');
-const launcher = el('button', 'personal-launch', '◐ My Courtside');
 const error = el('p', 'personal-error');
 error.setAttribute('role', 'alert');
 error.hidden = true;
 document.body.append(modal, error);
-document.querySelector('.topbar').append(launcher);
-launcher.onclick = open;
 modal.querySelector('header button').onclick = () => modal.close();
 modal.addEventListener('click', (e) => {
   if (e.target !== modal) return;
@@ -332,16 +329,13 @@ function render() {
   const home = document.getElementById('dashboard');
   const hero = home?.querySelector('.editorial-hero');
   if (!hero) return;
+  if (!prefs.players.length && !prefs.teams.length) {
+    home.querySelector('.my-courtside')?.remove();
+    return;
+  }
   const section = home.querySelector('.my-courtside') || el('section', 'my-courtside');
   if (hero.nextElementSibling !== section) hero.after(section);
   section.replaceChildren();
-  const head = el('header'),
-    title = el('div');
-  title.append(el('small', '', 'MY COURTSIDE'), el('h2', '', 'My game. My people.'));
-  const edit = el('button', 'pillbtn', 'Customize');
-  edit.onclick = open;
-  head.append(title, edit);
-  section.append(head);
   const data = window.CourtData?.snapshot();
   section.append(
     el(
@@ -353,10 +347,6 @@ function render() {
   section.setAttribute('aria-busy', String(!!data?.favoritesPending));
   if (data?.favoritesPending)
     section.append(loader('Loading favorites…', { size: 'small', variant: 'inline' }));
-  if (!prefs.players.length && !prefs.teams.length) {
-    section.append(el('p', '', 'Follow your favorite players and teams to see their stats here.'));
-    return;
-  }
   for (const kind of ['players', 'teams']) {
     if (!prefs[kind].length) continue;
     section.append(el('h3', '', kind === 'players' ? 'My players' : 'My teams'));
@@ -414,6 +404,7 @@ function render() {
 }
 
 window.CourtPersonal = {
+  open,
   followButton,
   browsingPlayers: () => modal.open && browsing,
   favorites: () => prefs,

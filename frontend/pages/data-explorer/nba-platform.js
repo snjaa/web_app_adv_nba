@@ -1,8 +1,9 @@
+import { playerDirectory, careerTable } from './directory.js';
+import { createDraft } from './draft.js';
 import {
   LoadingIndicator,
   loader,
   beginLoading,
-  busyButton,
   watchPortrait,
 } from '../../js/components/LoadingIndicator.js';
 import { mountLineup } from './lineup.js';
@@ -56,7 +57,16 @@ import { accountStore } from '../../js/core/account.js';
   const api = createNBAClient(() => ({ season: year, stage }));
   let usesArchive = false;
   const sections = {};
-  for (const id of ['dashboard', 'players', 'teams', 'compare', 'duel', 'predict', 'standings']) {
+  for (const id of [
+    'dashboard',
+    'players',
+    'draft',
+    'teams',
+    'compare',
+    'duel',
+    'predict',
+    'standings',
+  ]) {
     const old = document.getElementById(id);
     old.id = 'demo-' + id;
     old.hidden = true;
@@ -68,78 +78,41 @@ import { accountStore } from '../../js/core/account.js';
   }
   // Stop the retired simulation; its hidden DOM remains only for legacy initialization compatibility.
   if (typeof playing !== 'undefined') playing = false;
-  const strip = document.querySelector('.topstrip');
-  [...strip.children].forEach((n) => (n.hidden = true));
-  strip.append(
-    E('strong', '', 'COURTSIDE IQ · NBA DATA'),
-    E('span', '', 'Official game and season feeds · reconstructed court animation')
-  );
-  const guide = document.querySelector('.demo');
-  guide.replaceChildren();
-  guide.classList.add('api-seasonbar');
-  guide.append(E('strong', '', 'NBA DATA EXPLORER'));
-  const yearSelect = E('select', 'formcontrol'),
-    stageSelect = E('select', 'formcontrol');
-  yearSelect.setAttribute('aria-label', 'Statistics season');
-  stageSelect.setAttribute('aria-label', 'Season type');
-  for (let y = new Date().getUTCFullYear(); y >= 2018; y--) {
-    const o = E('option', '', `${y}–${String(y + 1).slice(-2)}`);
-    o.value = y;
-    yearSelect.append(o);
-  }
-  yearSelect.value = year;
-  for (const [v, t] of [
-    ['REG', 'Regular season'],
-    ['PRE', 'Preseason'],
-    ['PST', 'Playoffs'],
-  ]) {
-    const o = E('option', '', t);
-    o.value = v;
-    stageSelect.append(o);
-  }
-  const loading = E('span', 'api-loading');
-  guide.append(yearSelect, stageSelect, loading);
-  const refresh = E('button', 'pillbtn', 'Reload data');
-  refresh.onclick = async () => {
-    if (refresh.disabled) return;
-    const finish = busyButton(refresh, 'Refreshing data…');
-    try {
-      api.clearCache();
-      const view = activeView();
-      await boot(true);
-      if (view === 'dashboard')
-        await Promise.all([jobs.get('recent-performances'), jobs.get('upcoming')]);
-    } finally {
-      finish();
-      syncProgress();
+  function seasonControls() {
+    const controls = E('div', 'directory-season');
+    const yearSelect = E('select', 'formcontrol'),
+      stageSelect = E('select', 'formcontrol');
+    yearSelect.setAttribute('aria-label', 'Statistics season');
+    stageSelect.setAttribute('aria-label', 'Season type');
+    for (let y = new Date().getUTCFullYear(); y >= 2018; y--) {
+      const o = E('option', '', `${y}–${String(y + 1).slice(-2)}`);
+      o.value = y;
+      yearSelect.append(o);
     }
-  };
-  guide.append(refresh);
-  yearSelect.onchange = stageSelect.onchange = () => {
-    year = yearSelect.value;
-    stage = stageSelect.value;
-    boot();
-  };
+    yearSelect.value = year;
+    for (const [v, t] of [
+      ['REG', 'Regular season'],
+      ['PRE', 'Preseason'],
+      ['PST', 'Playoffs'],
+    ]) {
+      const o = E('option', '', t);
+      o.value = v;
+      stageSelect.append(o);
+    }
+    stageSelect.value = stage;
+    yearSelect.onchange = stageSelect.onchange = () => {
+      year = yearSelect.value;
+      stage = stageSelect.value;
+      boot();
+    };
+    controls.append(yearSelect, stageSelect);
+    return controls;
+  }
   const footer = document.querySelector('.footer');
   footer.replaceChildren(
     E('span', '', '© COURTSIDE IQ · Not affiliated with the NBA'),
     E('span', '', 'Source: Sportradar NBA · Predictions and movement are estimates')
   );
-  const oldSearch = document.getElementById('globalSearch'),
-    search = oldSearch.cloneNode(true);
-  oldSearch.replaceWith(search);
-  search.placeholder = 'Search NBA players…';
-  search.addEventListener('input', () => {
-    state.query = search.value;
-    navigate('players');
-    renderPlayers();
-  });
-  const notification = document.getElementById('notif');
-  notification.title = 'Data refresh information';
-  notification.onclick = () =>
-    alert(
-      'Team season statistics are cached for up to 48 hours. Live games refresh every 30 seconds while open. Use the selector above to change seasons.'
-    );
   const state = {
     query: '',
     team: 'all',
@@ -173,6 +146,7 @@ import { accountStore } from '../../js/core/account.js';
       E('p', 'pagelead', sub)
     );
     top.append(text);
+    if (id !== 'dashboard') top.append(seasonControls());
     root.append(top);
     return root;
   }
@@ -361,72 +335,23 @@ import { accountStore } from '../../js/core/account.js';
     close.focus({ preventScroll: true });
     return area;
   }
+  let updatePlayers;
   function renderPlayers() {
-    const root = title(
-      'players',
-      'Player Explorer',
-      'Season statistics for players who appeared in the selected season. Profiles include current biographical data.'
-    );
-    const tools = E('div', 'api-toolbar'),
-      q = E('input', 'formcontrol');
-    q.placeholder = 'Search player name';
-    q.value = state.query;
-    q.setAttribute('aria-label', 'Search player name');
-    q.oninput = () => {
-      state.query = q.value;
-      draw();
-    };
-    tools.append(
-      q,
-      select('Season team', [['all', 'All teams'], ...teamItems()], state.team, (v) => {
-        state.team = v;
-        draw();
-      }),
-      select(
-        'Position',
-        [
-          ['all', 'All positions'],
-          ['G', 'Guard'],
-          ['F', 'Forward'],
-          ['C', 'Center'],
-        ],
-        state.position,
-        (v) => {
-          state.position = v;
-          draw();
-        }
-      )
-    );
-    root.append(tools);
-    const count = E('p', 'secinfo'),
-      grid = E('div', 'api-player-grid');
-    root.append(count, grid);
-    function draw() {
-      grid.replaceChildren();
-      const ps = [...pool.values()]
-        .filter(
-          (p) =>
-            playerName(p).toLowerCase().includes(state.query.toLowerCase()) &&
-            (state.team === 'all' || p.records.has(state.team)) &&
-            (state.position === 'all' || p.position?.includes(state.position))
-        )
-        .sort((a, b) => (b.average?.points || 0) - (a.average?.points || 0));
-      count.textContent = `${ps.length} matching players · ${completed}/${teamList.length} team feeds loaded${failed ? ' · ' + failed + ' unavailable' : ''}`;
-      ps.forEach((p) => grid.append(tiltCard(playerCard(p))));
-      if (!ps.length) {
-        if (directoryPending() && !pool.size)
-          grid.append(loader(state.query ? 'Searching players…' : 'Loading players…'));
-        else if (directoryPending()) return;
-        else
-          message(
-            grid,
-            hierarchyFailed
-              ? 'Player directory unavailable. Use Reload data to retry.'
-              : 'No matching player data.'
-          );
-      }
+    if (!updatePlayers) {
+      const root = title('players', 'Player Explorer', '');
+      root.querySelector('.pagelead').remove();
+      updatePlayers = playerDirectory({
+        root,
+        filters: state,
+        playerCard: (p) => tiltCard(playerCard(p)),
+      });
     }
-    draw();
+    updatePlayers({
+      players: [...pool.values()],
+      teams: teamList,
+      pending: directoryPending(),
+      unavailable: hierarchyFailed || failed > 0,
+    });
   }
   async function showProfile(id) {
     if (!accountStore.get().user) {
@@ -526,23 +451,7 @@ import { accountStore } from '../../js/core/account.js';
         .map((s) => ({ year: s.year, teams: s.teams, stat: combine(s.teams || []) }))
         .sort((a, b) => b.year - a.year);
       const history = card('Career by season');
-      history.append(
-        table(
-          ['Season', 'Teams', 'GP', 'PTS', 'REB', 'AST'],
-          career.map((s) => [
-            s.year + '–' + String(s.year + 1).slice(-2),
-            (() => {
-              const n = E('span', 'nba-match-identities');
-              s.teams.forEach((t) => n.append(teamLabel(t, t.alias || t.name)));
-              return n;
-            })(),
-            s.stat.total.games_played ?? '—',
-            N(s.stat.average.points),
-            N(s.stat.average.rebounds),
-            N(s.stat.average.assists),
-          ])
-        )
-      );
+      history.append(careerTable(career, teamLabel));
       const qualifying = career
         .filter((s) => s.stat.total.games_played >= 20)
         .sort((a, b) => b.stat.average.points - a.stat.average.points);
@@ -665,7 +574,7 @@ import { accountStore } from '../../js/core/account.js';
           ? h(
               'p',
               { className: 'api-message', role: 'status' },
-              'Team directory unavailable. Use Reload data to retry.'
+              'Team directory unavailable. Please try again later.'
             )
           : h(LoadingIndicator, { message: 'Loading teams…' })
       );
@@ -710,7 +619,7 @@ import { accountStore } from '../../js/core/account.js';
     if (missing.length)
       status.push(
         missing.map((s) => s.alias).join(' and ') +
-          ' statistics unavailable. Use Reload data to retry.'
+          ' statistics unavailable. Please try again later.'
       );
     comparisonRoot.render(
       h(Comparison, {
@@ -896,7 +805,7 @@ import { accountStore } from '../../js/core/account.js';
     } catch {
       if (generation !== version) return;
       recentExpires = Date.now() + 60_000;
-      recentStatus = 'Recent game results are unavailable. Use Reload data to try again.';
+      recentStatus = 'Recent game results are unavailable. Please try again later.';
     }
     drawPerformances();
   }
@@ -914,7 +823,7 @@ import { accountStore } from '../../js/core/account.js';
       title(
         'dashboard',
         'Know the game. Follow the numbers.',
-        'Official NBA feeds · choose the season above · current schedules and injuries shown separately.'
+        'Current schedules and injuries are shown separately.'
       );
       root.append(CourtStudio.hero(), CourtStudio.journey());
     } else {
@@ -925,6 +834,7 @@ import { accountStore } from '../../js/core/account.js';
     }
     const grid = E('div', 'api-two');
     const leaderCard = card('League top 10');
+    leaderCard.append(seasonControls());
     leaderCard.append(
       select(
         'Per-game category',
@@ -1091,7 +1001,7 @@ import { accountStore } from '../../js/core/account.js';
           ? h(
               'p',
               { className: 'api-message', role: 'status' },
-              'Two players with season data are required. Try another season or reload data.'
+              'Two players with season data are required. Try another season.'
             )
           : h(LoadingIndicator, { message: 'Loading player statistics…' })
       );
@@ -1160,7 +1070,7 @@ import { accountStore } from '../../js/core/account.js';
       root.append(loader('Loading lineups…'));
       return;
     }
-    if (!pool.size) return message(root, 'Player data unavailable. Use Reload data to retry.');
+    if (!pool.size) return message(root, 'Player data unavailable. Please try again later.');
     unmountLineup = mountLineup(root, state, pool, teamItems(), playerName);
   }
   function closeLineup() {
@@ -1176,7 +1086,7 @@ import { accountStore } from '../../js/core/account.js';
     const items = poolItems();
     if (!items.length) {
       if (directoryPending()) root.append(loader('Loading predictions…'));
-      else message(root, 'Player data unavailable. Use Reload data to retry.');
+      else message(root, 'Player data unavailable. Please try again later.');
       return;
     }
     if (!pool.has(state.predictPlayer)) state.predictPlayer = items[0][0];
@@ -1240,7 +1150,9 @@ import { accountStore } from '../../js/core/account.js';
     root.append(box);
     syncProgress();
   }
+  const draftView = createDraft(sections.draft, showProfile, (id) => api('roster', { team: id }));
   const renderers = {
+    draft: () => draftView(true, teamList, ready && !usesArchive),
     dashboard: renderDashboard,
     players: renderPlayers,
     teams: renderTeams,
@@ -1270,7 +1182,6 @@ import { accountStore } from '../../js/core/account.js';
     );
   }
   const progress = E('span', 'dribble-slot');
-  loading.after(progress);
   function syncProgress() {
     const id = activeView();
     if (id && id !== 'dashboard') {
@@ -1285,7 +1196,9 @@ import { accountStore } from '../../js/core/account.js';
       (id === 'teams'
         ? teamList.length && !comparisonHost.querySelector('.dribble')
         : pool.size >= (id === 'duel' ? 2 : 1));
-    const show = !!partial && !refresh.disabled && !sections[id]?.querySelector('.dribble');
+    const show = !!partial && !sections[id]?.querySelector('.dribble:not(.dribble-slot .dribble)');
+    if (show) sections[id].querySelector('.sectionhead')?.append(progress);
+    else progress.remove();
     if (show && !progress.firstChild)
       progress.append(loader('Loading more statistics…', { size: 'small', variant: 'inline' }));
     if (!show) progress.replaceChildren();
@@ -1300,15 +1213,7 @@ import { accountStore } from '../../js/core/account.js';
   function renderVisible() {
     const id = activeView();
     if (id) {
-      const input = document.activeElement;
-      const preserve = id === 'players' && input.matches('#players .api-toolbar input');
-      const selection = preserve && [input.selectionStart, input.selectionEnd];
       renderers[id]();
-      if (preserve) {
-        const next = sections.players.querySelector('.api-toolbar input');
-        next.focus({ preventScroll: true });
-        next.setSelectionRange(...selection);
-      }
     }
     syncProgress();
     if (id !== 'dashboard') window.dispatchEvent(new Event('court-data'));
@@ -1322,7 +1227,7 @@ import { accountStore } from '../../js/core/account.js';
       })
       .catch((error) => {
         if (generation === version) {
-          loading.textContent = error.message;
+          if (key === 'hierarchy') hierarchyFailed = true;
           if (key === 'leaders') leaders = null;
           if (key === 'standings') standings = null;
           if (key === 'injuries') injuries = null;
@@ -1418,16 +1323,6 @@ import { accountStore } from '../../js/core/account.js';
       if (teamData.has(t.id) || missingTeams.has(t.id)) continue;
       await (jobs.get('team:' + t.id) || teamFeed(t.id));
       if (generation !== version) return;
-      loading.textContent =
-        label() +
-        ' · ' +
-        completed +
-        '/' +
-        teamList.length +
-        ' team feeds · ' +
-        pool.size +
-        ' players' +
-        (failed ? ' · ' + failed + ' unavailable' : '');
       if (completed === 1 || completed % 5 === 0 || completed === teamList.length) renderVisible();
       else syncProgress();
     }
@@ -1521,6 +1416,7 @@ import { accountStore } from '../../js/core/account.js';
         }
       }
     }
+    if (signed && id === 'draft') tasks.push(hierarchy());
     if (signed && ['teams', 'standings', 'predict'].includes(id)) tasks.push(standingsFeed());
     if (signed && id === 'teams') {
       tasks.push(
@@ -1543,7 +1439,7 @@ import { accountStore } from '../../js/core/account.js';
       })
     );
   }
-  function boot(refreshing = false) {
+  function boot() {
     settled.clear();
     leaderStats.clear();
     seasonGames = [];
@@ -1558,18 +1454,17 @@ import { accountStore } from '../../js/core/account.js';
     teamList = [];
     completed = failed = 0;
     recentExpires = 0;
-    if (!refreshing) {
-      recentGames = [];
-      recentStatus = null;
-      standings = leaders = injuries = null;
-    }
+    recentGames = [];
+    recentStatus = null;
+    standings = leaders = injuries = null;
     closeLineup();
     sections.compare.replaceChildren();
-    if (!refreshing) state.lineups = null;
+    state.lineups = null;
     profileToken++;
     closeDetail();
     ready = true;
-    loading.textContent = label() + (usesArchive ? ' · archived data' : '');
+    updatePlayers = null;
+    state.team = 'all';
     renderVisible();
     return loadView(activeView());
   }
@@ -1581,6 +1476,7 @@ import { accountStore } from '../../js/core/account.js';
       } else {
         root.setAttribute('aria-busy', 'false');
         if (id === 'compare') closeLineup();
+        if (id === 'draft') draftView(false, teamList, false);
         if (detailDialog.open) closeDetail();
       }
       syncProgress();
@@ -1636,8 +1532,6 @@ import { accountStore } from '../../js/core/account.js';
         usesArchive = true;
         year = availability.archiveSeason;
         stage = 'REG';
-        yearSelect.value = year;
-        stageSelect.value = stage;
       }
     } catch {}
     boot();
@@ -1646,6 +1540,7 @@ import { accountStore } from '../../js/core/account.js';
     [
       'dashboard',
       'players',
+      'draft',
       'teams',
       'compare',
       'duel',

@@ -1,3 +1,4 @@
+import { gamePicker, pickerMarkup } from './game-picker.js';
 import { beginLoading } from '../../js/components/LoadingIndicator.js';
 import { formatTipOff } from '../../js/core/game-time.js';
 import { NBAIdentity } from '../../shell/nba-identity.js';
@@ -153,23 +154,9 @@ import { ReplayModes } from './replay-modes.js';
       this.root = make('section', 'view nba-center');
       this.root.id = id;
       legacy.after(this.root);
-      this.root.innerHTML = `<div class="sectionhead nba-heading"><div><span class="rp-kicker">SPORTRADAR NBA / ${live ? 'LIVE EVENTS' : 'REPLAY ROOM'}</span><h2>${live ? 'Live Game Center' : 'Replay the game.'}</h2><p>Explore the replay one play at a time. Select a player to follow their stats and actions.</p></div><span class="livechip">NBA API CONNECTED</span></div><div class="card nba-picker"><label>Schedule date · US Eastern<input class="formcontrol" type="date" data-n="date"></label><button class="primary" data-n="load">Find games</button><label class="nba-game-label">Matchup<select class="formcontrol" data-n="games"><option>Choose a date</option></select></label><button class="pillbtn" data-n="refresh">Refresh</button><button class="pillbtn" data-n="previous-date">Previous day</button></div><p data-n="status" class="nba-status" role="status" aria-live="polite">Choose a date to load NBA games.</p><div data-n="content"><div class="grid2 nba-layout"><div class="card"><div class="cardtitle"><h3 data-n="title"></h3><span class="nba-badge" data-n="clock"></span></div><div class="nba-score"><span data-n="home"></span><strong data-n="score"></strong><span data-n="away"></span></div><div class="nba-court" data-n="court">${courtSVG}<span class="nba-location" data-n="location" hidden></span><span class="nba-ball" data-n="ball" hidden></span></div><div class="nba-event" data-n="description"></div><div class="nba-controls"><button class="primary" data-n="play">▶ Play</button><button class="pillbtn" data-n="prev">‹ Previous</button><button class="pillbtn" data-n="next">Next ›</button><label>Speed <select class="formcontrol" data-n="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>${live ? '<button class="pillbtn" data-n="latest">Follow latest</button>' : ''}</div><input type="range" min="0" max="0" value="0" data-n="seek" aria-label="Seek to game event"><div class="nba-meta"><span data-n="progress"></span><span data-n="possession"></span></div><p class="secinfo">A dashed circle marks the recorded event location. Ball paths and player movement are estimates, not live tracking data.</p><p class="secinfo" data-n="lineup-note"></p></div><div class="card"><div class="cardtitle"><h3>Play-by-play</h3><span data-n="feed-tag" class="subtle"></span></div><div class="nba-timeline" data-n="timeline"></div></div></div><div class="card nba-player-card"><div class="cardtitle"><h3>Follow a player</h3><span class="nba-badge">STATS THROUGH SELECTED EVENT</span></div><label>Player <select data-n="player" class="formcontrol"></select></label><p data-n="player-info"></p><div data-n="stats" class="nba-stats"></div><div data-n="actions" class="nba-actions"></div></div></div><p class="secinfo">${live ? 'Updates every 30 seconds while this page is visible. Polling is subject to feed availability and API limits.' : 'Choose a historical date to retrieve a full game directly from the NBA API.'} Source: Sportradar NBA v8.</p>`;
+      this.root.innerHTML = `<div class="sectionhead nba-heading"><div><span class="rp-kicker">SPORTRADAR NBA / ${live ? 'LIVE EVENTS' : 'REPLAY ROOM'}</span><h2>${live ? 'Live Game Center' : 'Replay the game.'}</h2><p>Explore the replay one play at a time. Select a player to follow their stats and actions.</p></div><span class="livechip">${live ? 'LIVE' : 'REPLAY'}</span></div><div class="card nba-picker">${pickerMarkup}</div><p data-n="status" class="nba-status" role="status" aria-live="polite">Choose a date to load NBA games.</p><div data-n="content"><div class="grid2 nba-layout"><div class="card"><div class="cardtitle"><h3 data-n="title"></h3><span class="nba-badge" data-n="clock"></span></div><div class="nba-score"><span data-n="home"></span><strong data-n="score"></strong><span data-n="away"></span></div><div class="nba-court" data-n="court">${courtSVG}<span class="nba-location" data-n="location" hidden></span><span class="nba-ball" data-n="ball" hidden></span></div><div class="nba-event" data-n="description"></div><div class="nba-controls"><button class="primary" data-n="play">▶ Play</button><button class="pillbtn" data-n="prev">‹ Previous</button><button class="pillbtn" data-n="next">Next ›</button><label>Speed <select class="formcontrol" data-n="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>${live ? '<button class="pillbtn" data-n="latest">Follow latest</button>' : ''}</div><input type="range" min="0" max="0" value="0" data-n="seek" aria-label="Seek to game event"><div class="nba-meta"><span data-n="progress"></span><span data-n="possession"></span></div><p class="secinfo">A dashed circle marks the recorded event location. Ball paths and player movement are estimates, not live tracking data.</p><p class="secinfo" data-n="lineup-note"></p></div><div class="card"><div class="cardtitle"><h3>Play-by-play</h3><span data-n="feed-tag" class="subtle"></span></div><div class="nba-timeline" data-n="timeline"></div></div></div><div class="card nba-player-card"><div class="cardtitle"><h3>Follow a player</h3><span class="nba-badge">STATS THROUGH SELECTED EVENT</span></div><label>Player <select data-n="player" class="formcontrol"></select></label><p data-n="player-info"></p><div data-n="stats" class="nba-stats"></div><div data-n="actions" class="nba-actions"></div></div></div><p class="secinfo">${live ? 'Updates every 30 seconds while this page is visible. Polling is subject to feed availability and API limits.' : 'Dates follow the NBA’s Eastern time zone.'} Source: Sportradar NBA v8.</p>`;
       this.n = (k) => this.root.querySelector(`[data-n="${k}"]`);
-      this.n('date').value = live ? easternDate() : '2025-10-21';
-      this.n('load').onclick = () => this.loadSchedule();
-      this.n('previous-date').onclick = () => {
-        const d = new Date(this.n('date').value + 'T12:00:00Z');
-        d.setUTCDate(d.getUTCDate() - 1);
-        this.n('date').value = d.toISOString().slice(0, 10);
-        this.loadSchedule();
-      };
-      this.n('refresh').onclick = () =>
-        this.events.length ? this.loadGame(false) : this.loadSchedule();
-      this.n('games').onchange = (e) => {
-        this.gameId = e.target.value;
-        this.scheduledGame = this.games?.find((g) => g.id === this.gameId);
-        this.loadGame(true);
-      };
+      this.loadSchedule = gamePicker(this, api);
       this.n('player').onchange = (e) => {
         this.selected = e.target.value;
         this.renderPlayer();
@@ -213,6 +200,14 @@ import { ReplayModes } from './replay-modes.js';
         setInterval(() => {
           if (!this.root.classList.contains('active') || document.hidden || this.busy) return;
           const age = Date.now() - this.lastPoll;
+          if (
+            this.followSchedule &&
+            age >= 60000 &&
+            (!this.events.length || ['closed', 'complete', 'final'].includes(this.data?.status))
+          ) {
+            this.loadSchedule(true);
+            return;
+          }
           if (this.events.length) {
             if (
               age >= 30000 &&
@@ -462,61 +457,8 @@ import { ReplayModes } from './replay-modes.js';
       this.status('');
       this.finishLoad = beginLoading(moment, message);
     }
-    async loadSchedule() {
-      const token = ++this.generation;
-      this.ready = true;
-      this.busy = true;
-      this.pause();
-      this.gameId = null;
-      this.events = [];
-      this.scheduledGame = null;
-      this.loading('Loading NBA schedule…');
-      this.n('games').replaceChildren();
-      try {
-        const r = await api({ type: 'schedule', date: this.n('date').value });
-        if (token !== this.generation) return;
-        const games = r.data.games || [];
-        this.games = games;
-        if (!games.length) {
-          this.emptyCourt(
-            'No NBA games on this date. Choose Previous day or select another date.',
-            null
-          );
-          this.status('No NBA games returned for this date. Choose another date.');
-          return;
-        }
-        for (const g of games) {
-          const o = make(
-            'option',
-            '',
-            `${g.away.alias || g.away.name} @ ${g.home.alias || g.home.name} · ${g.status}`
-          );
-          o.value = g.id;
-          this.n('games').append(o);
-        }
-        const selected =
-          games.find((g) => ['inprogress', 'halftime'].includes(g.status)) ||
-          games.find((g) => ['closed', 'complete'].includes(g.status)) ||
-          games[0];
-        this.scheduledGame = selected;
-        this.n('games').value = selected.id;
-        this.gameId = selected.id;
-        this.busy = false;
-        await this.loadGame(true);
-      } catch (e) {
-        if (token === this.generation) {
-          this.emptyCourt(e.message + ' Use Find games to retry.', null);
-          this.status(e.message, true);
-        }
-      } finally {
-        if (token === this.generation) {
-          this.busy = false;
-          this.finishLoad?.();
-        }
-        this.lastPoll = Date.now();
-      }
-    }
     async loadGame(reset) {
+      this.n('retry').hidden = true;
       const id = this.gameId;
       if (!id) return;
       const token = ++this.generation;
@@ -612,8 +554,11 @@ import { ReplayModes } from './replay-modes.js';
         );
       } catch (e) {
         if (token === this.generation) {
-          if (!this.events.length)
-            this.emptyCourt(e.message + ' Retry with Refresh or choose another date.');
+          if (!this.events.length) {
+            this.emptyCourt(e.message + ' Retry or choose another game.');
+            this.n('retry').hidden = false;
+            this.n('retry').onclick = () => this.loadGame(true);
+          }
           this.status(
             e.message + (this.events.length ? ' Showing last successful data.' : ''),
             true
