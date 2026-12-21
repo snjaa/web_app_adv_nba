@@ -185,8 +185,11 @@ export function gamePicker(center, api) {
         center.live && +season.value === current
           ? api({ type: 'schedule', date: today }).catch(() => null)
           : null;
-      const [history, latest] = await Promise.all([feed.catch(() => null), daily]);
-      if (!history && !latest?.data?.games?.length) throw Error('Schedule unavailable');
+      const [seasonResult, dailyResult] = await Promise.allSettled([feed, daily]);
+      const latest = dailyResult.value;
+      if (seasonResult.status === 'rejected' && !latest?.data?.games?.length)
+        throw seasonResult.reason;
+      const history = seasonResult.value;
       if (token !== center.generation) return;
       const combined = new Map((history || []).map((g) => [g.id, g]));
       for (const g of latest?.data?.games || []) {
@@ -194,9 +197,9 @@ export function gamePicker(center, api) {
       }
       all = [...combined.values()];
       options(selected);
-    } catch {
+    } catch (error) {
       if (token !== center.generation) return;
-      reset('No schedule available. Try another season or phase.');
+      reset(error.message || 'Schedule unavailable. Please retry.');
       n('retry').hidden = false;
     } finally {
       if (token === center.generation) center.busy = false;

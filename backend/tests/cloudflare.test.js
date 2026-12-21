@@ -100,6 +100,9 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   assert.deepEqual(await warm.json(), data);
   assert.equal(db.archiveReads, 1);
   const replayDay = await get('/api/nba?type=schedule&date=2025-10-21').then((r) => r.json());
+  const season = await get('/api/nba?type=season-schedule&season=2025&stage=REG');
+  assert.equal(season.headers.get('X-NBA-Source'), 'archive');
+  assert.equal((await season.json()).data.games[0].id, replayDay.data.games[0].id);
   const replay = await get(`/api/nba?type=pbp&game=${replayDay.data.games[0].id}`).then((r) =>
     r.json()
   );

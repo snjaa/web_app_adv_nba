@@ -48,3 +48,32 @@ test('season reads share a provider request and survive a cold memory cache', as
   await Promise.all([dispatch(), dispatch()]);
   assert.equal(fetch.mock.callCount(), 2);
 });
+
+test('Replay reads the v8 games schedule and caches it separately from daily feeds', async (t) => {
+  const { nbaAPI } = await import('../services/nba.service.js?replay');
+  const writes = [];
+  const env = {
+    SPORTRADAR_API_KEY: 'test',
+    NBA_CACHE: {
+      get: async () => null,
+      put: async (key, value, options) => writes.push([key, options.expirationTtl]),
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ games: [] }));
+  const read = (query) =>
+    nbaAPI(new Request('https://court.example/api/nba?' + query), env, { waitUntil() {} });
+  for (const stage of ['REG', 'PST', 'PRE']) {
+    const query = 'type=season-schedule&season=2025&stage=' + stage;
+    assert.equal((await read(query)).status, 200);
+    const path = 'games/2025/' + stage + '/schedule.json';
+    assert.equal(
+      fetch.mock.calls.at(-1).arguments[0],
+      'https://api.sportradar.com/nba/trial/v8/en/' + path
+    );
+    assert.deepEqual(writes.at(-1), ['provider:v1:' + path, 3600]);
+    assert.equal((await read(query)).headers.get('X-NBA-Cache'), 'memory');
+  }
+  assert.equal((await read('type=schedule&date=2025-10-21')).status, 200);
+  assert.equal(writes.length, 3);
+  assert.equal(fetch.mock.callCount(), 4);
+});

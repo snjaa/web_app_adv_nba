@@ -34,8 +34,8 @@ export function nbaPath(url) {
   ) {
     // Distinct local request keys keep Node's request coalescing page- and filter-specific.
     if (kind === 'players') return 'players:' + url.search;
-    if (['standings', 'leaders', 'season-schedule'].includes(kind))
-      return `seasons/${season}/${stage}/${kind === 'season-schedule' ? 'schedule' : kind}.json`;
+    if (kind === 'season-schedule') return `games/${season}/${stage}/schedule.json`;
+    if (['standings', 'leaders'].includes(kind)) return `seasons/${season}/${stage}/${kind}.json`;
     if (kind === 'team-stats' && uuid(team))
       return `seasons/${season}/${stage}/teams/${team}/statistics.json`;
   }
@@ -93,6 +93,9 @@ function kvPut(env, ctx, key, value, expirationTtl) {
 
 async function archiveResponse(path, env, ctx) {
   if (!env.DB) return null;
+  // Imported D1 snapshots use the original seasons/ key for season schedules.
+  if (/^games\/\d{4}\/[A-Z]{3}\/schedule\.json$/.test(path))
+    path = path.replace('games/', 'seasons/');
   const cacheKey = `archive:${archiveVersion}:${path}`;
   let packed = await kvGet(env, cacheKey, 'arrayBuffer');
   let source = 'KV';
@@ -321,7 +324,7 @@ async function readNBAFeed(path, env, ctx, onPlayerMiss) {
       const body = { data, fetchedAt: new Date().toISOString(), source: 'Sportradar NBA v8' };
       const completed = ['closed', 'complete'].includes(data.status);
       const isIDGame = /^games\/[^/]+\/(pbp|summary)\.json$/.test(path);
-      const isGameDate = path.startsWith('games/') && !isIDGame;
+      const isGameDate = /^games\/\d{4}\/\d{2}\/\d{2}\/schedule\.json$/.test(path);
       const ttl = isIDGame ? (completed ? 86_400 : 20) : isGameDate ? 60 : seasonTTL(path);
       if (ttl >= 3_600 && env.NBA_CACHE && ctx) {
         const value = JSON.stringify(body);
