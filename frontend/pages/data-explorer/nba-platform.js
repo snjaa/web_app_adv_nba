@@ -16,6 +16,7 @@ import { tiltCard } from '../../js/core/cardTilt.js';
 import { renderPerformances } from './performance-cards.js';
 import { careerChart } from './career-chart.js';
 import { teamLogoUrl, teams as brands, matchupColors } from '../../js/core/theme.js';
+import { featuredPlayers } from '../../js/core/featuredPlayers.js';
 import { NBAIdentity } from '../../shell/nba-identity.js';
 import { CourtStudio } from '../../shell/studio.js';
 import { combine, rating } from './statistics.js';
@@ -166,29 +167,6 @@ import { accountStore } from '../../js/core/account.js';
   }
   function table(headers, rows) {
     return CourtUI.element(CourtUI.DataTable, { headers, rows });
-  }
-  function select(labelText, items, value, change) {
-    const label = E('label', 'api-field', labelText),
-      s = E('select', 'formcontrol');
-    items.forEach(([id, text]) => {
-      const o = E('option', '', text);
-      o.value = id;
-      s.append(o);
-    });
-    s.value = value;
-    const preview = E('span', 'api-selection-preview');
-    function update() {
-      preview.replaceChildren();
-      const p = media.resolve(s.value);
-      if (p) preview.append(media.label(p, p.kind, p.full_name || name(p)));
-    }
-    s.onchange = () => {
-      update();
-      change(s.value);
-    };
-    label.append(s, preview);
-    update();
-    return label;
   }
   function mergeStats(data) {
     teamData.set(data.id, data);
@@ -833,6 +811,97 @@ import { accountStore } from '../../js/core/account.js';
       loadPerformances().finally(() => currentJobs.delete('recent-performances'))
     );
   }
+  function leaderboard() {
+    const panel = card('League top 10');
+    panel.classList.add('home-leaders');
+    const controls = seasonControls();
+    const category = E('select', 'formcontrol');
+    category.setAttribute('aria-label', 'Per-game category');
+    for (const [key, title] of [
+      ['points', 'Points'],
+      ['rebounds', 'Rebounds'],
+      ['assists', 'Assists'],
+      ['steals', 'Steals'],
+      ['blocks', 'Blocks'],
+      ['three_points_made', '3-pointers made'],
+    ])
+      category.append(new Option(title, key));
+    category.value = state.leader;
+    controls.append(category);
+    const results = E('div');
+    results.setAttribute('aria-live', 'polite');
+    panel.append(controls, results);
+
+    function update() {
+      const categoryData = leaders?.categories?.find(
+        (c) => c.name === state.leader && c.type === 'average'
+      );
+      results.replaceChildren();
+      panel.setAttribute('aria-busy', String(waiting('leaders')));
+      if (categoryData?.ranks?.length) {
+        const rows = categoryData.ranks.slice(0, 10).map(({ rank, player, score }) => {
+          const badge = E('span', 'home-rank', rank ?? '—');
+          badge.dataset.rank = rank ?? '';
+          return [badge, dashboardPlayer(player), N(score)];
+        });
+        results.append(table(['Rank', 'Player', 'Average'], rows));
+      } else if (waiting('leaders')) results.append(loader('Loading league leaders…'));
+      else note(results, 'No qualified leaders returned for this season/category.');
+    }
+    category.onchange = () => {
+      state.leader = category.value;
+      update();
+    };
+    update();
+    return panel;
+  }
+
+  const homePortraits = Object.values(featuredPlayers);
+  function dashboardPlayer(player) {
+    const link = playerLink(player);
+    const local = homePortraits.find(
+      (p) => p.id === player.id || p.reference === String(player.reference)
+    );
+    const avatar = link.querySelector('.nba-avatar');
+    const image = avatar.querySelector('img') || (local && E('img'));
+    if (!image) return link;
+    image.onload = () => avatar.classList.add('has-photo');
+    if (local) {
+      const fallback = image.src;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.onerror = () => {
+        image.onerror = () => image.remove();
+        if (fallback) image.src = fallback;
+        else image.remove();
+      };
+      image.src = local.heroImage;
+      if (!image.parentNode) avatar.append(image);
+    }
+    return link;
+  }
+
+  function dashboardTeam(t) {
+    const label = teamLabel(t, t.alias || t.name);
+    // The schedule fallback supplies ESPN abbreviations without NBA reference IDs.
+    if (t.alias) label.classList.add('home-club');
+    if (!label.querySelector('img') && /^[A-Z]{2,4}$/.test(t.alias)) {
+      const logo = E('img');
+      logo.alt = '';
+      logo.loading = 'lazy';
+      logo.onerror = () => logo.remove();
+      logo.src = teamLogoUrl(t.alias);
+      label.querySelector('.nba-avatar').append(logo);
+    }
+    return label;
+  }
+
+  function statusBadge(status) {
+    const badge = E('span', 'home-status', status || '—');
+    badge.dataset.status = (status || '').trim().toLowerCase().replace(/[ _]+/g, '-');
+    return badge;
+  }
+
   function renderDashboard() {
     const root = sections.dashboard;
     if (!root.querySelector('.editorial-hero')) {
@@ -849,38 +918,7 @@ import { accountStore } from '../../js/core/account.js';
         .forEach((node) => node.remove());
     }
     const grid = E('div', 'api-two');
-    const leaderCard = card('League top 10');
-    leaderCard.append(seasonControls());
-    leaderCard.append(
-      select(
-        'Per-game category',
-        [
-          ['points', 'Points'],
-          ['rebounds', 'Rebounds'],
-          ['assists', 'Assists'],
-          ['steals', 'Steals'],
-          ['blocks', 'Blocks'],
-          ['three_points_made', '3-pointers made'],
-        ],
-        state.leader,
-        (v) => {
-          state.leader = v;
-          renderDashboard();
-        }
-      )
-    );
-    const cat = leaders?.categories?.find((c) => c.name === state.leader && c.type === 'average');
-    if (cat?.ranks?.length)
-      leaderCard.append(
-        table(
-          ['Rank', 'Player', 'Average'],
-          cat.ranks.slice(0, 10).map((r) => [r.rank, playerLink(r.player), N(r.score)])
-        )
-      );
-    else if (waiting('leaders')) leaderCard.append(loader('Loading league leaders…'));
-    else note(leaderCard, 'No qualified leaders returned for this season/category.');
-    leaderCard.setAttribute('aria-busy', String(waiting('leaders')));
-    grid.append(leaderCard);
+    grid.append(leaderboard());
     const spot = card("Today's Player");
     spot.id = 'dashboard-performances';
     grid.append(spot);
@@ -891,6 +929,7 @@ import { accountStore } from '../../js/core/account.js';
     root.append(sched);
     renderUpcoming();
     const injuryBox = card('Latest injury report');
+    injuryBox.classList.add('home-injuries');
     const list = injuries?.teams
       ?.flatMap((t) =>
         (t.players || []).flatMap((p) => (p.injuries || []).map((i) => ({ t, p, i })))
@@ -902,9 +941,9 @@ import { accountStore } from '../../js/core/account.js';
         table(
           ['Player', 'Team', 'Status', 'Injury', 'Report date'],
           list.map(({ t, p, i }) => [
-            playerLink(p),
-            teamLabel(t, t.alias),
-            i.status,
+            dashboardPlayer(p),
+            dashboardTeam(t),
+            statusBadge(i.status),
             i.desc,
             i.update_date,
           ])
@@ -930,9 +969,9 @@ import { accountStore } from '../../js/core/account.js';
           ['Tip-off · your local time', 'Away', 'Home', 'Status'],
           upcoming.map((g) => [
             formatTipOff(g.scheduled),
-            teamLabel(g.away, g.away.alias || g.away.name),
-            teamLabel(g.home, g.home.alias || g.home.name),
-            g.status,
+            dashboardTeam(g.away),
+            dashboardTeam(g.home),
+            statusBadge(g.status),
           ])
         )
       );

@@ -425,25 +425,6 @@ body {
 .api-team-grid > .api-card + .api-card {
   margin-top: 0;
 }
-#dashboard > .api-two > .card:first-child {
-  border: 0;
-  border-top: 3px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
-  padding: 22px 0;
-}
-#dashboard > .api-two > .card:last-child {
-  background: #eae4ff;
-  border-color: #eae4ff;
-}
-#dashboard > .api-card {
-  margin-top: 34px;
-  border-radius: 0;
-  border-left: 0;
-  border-right: 0;
-  background: none;
-  padding: 26px 0;
-}
 .standtable td {
   font-size: 14px;
   padding: 15px 12px;

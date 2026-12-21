@@ -1,0 +1,384 @@
+/* Home data panels share one surface and use spacing instead of stacked rules. */
+#dashboard {
+  --home-tint: color-mix(in srgb, var(--violet) 7%, var(--surface));
+  --home-stripe: color-mix(in srgb, var(--text) 3%, var(--surface));
+  --home-hover: color-mix(in srgb, var(--violet) 10%, var(--surface));
+}
+#dashboard > .api-two {
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+#dashboard > .api-card,
+#dashboard > .api-two > .api-card {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(14px, 2vw, 26px);
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--team-shadow, 0 5px 22px color-mix(in srgb, var(--text) 7%, transparent));
+}
+#dashboard > .api-card {
+  margin-top: 20px;
+}
+#dashboard .home-leaders .directory-season {
+  display: grid;
+  grid-template-columns: 1fr 1.42fr 1.5fr;
+  margin: 0 0 16px;
+}
+#dashboard .home-leaders .directory-season select {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: clamp(12px, 2.8cqi, 14px);
+  padding: 6px clamp(5px, 1.5cqi, 12px);
+  border-color: var(--line);
+  cursor: pointer;
+}
+#dashboard .home-leaders .directory-season select:last-child {
+  background-color: var(--home-tint);
+  border-color: color-mix(in srgb, var(--violet) 30%, var(--line));
+  color: var(--violet);
+  font-weight: 800;
+}
+#dashboard .home-leaders .directory-season select:is(:hover, :focus-visible) {
+  border-color: var(--focus);
+}
+#dashboard :is(.home-leaders select, .standtable .api-link, .performance-choice):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+#dashboard .standtable {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+#dashboard .standtable :is(th, td) {
+  padding: 9px 14px;
+  border: 0;
+  vertical-align: middle;
+}
+#dashboard .standtable th {
+  background: var(--home-tint);
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+#dashboard .standtable :is(th, td):first-child {
+  border-radius: 9px 0 0 9px;
+}
+#dashboard .standtable :is(th, td):last-child {
+  border-radius: 0 9px 9px 0;
+  text-align: right;
+}
+#dashboard .standtable tbody td {
+  color: var(--text);
+  background: transparent;
+  font-size: 14px;
+}
+#dashboard .standtable tbody tr:nth-child(even) td {
+  background: var(--home-stripe);
+}
+#dashboard .standtable tbody tr:is(:hover, :focus-within) td {
+  background: var(--home-hover);
+}
+#dashboard .standtable .nba-identity {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  max-width: 100%;
+  white-space: normal;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#dashboard .standtable .api-link {
+  max-width: 100%;
+  color: var(--text);
+  font-weight: 700;
+  padding: 0;
+}
+#dashboard .standtable .api-link:is(:hover, :focus-visible) {
+  color: var(--violet);
+  text-decoration: underline;
+}
+#dashboard .standtable .nba-avatar:not(.is-team) {
+  width: 34px;
+  height: 34px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+}
+#dashboard .standtable .nba-avatar:is(.has-photo, .is-team) {
+  font-size: 0;
+}
+#dashboard .standtable .nba-avatar:not(.is-team) img {
+  background: transparent;
+  object-fit: cover;
+}
+#dashboard .standtable .home-club {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+#dashboard .standtable .is-team img {
+  background: color-mix(in srgb, var(--surface) 12%, light-dark(var(--surface-soft), var(--text)));
+}
+#dashboard .standtable .is-team:not(:has(img)) {
+  display: none;
+}
+#dashboard .home-leaders :is(th, td):first-child {
+  width: 56px;
+  text-align: center;
+}
+#dashboard .home-leaders .standtable td:last-child {
+  color: var(--violet);
+  font-size: 16px;
+  font-weight: 800;
+}
+#dashboard .home-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+#dashboard .home-rank[data-rank='1'] {
+  background: #ffe3a1;
+  color: #674000;
+}
+#dashboard .home-rank[data-rank='2'] {
+  background: #e3e9f2;
+  color: #344760;
+}
+#dashboard .home-rank[data-rank='3'] {
+  background: #f6d6c0;
+  color: #78391a;
+}
+#dashboard .home-status {
+  --tone: var(--violet);
+  text-transform: capitalize;
+  white-space: nowrap;
+  display: inline-block;
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  color: var(--tone);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 800;
+  text-align: center;
+}
+#dashboard .home-status[data-status='out'] {
+  --tone: light-dark(#af203b, #ff9fb1);
+}
+#dashboard
+  .home-status:is([data-status='day-to-day'], [data-status='questionable'], [data-status='dtd']) {
+  --tone: light-dark(#795000, #ffd17c);
+}
+#dashboard .home-status[data-status='doubtful'] {
+  --tone: light-dark(#9b3900, #ffb486);
+}
+#dashboard .home-status:is([data-status='probable'], [data-status='available']) {
+  --tone: light-dark(#006647, #81e8c1);
+}
+#dashboard .home-injuries td:nth-child(4) {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+@container (width >= 680px) {
+  #dashboard .home-injuries th:first-child {
+    width: 28%;
+  }
+  #dashboard .home-injuries td:not(:first-child, :nth-child(4)) {
+    white-space: nowrap;
+  }
+  #dashboard #api-upcoming th:first-child {
+    width: 38%;
+  }
+  #dashboard #api-upcoming th:is(:nth-child(2), :nth-child(3)) {
+    width: 22%;
+  }
+}
+
+/* Keep the existing performance picker, portraits and stat animations. */
+#dashboard-performances .performance-card {
+  border: 0;
+  border-radius: 14px;
+  background: var(--home-stripe);
+  overflow-wrap: anywhere;
+}
+#dashboard-performances .performance-portrait {
+  background: color-mix(in srgb, var(--violet) 13%, var(--surface-soft));
+}
+#dashboard-performances .performance-initials,
+#dashboard-performances .performance-name :is(button, a):hover {
+  color: var(--violet);
+}
+#dashboard-performances .performance-stat.is-highlight {
+  background: var(--team-navigation, var(--fan-primary));
+  color: var(--team-on-button, light-dark(var(--surface), var(--text)));
+}
+#dashboard-performances .performance-choice {
+  min-width: 0;
+  border: 0;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+#dashboard-performances .performance-choice:hover {
+  background: var(--home-hover);
+}
+#dashboard-performances .performance-choice[aria-pressed='true'] {
+  color: var(--violet);
+  background: var(--home-tint);
+  box-shadow: inset 3px 0 var(--violet);
+}
+@container (width <= 405px) {
+  #dashboard-performances .performance-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #dashboard-performances .performance-choice[aria-pressed='true'] {
+    box-shadow: inset 0 -3px var(--violet);
+  }
+}
+@container (width < 390px) {
+  #dashboard .home-leaders > h3 {
+    font-size: 23px;
+    line-height: 40px;
+    margin-right: 100px;
+    margin-bottom: 12px;
+  }
+  #dashboard .home-leaders .directory-season {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #dashboard .home-leaders .directory-season select:first-child {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    width: 95px;
+  }
+  #dashboard .home-leaders .standtable :is(th, td) {
+    padding: 8px 4px;
+  }
+  #dashboard .home-leaders .standtable tbody td:nth-child(2) {
+    font-size: 13px;
+  }
+  #dashboard .home-leaders .standtable .nba-identity {
+    gap: 5px;
+  }
+  #dashboard .home-leaders th {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #dashboard .home-leaders :is(th, td):first-child {
+    width: 40px;
+  }
+}
+/* Keep both sides of a matchup and the entire injury entry visible on phones. */
+@container (width < 680px) {
+  #dashboard > .api-card .standtable,
+  #dashboard > .api-card tbody {
+    display: block;
+  }
+  #dashboard > .api-card thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #dashboard > .api-card tbody tr {
+    display: grid;
+    gap: 6px 10px;
+    padding: 12px 8px;
+    border-radius: 10px;
+    align-items: center;
+    grid-template-columns: 1fr auto;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  #dashboard > .api-card tbody tr:nth-child(even) {
+    background: var(--home-stripe);
+  }
+  #dashboard > .api-card tbody tr:is(:hover, :focus-within) {
+    background: var(--home-hover);
+  }
+  #dashboard > .api-card .standtable tbody tr:nth-child(n) td {
+    background: transparent;
+    font-size: inherit;
+    padding: 0;
+  }
+  #dashboard > .api-card .standtable td:first-child {
+    grid-column: 1 / -1;
+  }
+  #dashboard #api-upcoming tbody tr {
+    grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto;
+  }
+  #dashboard #api-upcoming td:nth-child(3) {
+    display: flex;
+    align-items: center;
+  }
+  #dashboard #api-upcoming td:nth-child(3)::before {
+    content: '@';
+    color: var(--text-muted);
+    margin-right: 10px;
+  }
+  #dashboard .home-injuries td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  #dashboard .home-injuries td:last-child {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  #dashboard .home-injuries td:nth-child(3) {
+    grid-row: 2;
+    grid-column: 2;
+    text-align: right;
+  }
+  #dashboard .home-injuries .standtable tbody td:last-child,
+  #dashboard #api-upcoming .standtable tbody td:first-child {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+}
+
+@container (width < 330px) {
+  #dashboard #api-upcoming tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #dashboard #api-upcoming .standtable td:first-child {
+    grid-column: 1;
+  }
+  #dashboard #api-upcoming td:last-child {
+    grid-area: 1 / 2;
+  }
+  #dashboard #api-upcoming td:nth-child(3) {
+    min-width: 99px;
+  }
+  #dashboard #api-upcoming .home-status {
+    padding-inline: 6px;
+  }
+  #dashboard .home-leaders .standtable tbody td:nth-child(2) {
+    font-size: 12px;
+  }
+  #dashboard .home-leaders .directory-season select {
+    padding-inline: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dashboard
+    :is(.standtable td, .standtable tr, .api-link, .home-leaders select, .performance-choice) {
+    transition:
+      background-color 180ms,
+      color 180ms,
+      border-color 180ms;
+  }
+}

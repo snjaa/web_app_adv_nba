@@ -67,10 +67,6 @@
   background: #171719;
   color: var(--text);
 }
-[data-theme='dark'] #dashboard > .api-two > .card:last-child {
-  background: var(--accent-soft);
-  border-color: var(--line);
-}
 [data-theme='dark']
   :is(.learn-dialog, .auth-layout, .career-chart, .injury-summary, .journey, .studio-hero) {
   background: var(--surface);

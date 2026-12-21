@@ -283,13 +283,6 @@ html[data-starting] .app {
   & :is(.my-courtside, .card.hc, .account-form, dialog) {
     box-shadow: var(--team-shadow);
   }
-  & #dashboard > .api-two > .card:first-child {
-    border-top-color: var(--team-accent);
-  }
-  & #dashboard > .api-two > .card:last-child {
-    background: var(--surface-soft);
-    border-color: var(--line);
-  }
   &
     :is(
       .api-message,
