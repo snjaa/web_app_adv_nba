@@ -358,17 +358,6 @@ html[data-starting] .app {
   & .api-selection-preview {
     color: var(--text);
   }
-  & .performance-card .performance-stat.is-highlight {
-    background: var(--team-navigation);
-    color: white;
-  }
-  & .performance-choice[aria-pressed='true'] {
-    background: var(--surface);
-    color: var(--team-accent);
-  }
-  & .performance-choice[aria-pressed='true'] small {
-    color: inherit;
-  }
   & .api-roster-row,
   .standtable td {
     border-color: var(--line);
@@ -558,7 +547,6 @@ html[data-starting] .app {
       .follow-button,
       .follow-tabs button,
       .mode-tab,
-      .performance-choice,
       .api-detail-close,
       .hc-swap,
       .api-link,
@@ -626,7 +614,6 @@ html[data-starting] .app {
         .duel-heading button,
         .mode-tab,
         .moment-tags button,
-        .performance-choice,
         .learn-dialog header button,
         .hc-tabs button,
         .auth-tabs button,
@@ -730,7 +717,6 @@ html[data-starting] .app {
     .mode-tab,
     .theme-choice,
     .follow-tabs button,
-    .performance-choice,
     .api-detail-close,
     .hc-swap
   ):enabled:active {

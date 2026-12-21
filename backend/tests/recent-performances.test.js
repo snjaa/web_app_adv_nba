@@ -26,13 +26,13 @@ test('uses the last three distinct finals and ranks players by the full box scor
   const boxscore = {
     players: [
       {
-        team: { displayName: 'Home' },
+        team: { displayName: 'Home', abbreviation: 'BOS' },
         statistics: [
           {
-            labels: ['REB', 'PTS', 'AST', '3PT'],
+            labels: ['REB', 'PTS', 'AST', '3PT', 'FG'],
             athletes: [
               athlete('Top scorer', ['1', '27', '0', '0-2']),
-              athlete('All rounder', ['12', '22', '8', '5-7']),
+              athlete('All rounder', ['12', '22', '8', '5-7', '8-12']),
               athlete('Inactive', ['20', '50', '15', '6-6'], true),
             ],
           },
@@ -57,5 +57,7 @@ test('uses the last three distinct finals and ranks players by the full box scor
   assert.deepEqual(summaries, ['13', '12', '11']);
   assert.equal(games[1].player, null);
   assert.equal(games[0].player.name, 'All rounder');
+  assert.equal(games[0].player.alias, 'BOS');
+  assert.equal(games[0].player.stats.FG, '8-12');
   assert.equal(games[0].player.stats['3PM'], 5);
 });

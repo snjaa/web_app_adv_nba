@@ -49,7 +49,7 @@
 #dashboard .home-leaders .directory-season select:is(:hover, :focus-visible) {
   border-color: var(--focus);
 }
-#dashboard :is(.home-leaders select, .standtable .api-link, .performance-choice):focus-visible {
+#dashboard :is(.home-leaders select, .standtable .api-link):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -207,46 +207,6 @@
   }
 }
 
-/* Keep the existing performance picker, portraits and stat animations. */
-#dashboard-performances .performance-card {
-  border: 0;
-  border-radius: 14px;
-  background: var(--home-stripe);
-  overflow-wrap: anywhere;
-}
-#dashboard-performances .performance-portrait {
-  background: color-mix(in srgb, var(--violet) 13%, var(--surface-soft));
-}
-#dashboard-performances .performance-initials,
-#dashboard-performances .performance-name :is(button, a):hover {
-  color: var(--violet);
-}
-#dashboard-performances .performance-stat.is-highlight {
-  background: var(--team-navigation, var(--fan-primary));
-  color: var(--team-on-button, light-dark(var(--surface), var(--text)));
-}
-#dashboard-performances .performance-choice {
-  min-width: 0;
-  border: 0;
-  border-radius: 9px;
-  overflow-wrap: anywhere;
-}
-#dashboard-performances .performance-choice:hover {
-  background: var(--home-hover);
-}
-#dashboard-performances .performance-choice[aria-pressed='true'] {
-  color: var(--violet);
-  background: var(--home-tint);
-  box-shadow: inset 3px 0 var(--violet);
-}
-@container (width <= 405px) {
-  #dashboard-performances .performance-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #dashboard-performances .performance-choice[aria-pressed='true'] {
-    box-shadow: inset 0 -3px var(--violet);
-  }
-}
 @container (width < 390px) {
   #dashboard .home-leaders > h3 {
     font-size: 23px;
@@ -284,18 +244,18 @@
 }
 /* Keep both sides of a matchup and the entire injury entry visible on phones. */
 @container (width < 680px) {
-  #dashboard > .api-card .standtable,
-  #dashboard > .api-card tbody {
+  #dashboard .api-card:not(.home-leaders) .standtable,
+  #dashboard .api-card:not(.home-leaders) tbody {
     display: block;
   }
-  #dashboard > .api-card thead {
+  #dashboard .api-card:not(.home-leaders) thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  #dashboard > .api-card tbody tr {
+  #dashboard .api-card:not(.home-leaders) tbody tr {
     display: grid;
     gap: 6px 10px;
     padding: 12px 8px;
@@ -305,18 +265,18 @@
     font-size: 13px;
     overflow-wrap: anywhere;
   }
-  #dashboard > .api-card tbody tr:nth-child(even) {
+  #dashboard .api-card:not(.home-leaders) tbody tr:nth-child(even) {
     background: var(--home-stripe);
   }
-  #dashboard > .api-card tbody tr:is(:hover, :focus-within) {
+  #dashboard .api-card:not(.home-leaders) tbody tr:is(:hover, :focus-within) {
     background: var(--home-hover);
   }
-  #dashboard > .api-card .standtable tbody tr:nth-child(n) td {
+  #dashboard .api-card:not(.home-leaders) .standtable tbody tr:nth-child(n) td {
     background: transparent;
     font-size: inherit;
     padding: 0;
   }
-  #dashboard > .api-card .standtable td:first-child {
+  #dashboard .api-card:not(.home-leaders) .standtable td:first-child {
     grid-column: 1 / -1;
   }
   #dashboard #api-upcoming tbody tr {
@@ -374,8 +334,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #dashboard
-    :is(.standtable td, .standtable tr, .api-link, .home-leaders select, .performance-choice) {
+  #dashboard :is(.standtable td, .standtable tr, .api-link, .home-leaders select) {
     transition:
       background-color 180ms,
       color 180ms,

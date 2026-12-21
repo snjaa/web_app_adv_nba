@@ -13,7 +13,8 @@ import { createRoot, h } from '../../js/core/runtime.js';
 import { teamValues, playerValues, recentMeetings } from './comparison-model.js';
 import { formatTipOff } from '../../js/core/game-time.js';
 import { tiltCard } from '../../js/core/cardTilt.js';
-import { renderPerformances } from './performance-cards.js';
+import { searchKey } from './lineup-model.js';
+import { createPerformances, gameStats } from './performance-cards.js';
 import { careerChart } from './career-chart.js';
 import { teamLogoUrl, teams as brands, matchupColors } from '../../js/core/theme.js';
 import { featuredPlayers } from '../../js/core/featuredPlayers.js';
@@ -343,7 +344,7 @@ import { accountStore } from '../../js/core/account.js';
     }
     updatePlayers.show();
   }
-  async function showProfile(id) {
+  async function showProfile(id, game) {
     if (!accountStore.get().user) {
       navigate('login');
       return;
@@ -399,6 +400,7 @@ import { accountStore } from '../../js/core/account.js';
         `Current roster status: ${p.status || 'Unavailable'} · Profile updated ${p.updated ? new Date(p.updated).toLocaleDateString('en-US') : 'not supplied'}`
       );
       area.append(hero);
+      if (game?.player) area.append(gameStats(game));
       const season = p.seasons?.find((s) => String(s.year) === year && s.type === stage),
         st = combine(season?.teams || []);
       const statcard = card('Season averages · ' + label());
@@ -483,6 +485,7 @@ import { accountStore } from '../../js/core/account.js';
     } catch (e) {
       if (token === profileToken && area.isConnected) {
         area.replaceChildren(E('p', 'api-message', e.message));
+        if (game?.player) area.append(gameStats(game));
         const records = pool.get(id)?.records || visiblePlayers.get(id)?.records;
         if (records?.size)
           area.append(
@@ -767,26 +770,25 @@ import { accountStore } from '../../js/core/account.js';
   }
   let recentGames = [],
     recentStatus = null;
-  const recentSelection = { id: null };
   let recentExpires = 0;
-  function performanceProfile(name) {
+  const performances = createPerformances((game) => {
+    if (!accountStore.get().user) return navigate('login');
+    const key = searchKey(game.player.name);
+    const matches = (p) => searchKey(playerName(p)) === key;
     const match =
-      [...pool.values()].find((p) => playerName(p) === name) ||
-      leaders?.categories?.flatMap((c) => c.ranks || []).find((r) => playerName(r.player) === name)
-        ?.player;
-    return match ? () => showProfile(match.id) : null;
-  }
-  function drawPerformances() {
-    const spot = document.getElementById('dashboard-performances');
-    if (!spot) return;
-    spot.replaceChildren(E('h3', '', "Today's Player"));
-    spot.setAttribute('aria-busy', String(recentStatus === null));
-    if (recentStatus === null) {
-      spot.append(loader('Loading recent performances…'));
-      return;
+      [...pool.values()].find(matches) ||
+      leaders?.categories?.flatMap((c) => c.ranks || []).find((r) => matches(r.player))?.player ||
+      homePortraits.find((p) => searchKey(p.name) === key);
+    if (match) return showProfile(match.id, game);
+    // ESPN IDs are not Sportradar profile IDs. Retain the original external profile fallback.
+    const area = openDetail(game.player.name, 'api-profile');
+    area.append(gameStats(game));
+    if (game.player.id) {
+      const link = E('a', 'api-link', 'View ESPN profile →');
+      link.href = 'https://www.espn.com/nba/player/_/id/' + encodeURIComponent(game.player.id);
+      area.append(link);
     }
-    renderPerformances(spot, recentGames, recentStatus, recentSelection, performanceProfile);
-  }
+  });
   async function loadPerformances() {
     const generation = version;
     try {
@@ -801,7 +803,7 @@ import { accountStore } from '../../js/core/account.js';
       recentExpires = Date.now() + 60_000;
       recentStatus = 'Recent game results are unavailable. Please try again later.';
     }
-    drawPerformances();
+    performances.update(recentGames, recentStatus);
   }
   function ensurePerformances() {
     if (recentExpires > Date.now() || jobs.has('recent-performances')) return;
@@ -910,7 +912,8 @@ import { accountStore } from '../../js/core/account.js';
         'Know the game. Follow the numbers.',
         'Current schedules and injuries are shown separately.'
       );
-      root.append(CourtStudio.hero(), CourtStudio.journey());
+      root.append(CourtStudio.hero(), CourtStudio.journey(), performances.section);
+      performances.update(recentGames, recentStatus);
     } else {
       root.querySelector('.sectionhead .rp-kicker').textContent = 'SPORTRADAR NBA · ' + label();
       root
@@ -919,14 +922,10 @@ import { accountStore } from '../../js/core/account.js';
     }
     const grid = E('div', 'api-two');
     grid.append(leaderboard());
-    const spot = card("Today's Player");
-    spot.id = 'dashboard-performances';
-    grid.append(spot);
-    root.append(grid);
-    drawPerformances();
     const sched = card('Upcoming games');
     sched.id = 'api-upcoming';
-    root.append(sched);
+    grid.append(sched);
+    root.append(grid);
     renderUpcoming();
     const injuryBox = card('Latest injury report');
     injuryBox.classList.add('home-injuries');
@@ -1456,9 +1455,7 @@ import { accountStore } from '../../js/core/account.js';
     teamData = new Map();
     teamList = [];
     completed = failed = 0;
-    recentExpires = 0;
-    recentGames = [];
-    recentStatus = null;
+    // Completed games are independent of the statistics season.
     standings = leaders = injuries = null;
     closeLineup();
     sections.compare.replaceChildren();

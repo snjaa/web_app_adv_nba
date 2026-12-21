@@ -24,6 +24,7 @@ function bestPlayer(boxscore) {
         group.labels.forEach((label, i) => {
           const value = stats[i];
           if (/^\d+$/.test(value)) values[label] = Number(value);
+          if (['FG', '3PT', 'FT'].includes(label) && /^\d+-\d+$/.test(value)) values[label] = value;
           if (label === '3PT' && /^\d+-\d+$/.test(value))
             values['3PM'] = Number(value.split('-')[0]);
         });
@@ -39,6 +40,7 @@ function bestPlayer(boxscore) {
           position: athlete.position?.abbreviation,
           jersey: athlete.jersey,
           team: team.displayName,
+          alias: team.abbreviation,
           logo: team.logo,
           stats: values,
         };
@@ -65,12 +67,19 @@ export async function recentPerformances(now = new Date()) {
       )
         continue;
       const sides = event.competitions?.[0]?.competitors || [];
-      const line = ['away', 'home']
+      const ordered = ['away', 'home']
         .map((role) => sides.find((s) => s.homeAway === role))
-        .filter(Boolean)
-        .map((side) => [side.team?.abbreviation, side.score].filter(Boolean).join(' '));
+        .filter(Boolean);
+      const line = ordered.map((side) =>
+        [side.team?.abbreviation, side.score].filter(Boolean).join(' ')
+      );
       games.set(event.id, {
         id: event.id,
+        sides: ordered.map((s) => ({
+          alias: s.team?.abbreviation,
+          logo: s.team?.logo,
+          score: s.score,
+        })),
         date: event.date,
         matchup: line.join(' · ') || event.shortName,
       });

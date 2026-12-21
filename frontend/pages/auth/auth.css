@@ -448,7 +448,7 @@ body[data-home-flight] .app {
     opacity: var(--enter-favorites);
     translate: 0 calc((1 - var(--enter-favorites)) * 14px);
   }
-  & #dashboard > :is(.club-shortcuts, .api-two, .api-card),
+  & #dashboard > :is(.club-shortcuts, .performance-section, .api-two, .api-card),
   & .footer {
     opacity: var(--enter-cards);
     translate: 0 calc((1 - var(--enter-cards)) * 16px);
