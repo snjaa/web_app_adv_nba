@@ -1,0 +1,624 @@
+#account {
+  --danger: #b32835;
+  --fan-gap: clamp(16px, 2vw, 24px);
+  --inset: clamp(20px, 2.8vw, 34px);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 50px) 0;
+  color: var(--text);
+}
+[data-theme='dark'] #account {
+  --danger: #ff9da6;
+}
+#account :is(h1, h2, p) {
+  margin: 0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#account h1 {
+  font: 900 clamp(38px, 5vw, 60px)/1 var(--display);
+  letter-spacing: -0.035em;
+}
+#account h2 {
+  font: 800 27px/1.15 var(--display);
+  letter-spacing: -0.02em;
+}
+#account :is(.fan-heading, .fan-between, .fan-danger, .fan-save) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+#account .fan-heading {
+  margin-bottom: 26px;
+}
+#account .fan-btn,
+#account .fan-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: 800 14px/1.35 var(--font, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  width: auto;
+}
+#account button[hidden] {
+  display: none;
+}
+#account .fan-btn:hover:enabled {
+  border-color: currentColor;
+}
+#account :disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+#account .fan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: var(--fan-gap);
+}
+#account .fan-panel,
+#account .fan-ticket {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: var(--inset);
+  min-width: 0;
+}
+#account .fan-profile {
+  display: flex;
+  flex-direction: column;
+}
+#account .fan-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0;
+}
+#account .fan-initials {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  aspect-ratio: 1;
+  flex: none;
+  color: white;
+  background: var(--fan-primary);
+  border-radius: 50%;
+  font: 900 25px/1 var(--display);
+  box-shadow:
+    inset 0 0 0 4px var(--surface),
+    0 0 0 2px var(--fan-primary);
+}
+#account .fan-identity label,
+#account .fan-line > :is(div, span) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+#account .fan-identity input,
+#account .fan-line select {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  font: 600 16px/1.4 var(--font, sans-serif);
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 11px;
+}
+#account .fan-identity input:read-only {
+  background: transparent;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.3;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  text-overflow: ellipsis;
+}
+#account .fan-edit {
+  padding: 10px;
+  border-radius: 50%;
+  width: 44px;
+  flex: none;
+}
+#account .fan-line {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+#account .fan-line svg {
+  color: var(--text-muted);
+  flex: none;
+}
+#account .fan-line strong {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+#account .fan-line select {
+  margin-top: 4px;
+  cursor: pointer;
+}
+#account .fan-save {
+  margin-top: auto;
+  padding-top: 8px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#account .fan-fill {
+  background: var(--fan-primary);
+  border-color: transparent;
+  color: #fff;
+  min-height: 46px;
+  padding-inline: 23px;
+}
+#account .fan-fill:hover {
+  background: color-mix(in srgb, var(--fan-primary), black 14%);
+}
+#account .fan-feedback {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+#account .fan-right {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--fan-gap);
+}
+#account .fan-ticket {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: none;
+  color: white;
+  background-color: var(--fan-primary);
+  background-image: linear-gradient(115deg, rgba(0, 0, 0, 0.2), transparent 85%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#account .fan-ticket::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: -28% -34% auto auto;
+  width: 77%;
+  aspect-ratio: 1;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 20px #ffffff09,
+    0 0 0 42px #ffffff0a,
+    0 0 0 68px #ffffff0b;
+}
+#account .fan-ball {
+  position: absolute;
+  z-index: -1;
+  color: var(--team-text-on-secondary, #181626);
+  top: 19%;
+  right: -6%;
+  width: 46%;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 8px #0001);
+  transform: rotate(-12deg);
+}
+#account .fan-ticket h2 {
+  max-width: 65%;
+  font-size: clamp(32px, 3.5vw, 43px);
+  color: white;
+  letter-spacing: -0.035em;
+}
+#account .fan-theme {
+  max-width: 61%;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+}
+#account .fan-counts {
+  display: flex;
+  margin: 17px 0 22px;
+}
+#account .fan-counts div {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#account .fan-counts div + div {
+  border-left: 1px solid #ffffff60;
+  margin-left: 24px;
+  padding-left: 24px;
+}
+#account .fan-counts strong {
+  font: 900 36px/1 var(--display);
+  color: white;
+}
+#account .fan-ticket button {
+  margin-top: auto;
+  border: none;
+  background: white;
+  color: #171719;
+}
+#account .fan-ticket button:hover {
+  background: #efeff5;
+}
+#account .fan-link {
+  color: var(--team-accent, var(--violet));
+  font-size: 13px;
+  padding: 0;
+  border: none;
+  background: none;
+  gap: 5px;
+}
+#account .fan-link:hover {
+  text-decoration: underline;
+}
+#account .fan-plan {
+  padding-block: calc(var(--inset) - 6px);
+}
+#account .fan-plan p {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 2px 0 18px;
+}
+#account .fan-plan label {
+  display: flex;
+  gap: 12px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#account .fan-plan input {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  background: #707382;
+  border: 0;
+  border-radius: 30px;
+  cursor: pointer;
+  margin: 0;
+}
+#account .fan-plan input::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+}
+#account .fan-plan input:checked {
+  background: var(--fan-primary);
+}
+[data-theme='dark'] #account .fan-plan input:checked {
+  box-shadow: 0 0 0 1px var(--team-accent, var(--violet));
+}
+#account .fan-plan .fan-feedback:not(:empty) {
+  display: block;
+  margin-top: 10px;
+}
+#account .fan-danger {
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+  padding: 24px 0;
+}
+#account .fan-danger h2 {
+  font: 800 17px/1.4 var(--font, sans-serif);
+}
+#account .fan-danger p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+#account [data-delete]:hover {
+  background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+}
+#account :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.fan-toast {
+  position: fixed;
+  z-index: 1000;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 22px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--surface);
+  font-weight: 700;
+  width: max-content;
+  max-width: 90vw;
+}
+#account .fan-identity input:not(:read-only) {
+  border-color: var(--focus);
+}
+#account .fan-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  min-width: 0;
+}
+#account .fan-select select {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+#account .fan-select select:has(+ img:not([hidden])) {
+  padding-left: 44px;
+}
+#account .fan-select img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+}
+#account .fan-select > img {
+  position: absolute;
+  pointer-events: none;
+  left: 10px;
+  top: calc(50% + 2px);
+  transform: translateY(-50%);
+}
+@supports (appearance: base-select) {
+  #account .fan-select select,
+  #account .fan-select select::picker(select) {
+    appearance: base-select;
+  }
+  #account .fan-select select::picker(select) {
+    max-height: min(45vh, 360px);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 24px #0002;
+  }
+  #account .fan-select select {
+    padding-right: 12px;
+    align-items: center;
+    white-space: normal;
+  }
+  #account .fan-select option {
+    white-space: normal;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: 600 15px var(--font);
+  }
+  #account .fan-select option:is(:hover, :focus, :checked) {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+  #account .fan-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+#account .fan-plan input:checked::after {
+  transform: translateX(18px);
+}
+#account .fan-error {
+  color: var(--danger);
+}
+#account .fan-remove {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  max-width: 100%;
+}
+#account .fan-feedback:empty {
+  display: none;
+}
+#account [data-delete] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  color: var(--danger);
+  width: 182px;
+  height: 46px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--surface));
+  font-variant-numeric: tabular-nums;
+}
+#account [data-delete] span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#account [data-delete] .fan-fill-progress {
+  background: #b51c31;
+  color: white;
+  clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
+}
+#account [data-delete].holding {
+  border-color: #b51c31;
+}
+#account [data-delete]:disabled {
+  opacity: 1;
+}
+#account [data-delete]:focus-visible {
+  outline-color: var(--danger);
+}
+#account .fan-btn.fan-fill:hover:enabled {
+  border-color: transparent;
+}
+@media (max-width: 820px) {
+  #account .fan-remove {
+    justify-items: start;
+  }
+  #account {
+    max-width: 560px;
+  }
+  #account .fan-grid {
+    grid-template-columns: 100%;
+  }
+  #account .fan-ball {
+    max-width: 220px;
+  }
+  #account .fan-heading {
+    margin-bottom: 20px;
+  }
+  #account .fan-danger {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 480px) {
+  #account .fan-select select {
+    font-size: 14px;
+  }
+  #account .fan-ticket h2 {
+    font-size: clamp(25px, 7.4vw, 32px);
+  }
+  #account .fan-line {
+    gap: 10px;
+  }
+  #account .fan-heading {
+    gap: 8px;
+  }
+  #account .fan-initials {
+    width: 48px;
+    font-size: 19px;
+  }
+  #account .fan-identity {
+    gap: 11px;
+  }
+  #account .fan-identity input:read-only {
+    font-size: 18px;
+  }
+  #account .fan-btn {
+    font-size: 13px;
+    padding-inline: 13px;
+  }
+  #account .fan-edit {
+    padding-inline: 0;
+  }
+  #account .fan-ball {
+    top: 25%;
+    width: 43%;
+  }
+  #account .fan-counts div + div {
+    margin-left: 18px;
+    padding-left: 18px;
+  }
+  #account .fan-plan h2 {
+    font-size: 23px;
+  }
+  #account .fan-plan .fan-between {
+    gap: 6px;
+  }
+  #account .fan-save button {
+    width: 100%;
+  }
+}
+@media (max-width: 365px) {
+  #account .fan-heading h1 {
+    font-size: 30px;
+  }
+  #account .fan-plan .fan-between {
+    flex-wrap: wrap;
+  }
+  #account .fan-counts div + div {
+    margin-left: 12px;
+    padding-left: 12px;
+  }
+  #account .fan-ball {
+    top: 27%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #account.active .fan-page {
+    animation: fan-enter 0.28s ease-out;
+  }
+  #account
+    :is(.fan-panel, .fan-ticket, .fan-btn, .fan-initials, .fan-plan input, .fan-identity input) {
+    transition:
+      background-color 0.27s,
+      color 0.22s,
+      border-color 0.2s,
+      box-shadow 0.22s,
+      transform 0.2s;
+  }
+  #account .fan-plan input::after {
+    transition: transform 0.2s ease-out;
+  }
+  #account .fan-ball {
+    transition: color 0.26s;
+  }
+  #account .fan-ball > g {
+    transform-origin: 120px 120px;
+    transition: transform 70ms linear;
+  }
+  #account .fan-ball circle {
+    transition: fill 0.28s;
+  }
+  #account .fan-identity input:not(:read-only) {
+    animation: fan-edit 0.2s ease-out;
+  }
+  #account .fan-btn:active:enabled,
+  #account [data-delete].holding {
+    transform: scale(0.98);
+  }
+  #account [data-delete]:not(.holding) .fan-fill-progress {
+    transition: clip-path 0.2s ease-out;
+  }
+  @media (hover: hover) {
+    #account :is(.fan-panel, .fan-ticket):hover {
+      box-shadow: 0 7px 18px #1011280d;
+      transform: translateY(-2px);
+    }
+  }
+}
+@keyframes fan-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fan-edit {
+  from {
+    opacity: 0.55;
+    transform: translateX(-4px);
+  }
+}

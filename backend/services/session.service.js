@@ -18,7 +18,7 @@ export async function initSessions() {
     for (const [key, value] of JSON.parse(
       await readFile(resolve(dataDir, 'sessions.json'), 'utf8')
     ))
-      if (value.until > Date.now()) sessions.set(key, value);
+      if (value.until > Date.now() && (await findById(value.id))) sessions.set(key, value);
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
@@ -47,8 +47,18 @@ export async function endSession(req, res) {
   if (token && sessions.delete(digest(token))) await persist();
   res.setHeader('Set-Cookie', cookie('', 0));
 }
+export async function revokeUserSessions(userId, res) {
+  for (const [key, session] of sessions) {
+    if (session.id === userId) sessions.delete(key);
+  }
+  res.setHeader('Set-Cookie', cookie('', 0));
+  // The account is already durably removed. Its sessions cannot authenticate
+  // even after restart. A cleanup write failure cannot undo that deletion.
+  await persist().catch(() => console.error('Unable to persist revoked session cleanup.'));
+}
 export async function startSession(req, res, userId) {
   await endSession(req, res);
+  if (!(await findById(userId))) throw Error('Account no longer exists');
   const token = randomBytes(32).toString('hex'),
     key = digest(token),
     until = Date.now() + 86400000;

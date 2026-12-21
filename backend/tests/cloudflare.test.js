@@ -315,4 +315,42 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   assert.equal((await post('/api/auth', { action: 'logout' }, session)).status, 200);
   assert.equal((await get('/api/preferences', asUser)).status, 401);
   assert.equal((await post('/api/auth', { action: 'login', ...credentials })).status, 200);
+
+  const loginAgain = async () =>
+    (await post('/api/auth', { action: 'login', ...credentials })).headers
+      .get('Set-Cookie')
+      .split(';')[0];
+  const first = await loginAgain();
+  const second = await loginAgain();
+  const remove = (cookie, from = origin) =>
+    get('/api/account', {
+      method: 'DELETE',
+      headers: { Cookie: cookie, Origin: from, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: sqlite.prepare('SELECT id FROM users WHERE email = ?').get(other.email).id,
+      }),
+    });
+  assert.equal((await remove('')).status, 401);
+  assert.equal((await remove(session)).status, 401);
+  assert.equal((await remove(first, 'https://other.example')).status, 403);
+  env.AUTH_LIMIT = { limit: async () => ({ success: false }) };
+  assert.equal((await remove(first)).status, 429);
+  env.AUTH_LIMIT = allow;
+  const responses = await Promise.all([remove(first), remove(second)]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 401]);
+  assert.match(responses.find((r) => r.ok).headers.get('Set-Cookie'), /court_session=;.*Max-Age=0/);
+  assert.equal((await get('/api/preferences', { headers: { Cookie: second } })).status, 401);
+  assert.deepEqual(
+    sqlite
+      .prepare('SELECT email FROM users')
+      .all()
+      .map((r) => r.email),
+    [other.email]
+  );
+  assert.equal(
+    sqlite
+      .prepare('SELECT count(*) n FROM sessions WHERE user_id NOT IN (SELECT id FROM users)')
+      .get().n,
+    0
+  );
 });

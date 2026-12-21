@@ -735,63 +735,6 @@ body[data-page='membership'] .api-seasonbar {
   font-size: 14px;
   font-weight: 800;
 }
-.account-layout {
-  display: grid;
-  grid-template-columns: 1fr 330px;
-  gap: 28px;
-  max-width: 1100px;
-}
-.account-form {
-  display: grid;
-  gap: 20px;
-  background: white;
-  border: 1px solid var(--border);
-  padding: 32px;
-}
-.account-form label {
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 800;
-}
-.account-form input,
-.account-form select {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid var(--border);
-  font: 400 16px var(--font);
-  background: white;
-  border-radius: 4px;
-}
-.account-form .check-label {
-  display: flex;
-  align-items: center;
-  font-weight: 400;
-  line-height: 1.5;
-}
-.account-form input[type='checkbox'] {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--violet);
-}
-.account-aside {
-  background: var(--lime);
-  padding: 30px;
-  height: max-content;
-}
-.account-aside h2 {
-  font: 900 40px var(--display);
-  margin: 20px 0;
-}
-.account-aside p {
-  font-size: 15px;
-}
-.account-aside a {
-  display: block;
-  margin-top: 24px;
-  font-weight: 800;
-  text-decoration: underline;
-}
 .club-status {
   font-size: 14px;
   color: var(--violet);
@@ -936,9 +879,6 @@ body[data-page='membership'] .api-seasonbar {
   }
   .auth-content {
     padding: 36px;
-  }
-  .account-layout {
-    grid-template-columns: 1fr 280px;
   }
 }
 @media (max-width: 620px) {
@@ -1120,60 +1060,7 @@ body[data-page='membership'] .api-seasonbar {
   .auth-continue {
     font-size: 14px;
   }
-  .account-layout {
-    grid-template-columns: 1fr;
-  }
-  .account-form {
-    padding: 24px;
-  }
   .club-view {
     padding-top: 10px;
   }
-}
-
-.account-layout {
-  align-items: start;
-}
-.account-form h2 {
-  margin: 0;
-  font: 800 26px/1.2 var(--display);
-}
-.account-form .account-detail {
-  display: grid;
-  gap: 6px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.account-detail span,
-.account-username label {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-.account-detail strong {
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-.username-control {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-.username-control input {
-  flex: 1;
-  min-width: 0;
-}
-.account-form .username-control input:read-only {
-  border-color: transparent;
-  background: transparent;
-  padding-inline: 0;
-  font-weight: 600;
-}
-.edit-username {
-  padding: 8px;
-  line-height: 0;
-}
-.edit-username[hidden],
-.account-form .club-status:empty {
-  display: none;
 }

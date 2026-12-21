@@ -20,16 +20,23 @@ export async function initUsers() {
   }
 }
 
-function persist() {
-  const text = JSON.stringify(users);
+// Serialize removals with updates. Publish a removal only after the atomic rename
+// succeeds, so a failed write remains retryable and a queued save cannot undo it.
+function persist(remove = null) {
   disk = disk
     .catch(() => {})
     .then(async () => {
+      if (remove && !users.includes(remove)) return false;
+      const text = JSON.stringify(remove ? users.filter((u) => u !== remove) : users);
       await writeFile(resolve(dataDir, 'users.tmp'), text, { mode: 0o600 });
       await rename(resolve(dataDir, 'users.tmp'), resolve(dataDir, 'users.json'));
+      if (remove) users.splice(users.indexOf(remove), 1);
+      return true;
     });
   return disk;
 }
+
+export const deleteUser = (user) => persist(user);
 
 export const findById = async (id) => users.find((u) => u.id === id);
 export const findByEmail = async (email) => users.find((u) => u.email === email);

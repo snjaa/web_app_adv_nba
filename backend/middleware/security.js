@@ -13,9 +13,9 @@ export function checkRequest(req, res, config) {
     return false;
   }
   if (
-    req.method === 'POST' &&
+    ['POST', 'DELETE'].includes(req.method) &&
     (!config.allowedOrigins.includes(req.headers.origin) ||
-      !req.headers['content-type']?.includes('application/json'))
+      req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() !== 'application/json')
   ) {
     json(res, { error: 'Invalid request origin or content type' }, 403);
     return false;

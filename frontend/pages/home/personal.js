@@ -98,6 +98,7 @@ function createWriter(owner) {
         next.themeTeam !== prefs.themeTeam ||
         next.appearance !== prefs.appearance;
       prefs = next;
+      if (themeChanged || favoritesChanged) window.dispatchEvent(new Event('court-preferences'));
       status.textContent =
         state === 'error'
           ? 'Could not save your changes. Please try again.'
@@ -437,6 +438,7 @@ function syncAccount() {
   error.hidden = true;
   if (interrupted) writer.update(interrupted, true);
   applyTheme(prefs);
+  window.dispatchEvent(new Event('court-preferences'));
   syncTheme();
   render();
   syncButtons();

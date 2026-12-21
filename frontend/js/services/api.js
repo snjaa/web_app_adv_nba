@@ -1,8 +1,8 @@
-export async function request(path, data, { signal, onResponse } = {}) {
+export async function request(path, data, { signal, onResponse, method } = {}) {
   const timeout = AbortSignal.timeout(30000);
   signal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const response = await fetch(path, {
-    method: data === undefined ? 'GET' : 'POST',
+    method: method ?? (data === undefined ? 'GET' : 'POST'),
     credentials: 'same-origin',
     signal,
     headers: data === undefined ? {} : { 'Content-Type': 'application/json' },

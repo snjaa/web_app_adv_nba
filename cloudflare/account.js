@@ -139,15 +139,32 @@ async function auth(request, url, env, body) {
 export async function accountAPI(request, url, env) {
   const isAccount = url.pathname === '/api/account';
   const isAuth = url.pathname === '/api/auth';
-  if (!['GET', 'POST'].includes(request.method) || (isAuth && request.method !== 'POST')) {
+  const deleting = isAccount && request.method === 'DELETE';
+  if ((!deleting && !['GET', 'POST'].includes(request.method)) || (isAuth && request.method !== 'POST')) {
     return privateJSON({ error: 'Method not allowed' }, 405);
   }
 
   let body;
-  if (request.method === 'POST') {
+  if (request.method === 'POST' || deleting) {
     if (request.headers.get('Origin') !== url.origin ||
       request.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
       return privateJSON({ error: 'Invalid request origin or content type' }, 403);
+    }
+    if (deleting) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'local';
+      const { success } = await env.AUTH_LIMIT.limit({ key: 'delete:' + ip });
+      if (!success) return privateJSON({ error: 'Too many attempts. Try again in one minute.' }, 429, { 'Retry-After': '60' });
+      const token = sessionToken(request);
+      if (!token) return privateJSON({ error: 'Please sign in.' }, 401);
+      // Resolve the session inside the delete so expiry, logout and duplicate
+      // requests cannot race a separate lookup. sessions.user_id cascades.
+      const result = await env.DB.prepare(`
+        DELETE FROM users WHERE id = (
+          SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?
+        )
+      `).bind(tokenHash(token), Date.now()).run();
+      if (!result.meta.changes) return privateJSON({ error: 'Please sign in.' }, 401);
+      return privateJSON({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
     body = await jsonObject(request);
     if (!body) return privateJSON({ error: 'Invalid request body' }, 400);

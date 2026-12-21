@@ -1,12 +1,26 @@
 import { json, readJsonBody } from '../utils/http.js';
 import { defaultPreferences } from '../validators/preferences.js';
 import { validProfile } from '../validators/profile.js';
-import { saveProfile } from '../services/users.service.js';
+import { tooManyAttempts } from '../middleware/rate-limit.js';
+import { revokeUserSessions } from '../services/session.service.js';
+import { deleteUser, saveProfile } from '../services/users.service.js';
 
 // GET /api/account  -> current user + profile (null when signed out)
 // POST /api/account -> update profile
 export async function accountRoutes({ url, req, res, user }) {
   if (url.pathname !== '/api/account') return false;
+  if (req.method === 'DELETE') {
+    if (tooManyAttempts('delete:' + req.socket.remoteAddress)) {
+      res.setHeader('Retry-After', '60');
+      json(res, { error: 'Too many attempts. Try again in one minute.' }, 429);
+    } else if (!user || !(await deleteUser(user))) {
+      json(res, { error: 'Please sign in.' }, 401);
+    } else {
+      await revokeUserSessions(user.id, res);
+      json(res, { ok: true });
+    }
+    return true;
+  }
   if (req.method === 'GET') {
     json(res, {
       user: user

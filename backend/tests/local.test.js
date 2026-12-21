@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -163,4 +163,31 @@ test('local accounts, persistence API and isolation', async (t) => {
       .status,
     401
   );
+
+  // Only issue destructive requests to the isolated child process.
+  if (process.env.TEST_URL) return;
+  const read = async (name) => JSON.parse(await readFile(join(dataDir, name + '.json'), 'utf8'));
+  const otherId = (await read('users')).find((u) => u.email !== email).id;
+  const remove = (token, origin = base) =>
+    fetch(base + '/api/account', {
+      method: 'DELETE',
+      headers: { Cookie: token, Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: otherId }),
+    });
+  assert.equal((await remove('')).status, 401);
+  assert.equal((await remove(cookie)).status, 401);
+  assert.equal((await remove(login.cookie, 'https://wrong.example')).status, 403);
+  const responses = await Promise.all([remove(login.cookie), remove(login.cookie)]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 401]);
+  assert.match(responses.find((r) => r.ok).headers.get('set-cookie'), /court_session=;.*Max-Age=0/);
+  assert.equal((await call('/api/preferences', { cookie: login.cookie })).status, 401);
+  assert.equal(
+    (await call('/api/account', { cookie: second.cookie })).body.user.email,
+    'other-' + email
+  );
+  assert.deepEqual(
+    (await read('users')).map((u) => u.id),
+    [otherId]
+  );
+  assert.ok((await read('sessions')).every(([, s]) => s.id === otherId));
 });
