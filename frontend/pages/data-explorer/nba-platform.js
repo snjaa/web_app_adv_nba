@@ -11,7 +11,7 @@ import { mountLineup } from './lineup.js';
 import { Comparison } from '../../js/components/Comparison.js';
 import { createRoot, h } from '../../js/core/runtime.js';
 import { teamValues, playerValues, recentMeetings } from './comparison-model.js';
-import { formatTipOff } from '../../js/core/game-time.js';
+import { formatTipOff, tomorrowGames, tomorrowStart } from '../../js/core/game-time.js';
 import { tiltCard } from '../../js/core/cardTilt.js';
 import { searchKey } from './lineup-model.js';
 import { createPerformances, gameStats } from './performance-cards.js';
@@ -961,12 +961,14 @@ import { accountStore } from '../../js/core/account.js';
   function renderUpcoming() {
     const box = document.getElementById('api-upcoming');
     if (!box) return;
-    box.replaceChildren(E('h3', '', 'Upcoming games · next 3 days'));
-    if (upcoming.length)
+    // The hero still needs the next matchup even if the team is idle tomorrow.
+    const games = tomorrowGames(upcoming);
+    box.replaceChildren(E('h3', '', 'Upcoming games · Tomorrow'));
+    if (games.length)
       box.append(
         table(
           ['Tip-off · your local time', 'Away', 'Home', 'Status'],
-          upcoming.map((g) => [
+          games.map((g) => [
             formatTipOff(g.scheduled),
             dashboardTeam(g.away),
             dashboardTeam(g.home),
@@ -974,9 +976,30 @@ import { accountStore } from '../../js/core/account.js';
           ])
         )
       );
-    box.setAttribute('aria-busy', String(scheduleError === null && !upcoming.length));
-    if (scheduleError === null && !upcoming.length) box.append(loader('Loading upcoming games…'));
+    const loading = scheduleError === null && !games.length;
+    box.setAttribute('aria-busy', String(loading));
+    if (loading) box.append(loader('Loading upcoming games…'));
     else if (scheduleError) note(box, scheduleError);
+    else if (!games.length) note(box, 'No games are scheduled for tomorrow.');
+  }
+  let nextMidnight = 0;
+  let scheduleTimer;
+  function ensureUpcoming() {
+    const now = new Date();
+    const midnight = tomorrowStart(now).getTime();
+    if (nextMidnight !== midnight || !jobs.has('upcoming')) {
+      nextMidnight = midnight;
+      scheduleError = null;
+      renderUpcoming();
+      jobs.set('upcoming', loadUpcoming());
+    }
+    clearTimeout(scheduleTimer);
+    scheduleTimer = setTimeout(
+      () => {
+        if (!document.hidden && activeView() === 'dashboard') ensureUpcoming();
+      },
+      midnight - now.getTime() + 100
+    );
   }
   async function loadUpcoming() {
     const generation = version;
@@ -997,7 +1020,7 @@ import { accountStore } from '../../js/core/account.js';
       try {
         const { data } = await api('upcoming');
         games = withinThreeDays(data.games);
-        if (data.partial) notice = 'Some dates are temporarily unavailable.';
+        if (data.partial) notice = 'Some schedule data is temporarily unavailable.';
       } catch (error) {
         if (usesArchive) throw error;
         const season = now.getUTCFullYear() - Number(now.getUTCMonth() < 8);
@@ -1007,8 +1030,6 @@ import { accountStore } from '../../js/core/account.js';
       if (generation !== version) return;
       scheduleError = notice;
       upcoming = games;
-      if (!games.length && !scheduleError)
-        scheduleError = 'No games are scheduled for the next three days.';
     } catch (e) {
       if (generation !== version) return;
       upcoming = [];
@@ -1406,7 +1427,7 @@ import { accountStore } from '../../js/core/account.js';
     if (id === 'dashboard') {
       tasks.push(leadersFeed());
       ensurePerformances();
-      if (!jobs.has('upcoming')) jobs.set('upcoming', loadUpcoming());
+      ensureUpcoming();
       if (signed) tasks.push(injuriesFeed());
       if (signed) {
         const favorites = window.CourtPersonal?.favorites();
@@ -1485,7 +1506,10 @@ import { accountStore } from '../../js/core/account.js';
       syncProgress();
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ready && activeView() === 'dashboard') ensurePerformances();
+    if (!document.hidden && ready && activeView() === 'dashboard') {
+      ensurePerformances();
+      ensureUpcoming();
+    }
     if (needsDirectory()) ensureDirectory();
   });
   async function exploreTeam(alias) {
