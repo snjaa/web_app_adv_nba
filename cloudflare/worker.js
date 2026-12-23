@@ -1,3 +1,5 @@
+export { ArenaObject } from './arena/object.js';
+import { arenaSocket, cleanArchives } from './arena/object.js';
 import { accountAPI, currentUser, privateJSON } from './account.js';
 import { nbaAPI, nbaPath } from '../backend/services/nba.service.js';
 
@@ -32,6 +34,7 @@ export default {
     try {
       if (image) return await imageResponse(request, image[1], env.IMAGES);
       switch (url.pathname) {
+        case '/api/arena': return await arenaSocket(request, url, env);
         case '/api/auth':
         case '/api/account':
         case '/api/preferences':
@@ -59,6 +62,7 @@ export default {
   },
 
   async scheduled(_event, env) {
+    if (env.ARENA) await cleanArchives(env);
     await env.DB.prepare(`
       DELETE FROM sessions WHERE token_hash IN (
         SELECT token_hash FROM sessions WHERE expires_at <= ? ORDER BY expires_at LIMIT 2000

@@ -1565,6 +1565,7 @@ import { accountStore } from '../../js/core/account.js';
   })();
   navigate(
     [
+      'arena',
       'dashboard',
       'players',
       'draft',

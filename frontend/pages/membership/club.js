@@ -1,3 +1,4 @@
+import { icon } from '../../js/components/NavigationIcon.js';
 import { beginLoading, busyButton } from '../../js/components/LoadingIndicator.js';
 import { accountStore } from '../../js/core/account.js';
 import { h, createRoot } from '../../js/core/runtime.js';
@@ -81,7 +82,11 @@ import { showDeletionNotice } from '../account/delete-account.js';
       }
       if (data.user) {
         const b = document.querySelector('.join-link');
-        b.textContent = 'My account';
+        const label = document.createElement('span');
+        label.textContent = 'My account';
+        b.dataset.nav = 'account';
+        b.replaceChildren(icon('account'), label);
+        if (document.body.dataset.page === 'account') b.setAttribute('aria-current', 'page');
         b.onclick = () => go('account');
         document.querySelector('.login-link').hidden = true;
       }
@@ -149,28 +154,6 @@ import { showDeletionNotice } from '../account/delete-account.js';
     if (id === 'account' || (['login', 'signup', 'membership'].includes(id) && !account))
       load().catch(() => {});
   };
-  window.addEventListener('hashchange', () => {
-    const id = location.hash.slice(1);
-    if (
-      [
-        'account',
-        'login',
-        'signup',
-        'membership',
-        'dashboard',
-        'players',
-        'draft',
-        'teams',
-        'live',
-        'replays',
-        'standings',
-        'duel',
-        'compare',
-        'predict',
-      ].includes(id)
-    )
-      navigate(id);
-  });
   accountStore.subscribe(() => load(accountStore.get()).catch(() => {}));
   showDeletionNotice();
   load(accountStore.get()).catch(() => {});

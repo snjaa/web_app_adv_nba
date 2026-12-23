@@ -1,3 +1,4 @@
+import { syncArenaUsers } from '../arena/local.js';
 import { json, readJsonBody } from '../utils/http.js';
 import { defaultPreferences } from '../validators/preferences.js';
 import { validProfile } from '../validators/profile.js';
@@ -16,6 +17,7 @@ export async function accountRoutes({ url, req, res, user }) {
     } else if (!user || !(await deleteUser(user))) {
       json(res, { error: 'Please sign in.' }, 401);
     } else {
+      syncArenaUsers();
       await revokeUserSessions(user.id, res);
       json(res, { ok: true });
     }
@@ -50,6 +52,7 @@ export async function accountRoutes({ url, req, res, user }) {
       json(res, { error: 'That username is already taken.' }, 409);
       return true;
     }
+    syncArenaUsers();
     json(res, { ok: true, username: user.usernameKey ?? null });
     return true;
   }

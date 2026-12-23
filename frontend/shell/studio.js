@@ -42,35 +42,25 @@ import { allowedRoute } from '../js/core/account.js';
       else n.removeAttribute('aria-current');
     });
     history.replaceState(null, '', '#' + id);
-    document.body.classList.remove('nav-open');
-    document.querySelectorAll('.nav-more').forEach((d) => (d.open = false));
     document.body.dataset.page = id;
-    document.querySelector('.menu-toggle').setAttribute('aria-expanded', 'false');
   };
-  document.querySelectorAll('[data-nav]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        window.navigate(b.dataset.nav);
-        window.scrollTo({
-          top: 0,
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        });
-      })
-  );
-  document.querySelector('.menu-toggle').onclick = (e) => {
-    const open = document.body.classList.toggle('nav-open');
-    e.currentTarget.setAttribute('aria-expanded', String(open));
-  };
+  document.querySelectorAll('[data-nav]').forEach(b => {
+    b.onclick = () => {
+      window.navigate(b.dataset.nav);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+  });
   document.querySelector('.brand').onclick = (e) => {
     e.preventDefault();
     window.navigate('dashboard');
+    window.scrollTo({top:0,behavior:'instant'});
   };
   const dialog = document.getElementById('learn-dialog');
   document.getElementById('learn-close').onclick = () => dialog.close();
   document.querySelectorAll('.guide-open').forEach(
     (b) =>
       (b.onclick = () => {
-        document.querySelector('.nav-more').open = false;
+        document.getElementById('iq-explore').focus({preventScroll:true});
         dialog.showModal();
       })
   );

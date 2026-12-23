@@ -94,3 +94,10 @@ export async function savePreferences(user, p) {
   };
   await persist();
 }
+
+export const arenaUsers = () =>
+  users.map((u) => ({
+    id: u.id,
+    username: u.usernameKey ?? null,
+    favorite: u.profile?.favoriteTeam || '',
+  }));

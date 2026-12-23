@@ -1,11 +1,8 @@
 import { h } from '../core/runtime.js';
-const primary = [
-  ['dashboard', 'Home'],
-  ['replays', 'Replay'],
-  ['players', 'Players'],
-  ['teams', 'Teams'],
-  ['draft', 'Draft'],
-];
+import { icon } from './NavigationIcon.js';
+import { ThemePopover } from './ThemePopover.js';
+import { primary } from '../core/transition-manager.js';
+
 const extra = [
   ['live', 'Live games'],
   ['standings', 'Standings'],
@@ -14,15 +11,36 @@ const extra = [
   ['predict', 'Predictions'],
   ['membership', 'Free + Pro'],
 ];
+function nav([id, label], className) {
+  return h(
+    'button',
+    { type: 'button', 'data-nav': id, className },
+    icon(id),
+    className ? h('span', null, label) : label
+  );
+}
+function trigger(id, label, ...children) {
+  return h(
+    'button',
+    {
+      type: 'button',
+      id,
+      'aria-label': label,
+      title: label,
+      'aria-expanded': false,
+      'aria-controls': id + '-panel',
+    },
+    ...children
+  );
+}
 export function Header() {
-  const nav = ([id, label]) => h('button', { key: id, 'data-nav': id }, label);
   return h(
     'div',
-    { className: 'masthead-top' },
+    { className: 'iq-header' },
     h(
       'a',
-      { className: 'brand', href: '#dashboard' },
-      h('span', { className: 'brand-symbol' }, '◉'),
+      { className: 'brand', href: '#dashboard', 'aria-label': 'Courtside IQ home' },
+      h('span', { className: 'brand-symbol', 'aria-hidden': true }, '◉'),
       h(
         'span',
         null,
@@ -33,31 +51,31 @@ export function Header() {
     ),
     h(
       'nav',
-      { className: 'main-nav', 'aria-label': 'Main navigation' },
-      ...primary.map(nav),
-      h(
-        'details',
-        { className: 'nav-more' },
-        h('summary', null, 'Explore'),
-        h(
-          'div',
-          null,
-          ...extra.map(nav),
-          h('button', { type: 'button', className: 'guide-open' }, 'Glossary')
-        )
-      )
+      { className: 'iq-tabs', 'aria-label': 'Main navigation' },
+      h('i', { className: 'iq-indicator', 'aria-hidden': true }),
+      ...primary.map((item) => nav(item)),
+      trigger('iq-explore', 'Explore', icon('explore'), 'Explore', icon('down'))
     ),
     h(
       'div',
-      { className: 'member-nav' },
-      h('button', { 'data-nav': 'membership', className: 'club-link' }, 'Free + Pro'),
-      h('button', { 'data-nav': 'login', className: 'login-link' }, 'Log in'),
-      h('button', { 'data-nav': 'signup', className: 'join-link' }, 'Sign up')
+      { className: 'iq-actions' },
+      nav(['membership', 'Free + Pro'], 'club-link'),
+      trigger('iq-customize', 'Customize appearance', icon('customize')),
+      nav(['login', 'Log in'], 'login-link'),
+      nav(['signup', 'Sign up'], 'join-link')
     ),
     h(
-      'button',
-      { className: 'menu-toggle', 'aria-label': 'Open menu', 'aria-expanded': false },
-      '☰'
-    )
+      'div',
+      {
+        id: 'iq-explore-panel',
+        className: 'iq-popup',
+        'aria-label': 'Explore destinations',
+        role: 'group',
+        hidden: true,
+      },
+      ...extra.map((item) => nav(item)),
+      h('button', { className: 'guide-open' }, icon('glossary'), 'Glossary')
+    ),
+    h(ThemePopover)
   );
 }

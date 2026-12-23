@@ -1,0 +1,745 @@
+/* The masthead stays outside the sliding page layer. */
+html {
+  --iq-height: 77px;
+  scroll-padding-top: calc(var(--iq-height) + 8px);
+  overflow-x: clip;
+}
+body {
+  overflow-x: clip;
+}
+body .app > .side.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 44;
+  --bar-bg: var(--team-navigation, var(--surface));
+  --bar-text: var(--text);
+  --marker: var(--team-highlight, var(--violet));
+  --tint: color-mix(in srgb, var(--marker) 11%, transparent);
+  background: var(--bar-bg);
+  color: var(--bar-text);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  box-shadow: none;
+  padding-inline: clamp(16px, 2.6vw, 54px);
+  transition: none;
+}
+html[data-team-theme='true'] body .app > .side.masthead {
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--team-highlight) 40%, transparent);
+  --bar-text: white;
+  --tint: #ffffff12;
+}
+.iq-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1680px;
+  min-height: 76px;
+  margin: auto;
+  & .brand {
+    gap: 9px;
+    letter-spacing: -1px;
+    line-height: 1;
+    font-size: 21px;
+    color: var(--bar-text);
+    min-height: 44px;
+  }
+  & .brand-symbol {
+    width: 36px;
+    height: 36px;
+    font-size: 27px;
+    line-height: 1;
+    flex: none;
+  }
+  & .brand small {
+    font-size: 7px;
+    letter-spacing: 1.53px;
+    line-height: 1.2;
+    margin-top: 5px;
+  }
+  & button,
+  .iq-icon {
+    flex: none;
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 7px;
+    min-height: 44px;
+    padding: 0 10px;
+    line-height: 1.1;
+  }
+  & [hidden] {
+    display: none !important;
+  }
+  & :is(button, a, input):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  & .iq-icon {
+    display: block;
+    width: 19px;
+    height: 19px;
+    transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+.iq-tabs,
+.iq-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.iq-tabs {
+  margin: auto;
+  position: relative;
+  isolation: isolate;
+  padding: 3px 0;
+  scrollbar-width: none;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+}
+.iq-tabs::-webkit-scrollbar {
+  display: none;
+}
+.iq-indicator {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 44px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tint);
+  border-radius: 7px;
+  transform-origin: 0 50%;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 0;
+    height: 3px;
+    background: var(--marker);
+    border-radius: 3px 3px 0 0;
+  }
+}
+.side.masthead .iq-tabs button {
+  position: relative;
+  display: inline-flex;
+  width: auto;
+  margin: 0;
+  padding: 0 clamp(7px, 0.73vw, 14px);
+  font-size: 14px;
+  color: inherit;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+}
+.side.masthead .iq-tabs [aria-current] .iq-icon {
+  color: var(--marker);
+}
+html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
+  color: var(--marker);
+}
+#iq-explore .iq-down {
+  width: 15px;
+  margin-left: -4px;
+}
+#iq-explore[aria-expanded='true'] .iq-down {
+  transform: rotate(180deg);
+}
+.iq-actions {
+  gap: 4px;
+  flex: none;
+  & button {
+    font-size: 13px;
+  }
+  & .club-link {
+    color: var(--marker);
+  }
+  & .login-link {
+    padding-inline: 7px;
+  }
+  & .join-link {
+    background: var(--team-secondary, var(--ink));
+    color: var(--team-text-on-secondary, var(--surface));
+    padding-inline: 15px;
+  }
+}
+#iq-customize {
+  width: 44px;
+  padding: 0;
+  position: relative;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border-radius: 50%;
+  margin-right: 10px;
+  &::after {
+    position: absolute;
+    content: '';
+    right: -8px;
+    top: 10px;
+    height: 24px;
+    width: 1px;
+    background: currentColor;
+    opacity: 0.2;
+  }
+  & .iq-customize {
+    width: 22px;
+    height: 22px;
+  }
+  & .iq-paint {
+    fill: var(--team-highlight, #fa743c);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.2s;
+  }
+  &:active {
+    transform: scale(0.94);
+  }
+  &[aria-expanded='true'] {
+    background: var(--tint);
+    color: var(--marker);
+  }
+}
+.iq-back-card {
+  transition: transform 0.2s;
+}
+@media (hover: hover) {
+  .iq-actions button:not(.join-link):hover,
+  #iq-customize:hover {
+    background: var(--tint);
+  }
+  .iq-header button:hover {
+    & .iq-dashboard {
+      transform: translateY(-2px);
+    }
+    & .iq-arena {
+      transform: rotate(24deg);
+    }
+    & .iq-replays {
+      transform: rotate(-24deg);
+    }
+    & .iq-players {
+      transform: scale(1.12);
+    }
+    & .iq-teams {
+      transform: rotate(-10deg);
+    }
+    & .iq-back-card {
+      transform: translate(-1px, -1px) rotate(-3deg);
+    }
+    & .iq-customize {
+      transform: rotate(15deg) scale(1.08);
+    }
+    & .iq-paint {
+      transform: scale(1.22);
+    }
+    & .iq-membership {
+      transform: translateY(-1px);
+    }
+  }
+}
+.iq-popup {
+  position: fixed;
+  z-index: 2;
+  left: var(--x);
+  top: var(--y);
+  transform-origin: var(--origin) top;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow:
+    0 12px 44px #0d122323,
+    0 3px 9px #0d12230a;
+  animation: iq-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  max-height: calc(100dvh - var(--y) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  & button {
+    color: inherit;
+  }
+  & button:hover {
+    background: var(--surface-soft);
+  }
+  & :is(button, input):focus-visible {
+    outline-color: var(--focus);
+  }
+}
+@keyframes iq-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#iq-explore-panel {
+  width: min(260px, calc(100vw - 20px));
+  padding: 7px;
+  & button {
+    display: flex;
+    width: 100%;
+    justify-content: start;
+    padding: 0 13px;
+    gap: 13px;
+    font-weight: 700;
+  }
+  & button .iq-icon {
+    color: var(--violet);
+  }
+  & [aria-current] {
+    color: var(--violet);
+    background: var(--surface-soft);
+    box-shadow: inset 3px 0;
+  }
+  & .guide-open {
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+    margin-top: 4px;
+  }
+}
+#iq-customize-panel {
+  width: 392px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  --inset: 18px;
+  & .iq-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 0 8px 0 var(--inset);
+    font-size: 17px;
+    letter-spacing: -0.5px;
+  }
+  & .iq-scroll {
+    padding: 0 var(--inset) 12px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  & .iq-preview {
+    background: var(--surface-soft);
+    display: grid;
+    grid-template-columns: 42px 1fr auto;
+    align-items: center;
+    gap: 0 10px;
+    border-radius: 10px;
+    padding: 10px 12px;
+    & span {
+      grid-row: 1/3;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border-radius: 50%;
+      color: var(--violet);
+    }
+    & img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+    & strong {
+      font-size: 14px;
+      letter-spacing: -0.35px;
+      align-self: end;
+    }
+    & small {
+      font-size: 12px;
+      color: var(--text-muted);
+      grid-column: 2;
+      align-self: start;
+    }
+    &::after {
+      content: '';
+      grid-row: 1/3;
+      grid-column: 3;
+      width: 38px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(112deg, var(--violet) 50%, var(--lime) 50%);
+      box-shadow: inset 0 0 0 1px #8882;
+    }
+    &.with-kit::after {
+      background: linear-gradient(112deg, var(--kit-a) 50%, var(--kit-b) 50%);
+    }
+  }
+  & .iq-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 17px 0 8px;
+  }
+  & .iq-modes,
+  & .iq-clubs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    & button {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      gap: 4px;
+      padding: 6px 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      min-width: 0;
+    }
+    & .iq-check {
+      display: none;
+      position: absolute;
+      right: 2px;
+      top: 2px;
+      width: 14px;
+      height: 14px;
+      background: var(--violet);
+      color: var(--surface);
+      border-radius: 50%;
+      stroke-width: 3;
+    }
+    & [aria-pressed='true'] {
+      box-shadow: inset 0 0 0 1px var(--violet);
+      border-color: var(--violet);
+      background: color-mix(in srgb, var(--violet) 7%, var(--surface));
+    }
+    & [aria-pressed='true'] .iq-check {
+      display: block;
+    }
+  }
+  & .iq-modes span {
+    width: 65%;
+    height: 27px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    color: #151724;
+    background: #efeff5;
+  }
+  & .iq-modes svg:not(.iq-check) {
+    width: 17px;
+    height: 17px;
+  }
+  & [data-mode='dark'] span {
+    background: #1a1d30;
+    color: white;
+  }
+  & [data-mode='system'] span {
+    background: linear-gradient(115deg, #ececf2 50%, #30334a 50%);
+    color: #8772ff;
+  }
+  & [data-mode='team'] span {
+    background: linear-gradient(115deg, var(--kit-a) 55%, var(--kit-b) 55%);
+    color: white;
+  }
+  & [data-mode='team'] svg {
+    filter: drop-shadow(0 1px 2px #0009);
+  }
+  & input {
+    width: 100%;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: inherit;
+    padding: 0 12px;
+    font-size: 14px;
+    height: 44px;
+    margin-bottom: 10px;
+  }
+  & .iq-clubs {
+    grid-template-columns: repeat(5, 1fr);
+    & button {
+      overflow: hidden;
+      padding: 5px 0 8px;
+      gap: 2px;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    & button::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 4px;
+      background: linear-gradient(110deg, var(--kit-a) 55%, var(--kit-b) 55%);
+    }
+    & img {
+      object-fit: contain;
+      transition: transform 0.18s;
+    }
+    & button:hover img {
+      transform: translateY(-1px) scale(1.09);
+    }
+  }
+  & .iq-favorites {
+    color: var(--violet);
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    min-height: 50px;
+  }
+}
+@media (max-width: 1340px) {
+  .iq-header {
+    gap: 8px;
+  }
+  .iq-header .brand {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .iq-header .brand small {
+    font-size: 6px;
+    letter-spacing: 1.4px;
+  }
+  .iq-header .brand-symbol {
+    width: 32px;
+    height: 32px;
+    font-size: 24px;
+  }
+  .side.masthead .iq-tabs button,
+  .iq-actions button {
+    gap: 5px;
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .iq-actions .join-link {
+    padding-inline: 10px;
+  }
+  .iq-actions .login-link svg,
+  .iq-actions .join-link[data-nav='signup'] svg {
+    display: none;
+  }
+}
+@media (max-width: 1170px) {
+  html {
+    --iq-height: 107px;
+  }
+  .iq-header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1px 6px;
+    min-height: 0;
+    padding: 7px 0 4px;
+  }
+  .iq-tabs {
+    order: 3;
+    width: 100%;
+    gap: 6px;
+  }
+  .side.masthead .iq-tabs button {
+    flex: 1 0 auto;
+    padding: 0 11px;
+  }
+  .iq-header .brand {
+    font-size: 21px;
+  }
+  .iq-header .brand small {
+    font-size: 7px;
+  }
+}
+@media (max-width: 640px) {
+  body .app > .side.masthead {
+    padding-inline: 12px;
+  }
+  .iq-header .brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .iq-header .brand small {
+    font-size: 6px;
+    letter-spacing: 1.05px;
+  }
+  .iq-header .brand-symbol {
+    width: 30px;
+    height: 30px;
+    font-size: 22px;
+  }
+  .iq-actions {
+    gap: 1px;
+  }
+  .iq-actions .club-link,
+  .iq-actions .login-link,
+  .iq-actions .join-link {
+    width: 44px;
+    padding: 0;
+  }
+  .iq-actions :is(.club-link, .login-link, .join-link) span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .iq-actions .login-link svg,
+  .iq-actions .join-link[data-nav='signup'] svg {
+    display: block;
+  }
+  #iq-customize {
+    margin-right: 2px;
+  }
+  #iq-customize::after {
+    display: none;
+  }
+  .iq-tabs {
+    gap: 0;
+  }
+  .side.masthead .iq-tabs button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .iq-header .brand {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .iq-header .brand small {
+    font-size: 5px;
+    letter-spacing: 0.8px;
+  }
+  .iq-header .brand-symbol {
+    width: 24px;
+    height: 24px;
+    font-size: 18px;
+  }
+  body .app > .side.masthead {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 600px) {
+  #iq-customize-panel {
+    inset: auto 0 0;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    max-height: 88dvh;
+    animation-name: iq-rise;
+    --inset: 14px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #iq-customize-panel input {
+    font-size: 16px;
+  }
+  #iq-customize-panel .iq-pop-head {
+    touch-action: none;
+    padding-top: 9px;
+  }
+  .iq-pop-head::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 20px);
+    top: 6px;
+    width: 40px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .masthead:has(#iq-customize-panel:not([hidden]))::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: #09091b55;
+  }
+}
+@keyframes iq-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+#main-content > .view.active {
+  animation: none;
+}
+#main-content > [data-iq-outgoing] {
+  display: block;
+  position: fixed;
+  top: var(--iq-top);
+  left: var(--iq-left);
+  width: var(--iq-width);
+  pointer-events: none;
+  transform-origin: center top;
+  z-index: 1;
+}
+#main-content > .view:focus {
+  outline: none;
+}
+html[data-theme-reveal] * {
+  view-transition-name: none !important;
+  transition: none !important;
+}
+html[data-theme-reveal]::view-transition-group(root),
+html[data-theme-reveal]::view-transition-old(root),
+html[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-reveal]::view-transition-old(root) {
+  z-index: 1;
+  opacity: 1;
+}
+html[data-theme-reveal]::view-transition-new(root) {
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iq-header * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .iq-header button:hover .iq-icon,
+  .iq-header button:hover img,
+  .iq-header button:hover .iq-back-card {
+    transform: none;
+  }
+}
+
+html[data-theme-reveal]::view-transition {
+  pointer-events: none;
+}
+html[data-theme-reveal]::view-transition-group(root),
+html[data-theme-reveal]::view-transition-image-pair(root),
+html[data-theme-reveal]::view-transition-old(root),
+html[data-theme-reveal]::view-transition-new(root) {
+  pointer-events: none;
+}
+html[data-theme-reveal] .team-outgoing,
+html[data-theme-reveal] .spotlight-photo .leaving {
+  visibility: hidden;
+}
+
+@media (min-width: 1420px) {
+  .iq-header .brand {
+    margin-right: clamp(20px, calc(100vw - 1400px), 94px);
+  }
+}
+@media (hover: hover) {
+  .side.masthead .iq-tabs button:not([aria-current]):hover {
+    background: none;
+    color: var(--marker);
+  }
+}
+
+/* Keep existing pinned Arena controls below the persistent header. */
+body #arena .a-ribbon,
+body #arena .a-stage:not(:fullscreen) .a-score {
+  top: var(--iq-height);
+}
+@media (min-width: 1001px) {
+  body #arena .a-side {
+    top: calc(var(--iq-height) + 12px);
+    max-height: calc(100dvh - var(--iq-height) - 24px);
+  }
+}

@@ -907,10 +907,6 @@ import { ReplayModes } from './replay-modes.js';
   let initial =
     centers.find((c) => c.wasActive) || centers.find((c) => '#' + c.root.id === location.hash);
   if (initial) navigate(initial.root.id);
-  function hash() {
-    if (['#live', '#replays'].includes(location.hash)) navigate(location.hash.slice(1));
-  }
-  window.addEventListener('hashchange', hash);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) centers.forEach((c) => c.pause());
   });

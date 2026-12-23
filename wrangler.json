@@ -56,7 +56,15 @@
 			}
 		}
 	],
-	"triggers": {
+	"durable_objects": {
+        "bindings": [
+          { "name": "ARENA", "class_name": "ArenaObject" }
+        ]
+    },
+    "migrations": [
+      { "tag": "arena-v1", "new_sqlite_classes": ["ArenaObject"] }
+    ],
+    "triggers": {
 		"crons": [
 			"15 1 * * *"
 		]

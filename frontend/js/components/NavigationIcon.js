@@ -1,0 +1,53 @@
+// Only static path data is inserted in the SVG namespace.
+const shapes = {
+  dashboard: '<path d="m2.5 11 9.5-8 9.5 8M5 9v11h5v-6h4v6h5V9"/>',
+  arena:
+    '<g transform="rotate(-27 12 12)"><circle cx="12" cy="12" r="9.6"/><path d="M2.4 12h19.2M12 2.4v19.2M5.1 5.4a9 9 0 0 1 0 13.2M18.9 5.4a9 9 0 0 0 0 13.2"/></g>',
+  replays:
+    '<path d="M3 5v5h5M3 10a9 9 0 1 1 1.6 7"/><path fill="currentColor" d="m10.8 9 4.6 3-4.6 3z"/>',
+  players:
+    '<path d="m8 3-4 1.5q1 5-1.5 6.5L4 21h16l1.5-10Q19 9.5 20 4.5L16 3c-1 4.8-7 4.8-8 0Z"/><path d="m10.5 12 2-1v6"/>',
+  teams:
+    '<path d="m12 2 8.5 3v6c0 5-4 8.5-8.5 11-4.5-2.5-8.5-6-8.5-11V5zM4 12h16M12 7v14M4 8q5 2 3 9M20 8q-5 2-3 9"/>',
+  draft:
+    '<path class="iq-back-card" d="M5 17 2 5l12-3 .5 2"/><rect x="7.5" y="6.5" width="13" height="15" rx="2"/><path d="m12.5 12 2-1v6m-2 0h4"/>',
+  explore: '<circle cx="12" cy="12" r="9.5"/><path d="m7.3 16.7 3-6.4 6.4-3-3 6.4z"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  membership: '<path d="m3 6 5 4 4-7 4 7 5-4-2 11H5zM6 20h12"/>',
+  customize:
+    '<path d="M12 2a10 10 0 1 0 0 20c1.9 0 2.5-1.4 1.6-3.1-1-2 .1-3.6 2.5-3.6h1.1C24 15.3 24 2 12 2Z"/><g fill="currentColor" stroke="none"><circle cx="6.7" cy="12.5" r="1.45"/><circle cx="9" cy="7.8" r="1.45"/><circle cx="14.2" cy="7" r="1.45"/><circle class="iq-paint" cx="18" cy="11" r="2.1"/></g>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/>',
+  login: '<path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5"/>',
+  signup: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m4-10v6m-3-3h6"/>',
+  live: '<path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  standings: '<path d="M3 20h18M5 16v-6m7 6V4m7 12v-4" stroke-width="2.4"/>',
+  duel: '<path d="m3 3 5 2 12 14m-4 0 4-4M21 3l-5 2-2.5 3M4 19l5-6m-5 2 4 4"/>',
+  compare:
+    '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5v4.5m0 5V19M2 10h3v4H2m20-4h-3v4h3"/>',
+  predict: '<path d="m3 17 6-6 4 4 8-10m-6 0h6v6M3 21h18"/>',
+  glossary: '<path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/>',
+  light:
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  dark: '<path d="M20.8 14.7A9 9 0 0 1 9.3 3.2a9 9 0 1 0 11.5 11.5Z"/>',
+  system: '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  check: '<path d="m4 12 5 5 11-11"/>',
+};
+export function icon(name) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [key, value] of Object.entries({
+    viewBox: '0 0 24 24',
+    width: 20,
+    height: 20,
+    stroke: 'currentColor',
+    fill: 'none',
+    'stroke-width': 1.8,
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': true,
+    class: 'iq-icon iq-' + name,
+  }))
+    el.setAttribute(key, value);
+  el.innerHTML = shapes[name];
+  return el;
+}

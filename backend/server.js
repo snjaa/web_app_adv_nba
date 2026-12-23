@@ -1,4 +1,5 @@
 // Backend entry point. Run from the project root with: node server.js  (or npm start)
+import { attachArena } from './arena/local.js';
 import http from 'node:http';
 import { loadEnv, getConfig } from './config/index.js';
 import { json } from './utils/http.js';
@@ -31,6 +32,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+attachArena(server, config);
 server.on('error', (e) => {
   console.error(
     e.code === 'EADDRINUSE'

@@ -1,3 +1,4 @@
+import { mountNavigation } from './components/Navigation.js';
 import { loader, busyButton } from './components/LoadingIndicator.js';
 import { h, createRoot, element } from './core/runtime.js';
 import { PlayerCard } from './components/PlayerCard.js';
@@ -10,7 +11,7 @@ import { auth, request } from './services/api.js';
 import { accountStore } from './core/account.js';
 import { takePending } from './core/preference-writer.js';
 import { initialPreferences, applyTheme, preferences } from './core/theme.js';
-import { connectRouter } from './core/router.js';
+import { connectRouter, routeStore } from './core/router.js';
 
 // Static components shared with the event-driven NBA visualization engines.
 window.CourtUI = { ...UI, PlayerCard, Hero, element, h };
@@ -44,6 +45,45 @@ try {
   ])
     await import(`../${file}`);
   connectRouter();
+  mountNavigation();
+  const arena = document.getElementById('arena');
+  // Keep the mounted room and both connections across tab navigation.
+  let leaveArena,
+    owner,
+    loadingArena = false;
+  async function visitArena() {
+    const user = accountStore.get().user;
+    const key = user?.id || user?.email;
+    if (owner !== key) {
+      leaveArena?.();
+      leaveArena = null;
+      arena.replaceChildren();
+      owner = key;
+    }
+    if (routeStore.get() !== 'arena' || !user || leaveArena || loadingArena) return;
+    loadingArena = true;
+    arena.replaceChildren();
+    arena.append(loader('Opening Arena…', { size: 'xl' }));
+    try {
+      if (!document.getElementById('arena-style')) {
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.id = 'arena-style';
+        style.href = 'pages/arena/arena.css';
+        document.head.append(style);
+      }
+      const { mount } = await import('../pages/arena/ArenaHome.js');
+      if (owner === key) leaveArena = mount(arena);
+    } catch {
+      if (owner === key) arena.textContent = 'Arena could not load. Refresh to try again.';
+    } finally {
+      loadingArena = false;
+      if (owner !== key) visitArena();
+    }
+  }
+  accountStore.subscribe(visitArena);
+  routeStore.subscribe(visitArena);
+  visitArena();
   window.navigate(location.hash.slice(1) || 'dashboard');
   const stage = mountAuthStage();
   const forms = ['login', 'signup'].map((mode) => ({
