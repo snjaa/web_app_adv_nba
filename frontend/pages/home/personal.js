@@ -1,4 +1,4 @@
-import { revealTheme } from '../../js/core/transition-manager.js';
+import { revealTheme, flushTheme } from '../../js/core/transition-manager.js';
 import { loader } from '../../js/components/LoadingIndicator.js';
 import { accountStore } from '../../js/core/account.js';
 import { NBAIdentity } from '../../shell/nba-identity.js';
@@ -146,21 +146,21 @@ function syncTeam() {
   for (const card of document.querySelectorAll('[data-team-card]'))
     card.classList.toggle('is-my-team', card.dataset.teamCard === team?.alias);
 }
-function setAppearance(next, closing) {
+function setAppearance({ mode, kit }) {
+  // Resolve a preceding selection even if its view transition is still capturing.
+  flushTheme();
+  const next = mode ? chooseAppearance(prefs, mode) : chooseTheme(prefs, kit);
   const owner = account;
   const unchanged =
     next.theme === prefs.theme &&
     next.themeTeam === prefs.themeTeam &&
     appearanceOf(next) === appearanceOf(prefs);
-  revealTheme(
-    () => {
-      if (owner !== account) return;
-      // Keep follows made while the panel was closing.
-      writer.update(preferences({ ...next, teams: prefs.teams, players: prefs.players }), !signed);
-    },
-    closing,
-    unchanged
-  );
+  if (unchanged) return;
+  revealTheme(() => {
+    if (owner !== account) return;
+    // Keep follows made during snapshot capture.
+    writer.update(preferences({ ...next, teams: prefs.teams, players: prefs.players }), !signed);
+  });
 }
 function syncTheme() {
   const team = selectedTeam(prefs);
@@ -179,7 +179,7 @@ for (const [mode, label] of [
 ]) {
   const b = el('button', 'theme-choice', label);
   b.dataset.theme = mode;
-  b.onclick = () => setAppearance(chooseAppearance(prefs, mode));
+  b.onclick = () => setAppearance({ mode });
   modal.querySelector('.theme-options').append(b);
 }
 function buildTiles() {
@@ -210,7 +210,7 @@ function buildTiles() {
     const check = el('span', 'theme-check', '✓');
     check.setAttribute('aria-hidden', 'true');
     b.append(mark, el('strong', '', t.name), el('small', '', t.alias || 'IQ'), swatches, check);
-    b.onclick = () => setAppearance(chooseTheme(prefs, t.alias));
+    b.onclick = () => setAppearance({ kit: t.alias });
     grid.append(b);
   }
 }

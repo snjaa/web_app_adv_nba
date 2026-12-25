@@ -1,8 +1,8 @@
 import { h } from '../core/runtime.js';
 import { icon } from './NavigationIcon.js';
-import { teams, appearanceOf, chooseTheme, chooseAppearance } from '../core/theme.js';
+import { teams, appearanceOf, selectedTeam } from '../core/theme.js';
 
-const modes = { light: 'Light', dark: 'Dark', system: 'System', team: 'Team' };
+const modes = { light: 'Light', dark: 'Dark', system: 'System' };
 const colors = (t) => ({ '--kit-a': t.primary, '--kit-b': t.secondary });
 function logo(t) {
   return h('img', {
@@ -39,16 +39,15 @@ export function ThemePopover() {
         'div',
         { className: 'iq-modes', role: 'group', 'aria-label': 'Appearance' },
         Object.entries(modes).map(([id, label]) =>
-          h(
-            'button',
-            { 'data-mode': id },
-            h('span', null, icon(id === 'team' ? 'teams' : id)),
-            label,
-            icon('check')
-          )
+          h('button', { 'data-mode': id }, h('span', null, icon(id)), label, icon('check'))
         )
       ),
-      h('div', { className: 'iq-label' }, 'Team theme'),
+      h(
+        'div',
+        { className: 'iq-label' },
+        'Color theme',
+        h('button', { 'data-default': '', type: 'button' }, icon('check'), 'Default website colors')
+      ),
       h('input', {
         type: 'search',
         placeholder: 'Search NBA teams',
@@ -56,7 +55,7 @@ export function ThemePopover() {
       }),
       h(
         'div',
-        { className: 'iq-clubs', role: 'group', 'aria-label': 'Team theme' },
+        { className: 'iq-clubs', role: 'group', 'aria-label': 'Color theme' },
         Array.from(teams.values(), (t) =>
           h(
             'button',
@@ -91,13 +90,15 @@ export function setupThemes(panel, close, signal) {
   search.oninput = filter;
   function sync() {
     const p = store.favorites(),
-      team = teams.get(p.themeTeam),
-      on = p.theme === 'team';
+      team = selectedTeam(p),
+      on = !!team;
+    panel.querySelector('[data-default]').setAttribute('aria-pressed', !on);
     const mode = modes[appearanceOf(p)];
     for (const b of panel.querySelectorAll('[data-mode]'))
-      b.setAttribute('aria-pressed', b.dataset.mode === p.theme);
+      b.setAttribute('aria-pressed', b.dataset.mode === appearanceOf(p));
     for (const b of kits) b.setAttribute('aria-pressed', on && b.dataset.kit === team.alias);
-    for (const [key, value] of Object.entries(colors(team))) panel.style.setProperty(key, value);
+    if (on)
+      for (const [key, value] of Object.entries(colors(team))) panel.style.setProperty(key, value);
     const name = document.createElement('strong'),
       caption = document.createElement('small'),
       badge = document.createElement('span');
@@ -133,20 +134,7 @@ export function setupThemes(panel, close, signal) {
       return;
     }
     const { kit, mode } = b.dataset;
-    if (!kit && !mode) return;
-    const p = store.favorites();
-    const next =
-      kit || mode === 'team'
-        ? chooseTheme(p, kit || p.themeTeam)
-        : chooseAppearance(chooseTheme(p, null), mode);
-    for (const el of panel.querySelectorAll('[data-mode],[data-kit]'))
-      el.setAttribute(
-        'aria-pressed',
-        el.dataset.mode === next.theme ||
-          (next.theme === 'team' && el.dataset.kit === next.themeTeam)
-      );
-    const closing = close(true, true);
-    store.setAppearance(next, closing);
+    if (kit || mode || b.hasAttribute('data-default')) store.setAppearance({ mode, kit });
   };
   return () => {
     search.value = '';

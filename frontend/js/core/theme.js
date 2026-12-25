@@ -106,7 +106,7 @@ export function generateTheme(team, dark) {
   const text = dark ? '#fafaff' : '#141419';
   // Use the most demanding surface for small type, borders and links.
   const accent = readable(primary, hover, 5);
-  const navigation = readable(primary, white, 6.8);
+  const navigation = readable(dark ? mix(primary, '#090b14', 0.43) : primary, white, 6.8);
   const button = readable(primary, white, 5);
   const highlight = readable(secondary, navigation, 5);
   const edge = readable(mix(primary, surface, 0.45), hover, 3.2);

@@ -23,7 +23,10 @@ const ease = 'cubic-bezier(.22,1,.36,1)';
 let stopSlide, reveal, pending, pulse;
 const motion = () => !reduced.matches && !document.hidden && !!root.animate;
 
-function settle() {
+export function flushTheme() {
+  pending?.();
+}
+export function settle() {
   stopSlide?.();
   pending?.();
   if (reveal) {
@@ -51,6 +54,18 @@ export function watchTransitions(signal) {
           event.clientY < r.bottom
         );
       };
+      const panel = document.querySelector('#iq-customize-panel:not([hidden])');
+      if (panel && contains(panel)) {
+        const hit = Array.from(panel.querySelectorAll('button,input')).find(
+          (el) => contains(el) && (!el.closest('.iq-scroll') || contains(el.closest('.iq-scroll')))
+        );
+        if (hit) {
+          if (hit.matches('input')) settle();
+          hit.focus({ preventScroll: true });
+          hit.click();
+        }
+        return;
+      }
       const header = document.querySelector('.iq-header');
       if (!contains(header)) return;
       const control = Array.from(
@@ -110,11 +125,8 @@ export function changePage(from, to, commit) {
   incoming.finished.then(clear, clear);
 }
 
-export function revealTheme(apply, closing, unchanged) {
-  // Commit the last request synchronously if the route or viewport changes.
-  pending = null;
+export function revealTheme(apply) {
   settle();
-  if (unchanged) return;
   let applied = false;
   const commit = () => {
     if (applied || pending !== commit) return;
@@ -177,6 +189,5 @@ export function revealTheme(apply, closing, unchanged) {
     };
     tx.finished.then(done, done);
   }
-  if (closing) closing.then(start, start);
-  else start();
+  start();
 }

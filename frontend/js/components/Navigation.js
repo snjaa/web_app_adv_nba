@@ -1,5 +1,5 @@
 import { routeStore } from '../core/router.js';
-import { explore, reduced, watchTransitions } from '../core/transition-manager.js';
+import { explore, reduced, settle, watchTransitions } from '../core/transition-manager.js';
 import { setupThemes } from './ThemePopover.js';
 
 function indicator(nav) {
@@ -77,6 +77,7 @@ export function mountNavigation() {
     if (!trigger) return;
     const b = trigger,
       panel = panelOf(b);
+    if (panel === theme && document.documentElement.hasAttribute('data-theme-reveal')) settle();
     trigger = null;
     drag = null;
     b.setAttribute('aria-expanded', 'false');
@@ -133,6 +134,16 @@ export function mountNavigation() {
     });
   }
   on(document, 'pointerdown', (e) => {
+    // During a root capture, clicks on the popover can target the document instead.
+    if (
+      trigger === button &&
+      e.target === document.documentElement &&
+      e.target.hasAttribute('data-theme-reveal')
+    ) {
+      const r = theme.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom)
+        return;
+    }
     if (trigger && !panelOf(trigger).contains(e.target) && !trigger.contains(e.target))
       close(false);
   });

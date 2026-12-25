@@ -325,6 +325,7 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     letter-spacing: -0.5px;
   }
   & .iq-scroll {
+    overflow-anchor: none;
     padding: 0 var(--inset) 12px;
     overflow: auto;
     overscroll-behavior: contain;
@@ -379,6 +380,10 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     }
   }
   & .iq-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 1.3px;
@@ -389,7 +394,7 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
   & .iq-modes,
   & .iq-clubs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     & button {
       position: relative;
@@ -444,12 +449,32 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     background: linear-gradient(115deg, #ececf2 50%, #30334a 50%);
     color: #8772ff;
   }
-  & [data-mode='team'] span {
-    background: linear-gradient(115deg, var(--kit-a) 55%, var(--kit-b) 55%);
-    color: white;
+  & .iq-modes [aria-pressed='true'] span {
+    background: var(--violet);
+    color: var(--surface);
   }
-  & [data-mode='team'] svg {
-    filter: drop-shadow(0 1px 2px #0009);
+  & [data-default] {
+    font-size: 11px;
+    min-height: 30px;
+    padding: 4px 7px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    letter-spacing: normal;
+    color: var(--text);
+    gap: 4px;
+    & svg {
+      width: 14px;
+      height: 14px;
+      visibility: hidden;
+    }
+    &[aria-pressed='true'] {
+      color: var(--violet);
+      border-color: currentColor;
+      background: color-mix(in srgb, currentColor 7%, var(--surface));
+      & svg {
+        visibility: visible;
+      }
+    }
   }
   & input {
     width: 100%;
@@ -480,6 +505,8 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     }
     & img {
       object-fit: contain;
+      background: #fff;
+      border-radius: 50%;
       transition: transform 0.18s;
     }
     & button:hover img {
