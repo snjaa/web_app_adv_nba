@@ -1,0 +1,677 @@
+#replays .rs-studio {
+  & .pf-layer {
+    pointer-events: none;
+    overflow: visible;
+  }
+  & .pf-marker {
+    transition: opacity 0.15s;
+  }
+  & .pf-marker text {
+    font:
+      900 24px 'Roboto Condensed',
+      sans-serif;
+    letter-spacing: -0.75px;
+  }
+  & .pf-marker.dim:not(.over) {
+    opacity: 0.77;
+  }
+  & .tight .pf-secondary {
+    display: none;
+  }
+  & .pf-marker.owner[aria-pressed='true'] .pf-ring {
+    filter: drop-shadow(0 0 3px #ff6b00);
+  }
+  & .pf-marker .pf-ring {
+    opacity: 0;
+    stroke: #fff;
+    stroke-width: 3;
+    transition: opacity 0.2s;
+  }
+  & .pf-marker.owner > circle:nth-child(3) {
+    fill: #ff9315;
+  }
+  & .pf-marker.owner .pf-ring {
+    opacity: 1;
+    stroke: #ff831c;
+    stroke-width: 5;
+  }
+  & .pf-marker:is(.over, :focus-visible) .pf-ring {
+    opacity: 1;
+    stroke: white;
+    animation: pf-pulse 0.9s infinite alternate;
+  }
+  & .pf-marker[aria-pressed='true'] .pf-ring {
+    opacity: 1;
+    stroke: #faff96;
+    stroke-width: 4;
+    stroke-dasharray: 28 6;
+    animation: pf-spin 6s linear infinite;
+    filter: drop-shadow(0 1px 2px #0a102c);
+  }
+  & .pf-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+    background: #090f1df5;
+    padding: 9px 13px;
+    border-radius: 9px;
+    box-shadow: 0 5px 18px #0004;
+    border: 1px solid var(--stroke);
+    font-size: 12px;
+    animation: rs-in 0.16s;
+  }
+  & .pf-in {
+    animation: pf-in 0.38s both;
+  }
+  & .pf-in.pf-crown {
+    animation-duration: 0.68s;
+  }
+  & .pf-in.pf-out {
+    animation: pf-out 0.24s forwards;
+  }
+  & .pf-halo {
+    opacity: 0.55;
+    animation: pf-pulse 1.4s ease-in-out alternate infinite;
+  }
+  & :is(.pf-crown, .pf-fire) .pf-halo {
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+  & .pf-ice .pf-halo {
+    stroke-width: 8;
+    filter: blur(3px);
+  }
+  & .pf-glyph {
+    width: 28px;
+    height: 29px;
+    overflow: visible;
+    flex: none;
+    color: var(--ink);
+  }
+  & :is(.flicker, .innerflame, .sweat, .electric, .shine, .flake) {
+    transform-box: fill-box;
+    transform-origin: 50% 95%;
+  }
+  & .flicker,
+  & .innerflame {
+    animation: pf-flame 0.53s infinite ease-in-out alternate;
+  }
+  & .innerflame {
+    animation-duration: 0.34s;
+    animation-direction: alternate-reverse;
+  }
+  & .ember {
+    animation: pf-ember 1.2s ease-out infinite;
+  }
+  & .sweat {
+    animation: pf-drip var(--tempo, 1.36s) ease-in infinite;
+  }
+  & .electric {
+    animation: pf-flash 1.6s infinite;
+  }
+  & .shine {
+    animation: pf-shine 1.2s alternate infinite ease-in-out;
+  }
+  & .flake {
+    transform-origin: center;
+    animation: pf-spin 6s infinite linear;
+  }
+  & .delayed {
+    animation-delay: -0.62s;
+  }
+  & .pf-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0e141f;
+    padding: 7px 12px;
+    border-top: 1px solid var(--stroke);
+    font-size: 12px;
+  }
+  & .pf-bar > div:first-child {
+    display: grid;
+    flex: none;
+    padding-right: 12px;
+    border-right: 1px solid var(--stroke);
+  }
+  & .pf-bar :is(.pf-toggle, .pf-help) {
+    padding: 3px;
+    justify-content: start;
+    font-weight: 800;
+  }
+  & .pf-bar .pf-help {
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & .pf-toggle i {
+    width: 28px;
+    height: 16px;
+    background: #596478;
+    border-radius: 20px;
+    padding: 3px;
+  }
+  & .pf-toggle i:before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    background: #0c1019;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  & .pf-toggle[aria-pressed='true'] i {
+    background: var(--hot);
+  }
+  & .pf-toggle[aria-pressed='true'] i:before {
+    transform: translateX(12px);
+  }
+  & .pf-signals {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff38 transparent;
+  }
+  & .pf-empty {
+    align-self: center;
+    color: var(--dim);
+    font-size: 11px;
+    white-space: normal;
+    padding: 6px;
+  }
+  & .pf-signals button {
+    border: 1px solid transparent;
+    min-width: 135px;
+    flex: 1 0 145px;
+    text-align: left;
+    justify-content: start;
+    gap: 10px;
+    padding: 7px 10px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  & .pf-signals span,
+  & .pf-signals small {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  & .pf-signals small {
+    margin-top: 2px;
+    color: #ced7e6;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  & .pf-signals button[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--ink) 45%, transparent);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+  & .pf-signals button:not(.lit) {
+    color: #bac7d8;
+  }
+  & .pf-signals button:not(.lit) .pf-glyph {
+    filter: grayscale(1);
+    opacity: 0.65;
+  }
+  &.pf-off :is(.pf-signals, .pf-badges) .pf-glyph *,
+  & .pf-signals button:not(.lit) * {
+    animation: none;
+  }
+  & dialog.pf-guide {
+    width: min(450px, 96vw);
+    padding: 22px 24px;
+    max-height: 90dvh;
+  }
+  & .pf-guide section {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    border-top: 1px solid var(--stroke);
+    padding: 11px 4px;
+    color: #d3dcea;
+    font-size: 12px;
+  }
+  & .pf-guide section b {
+    color: var(--ink);
+    font-size: 14px;
+  }
+  & .pf-player {
+    touch-action: pan-y pinch-zoom;
+    overflow: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff30 transparent;
+    overscroll-behavior: contain;
+    container-type: inline-size;
+  }
+  & .pf-pick {
+    display: flex;
+    width: 100%;
+    padding: 8px 18px;
+    justify-content: start;
+    border-top: 1px solid var(--stroke);
+  }
+  & .pf-teams,
+  & .pf-more,
+  & .pf-filter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+  & :is(.pf-teams, .pf-more) [aria-pressed='true'],
+  & .pf-filter button {
+    color: var(--hot);
+    background: #ffffff0c;
+  }
+  & .pf-bio {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-height: 115px;
+    overflow: hidden;
+    padding: 12px 10px 10px 0;
+    gap: 8px;
+    background: linear-gradient(105deg, color-mix(in srgb, var(--club) 84%, #0b0e1d), #10192a 97%);
+    animation: rs-in 0.3s;
+  }
+  & .pf-bio > span {
+    position: absolute;
+    right: -4px;
+    bottom: -24px;
+    font: 900 152px/1 var(--display);
+    opacity: 0.08;
+    z-index: -1;
+  }
+  & .pf-photo {
+    width: 29%;
+    position: relative;
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+  & .pf-photo svg {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 85%;
+    height: 100%;
+    font-family: var(--display);
+    filter: drop-shadow(1px 4px 4px #0003);
+  }
+  & .pf-photo.loaded svg {
+    display: none;
+  }
+  & .pf-photo .rs-face {
+    position: absolute;
+    inset: auto auto -10px 50%;
+    transform: translateX(-50%);
+    width: 140%;
+    height: calc(100% + 16px);
+    border-radius: 0;
+    background: none;
+    object-fit: contain;
+    object-position: center bottom;
+    max-width: none;
+    opacity: 0;
+  }
+  & .pf-photo.loaded .rs-face {
+    opacity: 1;
+    animation: rs-in 0.26s;
+  }
+  & .pf-title {
+    position: relative;
+    text-shadow: 0 1px 5px #0005;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  & .pf-title strong {
+    display: block;
+    font: 900 clamp(23px, 7.3cqw, 32px)/1.02 var(--display);
+    margin: 6px 0;
+  }
+  & .pf-title small {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    font-weight: 800;
+    color: #e8edf6;
+  }
+  & .pf-title img {
+    width: 22px;
+    height: 22px;
+  }
+  & .pf-title small span {
+    font-weight: 500;
+  }
+  & .pf-cycle {
+    display: flex;
+    gap: 4px;
+    align-self: start;
+    flex: none;
+  }
+  & .pf-cycle button {
+    width: 29px;
+    height: 29px;
+    padding: 5px;
+    background: #11172875;
+    border: 1px solid #ffffff46;
+    border-radius: 50%;
+  }
+  & .pf-cycle button:hover {
+    background: #ffffff2a;
+  }
+  & .pf-body {
+    padding: 13px 15px;
+  }
+  & .pf-badges button {
+    display: flex;
+    width: 100%;
+    color: var(--ink);
+    padding: 8px;
+    background: color-mix(in srgb, var(--ink) 9%, #10141d);
+    font-weight: 800;
+    margin-bottom: 5px;
+  }
+  & .pf-badges button:hover {
+    background: color-mix(in srgb, var(--ink) 16%, #10141d);
+  }
+  & .pf-badges small {
+    margin-left: auto;
+    font-size: 11px;
+    white-space: normal;
+  }
+  & .pf-badges svg {
+    width: 20px;
+    height: 21px;
+  }
+  & .pf-badges svg:last-child {
+    width: 12px;
+  }
+  & .pf-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) 1.3fr;
+    text-align: center;
+    margin: 14px 0;
+    color: var(--dim);
+    letter-spacing: 1.35px;
+    font-weight: 800;
+    font-size: 10px;
+  }
+  & .pf-stats > div + div {
+    border-left: 1px solid var(--stroke);
+  }
+  & .pf-stats b {
+    display: block;
+    color: white;
+    font: 900 clamp(25px, 9cqw, 36px)/1 var(--display);
+    margin-top: 5px;
+    letter-spacing: -0.45px;
+  }
+  & .pf-small {
+    border-block: 1px solid var(--stroke);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr 0.9fr;
+    gap: 8px 4px;
+    padding: 11px 0;
+    font-size: 11px;
+    color: #b7c3d4;
+  }
+  & .pf-small span:nth-child(4) {
+    text-align: right;
+  }
+  & .pf-small span:last-child {
+    grid-column: span 2;
+    text-align: right;
+  }
+  & .pf-small b {
+    color: white;
+    margin-left: 3px;
+  }
+  & .pf-head {
+    display: flex;
+    justify-content: space-between;
+    text-transform: uppercase;
+    letter-spacing: 1.25px;
+    font-weight: 800;
+    margin: 16px 0 11px;
+    font-size: 11px;
+  }
+  & .pf-player > .pf-head {
+    padding: 0 20px;
+  }
+  & .pf-head small {
+    color: var(--dim);
+    text-transform: none;
+    font-weight: 500;
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  & .pf-meter {
+    margin-bottom: 11px;
+  }
+  & .pf-meter > div:first-child {
+    display: flex;
+    align-items: center;
+  }
+  & .pf-meter small {
+    color: var(--dim);
+    margin-left: auto;
+    font-size: 11px;
+  }
+  & .pf-meter b {
+    width: 60px;
+    text-align: right;
+  }
+  & .pf-meter > div:last-child {
+    border-radius: 10px;
+    height: 5px;
+    background: #303b4d;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  & .pf-meter i {
+    display: block;
+    background: var(--hot);
+    border-radius: inherit;
+    height: 100%;
+    transform-origin: left;
+    transition: transform 0.32s ease;
+  }
+  & .pf-log,
+  & .pf-actions {
+    display: flex;
+    gap: 4px;
+    justify-content: space-evenly;
+  }
+  & .pf-log button {
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    font-size: 10px;
+    padding: 4px 0;
+    color: var(--dim);
+  }
+  & .pf-log b {
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    background: #653443;
+    color: #ffbdc2;
+  }
+  & .pf-log .made b {
+    background: #144d3e;
+    color: #80f6bd;
+  }
+  & .pf-actions {
+    margin-top: 14px;
+    gap: 7px;
+  }
+  & .pf-actions button {
+    flex: 1;
+    font-weight: 800;
+    border: 1px solid var(--stroke);
+    min-height: 40px;
+    padding: 6px;
+  }
+  & .pf-actions button:first-child {
+    background: var(--hot);
+    color: #0c1221;
+  }
+  & .pf-more {
+    padding: 8px 0 0;
+    color: #d8dfe9;
+  }
+  &:not(.immersive) .rs-focus,
+  &.immersive .pf-bar {
+    display: none;
+  }
+}
+@container (max-width:570px) {
+  #replays .rs-studio .pf-bar {
+    gap: 5px;
+    padding: 5px;
+  }
+  #replays .rs-studio .pf-bar > div:first-child {
+    padding-right: 5px;
+  }
+  #replays .rs-studio .pf-signals button {
+    min-width: 125px;
+    flex: 1 0 151px;
+    padding: 6px;
+  }
+  #replays .rs-studio .pf-tooltip {
+    font-size: 10px;
+  }
+}
+@media (max-width: 950px) {
+  #replays .rs-analysis:has(.pf-player:not([hidden])) {
+    height: min(82dvh, 760px);
+  }
+  #replays .rs-studio .pf-player {
+    overscroll-behavior: auto;
+  }
+  #replays .rs-studio .pf-cycle button {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #replays .rs-studio.immersive .rs-focus {
+    position: absolute;
+    bottom: 107px;
+    left: 8px;
+    max-width: 25%;
+    z-index: 2;
+    border: 0;
+    pointer-events: none;
+    background: #0c1522e8;
+    border-radius: 6px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  #replays .rs-studio.immersive .rs-focus :is(img, div:last-child) {
+    display: none;
+  }
+}
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pf-pulse {
+  to {
+    opacity: 0.94;
+    transform: scale(1.08);
+  }
+}
+@keyframes pf-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  70% {
+    transform: scale(1.13);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes pf-out {
+  to {
+    opacity: 0;
+    transform: translateY(5px) scale(0.66);
+  }
+}
+@keyframes pf-flame {
+  from {
+    transform: scale(1.03, 0.9) skewX(-5deg);
+  }
+  45% {
+    transform: scale(0.96, 1.08) skewX(2deg);
+  }
+  to {
+    transform: skewX(4deg);
+  }
+}
+@keyframes pf-ember {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5px, -18px);
+  }
+}
+@keyframes pf-drip {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(13px) scale(0.66);
+  }
+}
+@keyframes pf-flash {
+  0%,
+  57%,
+  76%,
+  100% {
+    opacity: 1;
+  }
+  61%,
+  71% {
+    opacity: 0.48;
+    transform: scale(1.18);
+  }
+}
+@keyframes pf-shine {
+  to {
+    transform: translateY(-3px) scale(1.12);
+    filter: brightness(1.25);
+  }
+}

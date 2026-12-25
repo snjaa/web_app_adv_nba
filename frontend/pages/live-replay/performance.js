@@ -1,0 +1,80 @@
+// Priority order also determines which two effects fit on a marker.
+export const states = [
+  ['crown', 'Triple-double', '#ffdb67', 'Double digits in three of PTS, REB, AST, STL and BLK.'],
+  [
+    'fire',
+    'On Fire',
+    '#ffa362',
+    '28 points or four straight field goals. Flames grow at 35 and 45 points.',
+  ],
+  ['shield', 'Lockdown Defender', '#82b5ff', 'Three steals or three blocks.'],
+  ['bolt', 'Playmaker', '#63f7da', 'Nine assists.'],
+  ['glass', 'Glass Cleaner', '#d2aaff', 'Ten rebounds.'],
+  ['ice', 'Ice Cold', '#9ee7ff', 'Five straight missed field goals. Clears on the next make.'],
+  [
+    'drops',
+    'Heavy Minutes',
+    '#6edaff',
+    '38 minutes played, with faster drops at 42. Shows workload only, not measured fatigue.',
+  ],
+].map(([key, name, color, guide]) => ({ key, name, color, guide }));
+
+export function qualifies(a) {
+  const { pts, reb, ast, stl, blk, streak } = a;
+  return {
+    crown: [pts, reb, ast, stl, blk].filter((v) => v >= 10).length >= 3,
+    fire: pts >= 28 || streak >= 4,
+    shield: stl >= 3 || blk >= 3,
+    bolt: ast >= 9,
+    glass: reb >= 10,
+    ice: streak <= -5,
+  };
+}
+
+// Replace instead of mutating the activation times held by older snapshots.
+export function recordEffects(row, t) {
+  const now = qualifies(row);
+  const since = {};
+  for (const key in now) if (now[key]) since[key] = row.since?.[key] ?? t;
+  row.since = since;
+}
+
+export function minutesAt(s, id) {
+  return s.e.tracked ? s.rows.get(id).min + (s.e.line.includes(id) ? s.elapsed : 0) : null;
+}
+export function playerState(s, id) {
+  const a = s.rows.get(id),
+    min = minutesAt(s, id);
+  const since = a.since || {};
+  const active = states.filter(({ key }) => (key === 'drops' ? min >= 2280 : since[key] != null));
+  const times = { ...since };
+  if (min >= 2280)
+    times.drops =
+      a.workloadAt ?? s.e.t + ((2280 - a.min) * (s.b.t - s.e.t)) / (s.e.left - s.b.left);
+  const values = {
+    crown: ['pts', 'reb', 'ast', 'stl', 'blk']
+      .filter((k) => a[k] >= 10)
+      .map((k) => a[k] + ' ' + k.toUpperCase())
+      .join(' · '),
+    fire: a.pts >= 28 ? a.pts + ' PTS' : a.streak + ' straight FG',
+    shield: a.stl >= 3 ? a.stl + ' STL' : a.blk + ' BLK',
+    bolt: a.ast + ' AST',
+    glass: a.reb + ' REB',
+    ice: -a.streak + ' misses',
+    drops: Math.floor(min / 60) + ' MIN',
+  };
+  return { a, min, active, times, values };
+}
+export const shooting = (a) =>
+  [
+    ['Field goals', a.fg, a.fga],
+    ['Two-pointers', a.fg - a.three, a.fga - a.ta],
+    ['Three-pointers', a.three, a.ta],
+    ['Free throws', a.ft, a.fta],
+    ['True shooting', a.pts, 2 * (a.fga + 0.44 * a.fta)],
+  ].map(([label, made, attempts]) => ({
+    label,
+    made,
+    attempts,
+    pct: attempts ? (100 * made) / attempts : null,
+  }));

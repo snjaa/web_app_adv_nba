@@ -44,7 +44,7 @@ export const pickerMarkup = `
   <button class="pillbtn" type="button" data-n="retry" hidden>Retry</button>`;
 
 const cache = new Map();
-async function seasonFeed(api, season, stage) {
+export async function seasonFeed(api, season, stage) {
   const key = season + stage;
   let entry = cache.get(key);
   if (!entry || entry.until < Date.now()) {

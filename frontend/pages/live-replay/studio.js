@@ -1,0 +1,515 @@
+import { fxControls } from './effects.js';
+import { button, icon, esc, image, options, decorate } from './broadcast.js';
+import { analysis, focusCard } from './analysis.js';
+import { timeline } from './timeline.js';
+import { court } from './court.js';
+import { matches, clips, clamp, period, stamp } from './history.js';
+
+function layout(g) {
+  const club = (c, k) =>
+    `<div class="rs-club" style="--club:${c.primary};--tone:${c.tone}">${image(c.logo)}<div><small>${esc(c.city)}</small><strong>${esc(c.club)}</strong><em>${esc(c.alias)}</em><small></small></div><b>0</b></div>`;
+  return `<div class="rs-top">${button('back', 'Back to games', icon('back') + ' All games')}<span>${g.clubs.map((c) => esc(c.alias)).join(' &nbsp; / &nbsp; ')}</span><small title="Official game events with estimated player and ball movement. No optical tracking.">Reconstructed Replay ⓘ</small>${button('games', 'Games library')}${button('keys', 'Keyboard shortcuts')}${button('panel', 'Toggle analysis')}</div>
+ <div class="rs-layout"><div class="rs-viewer">
+ <div class="rs-score">${club(g.clubs[0])}<div class="rs-clock"><small></small><strong></strong><span></span></div>${club(g.clubs[1])}</div>
+ <div class="rs-stage"><canvas aria-label="Reconstructed basketball court. Select players in Lineups for keyboard access."></canvas>
+ <div class="rs-cameras">${['Broadcast', 'Tactical', 'Heatmap'].map((v, i) => '<button data-camera="' + i + '">' + icon(['camera', 'tactics', 'map'][i]) + v + '</button>').join('')}</div>
+ <span class="rs-moment" hidden></span><span class="rs-pos"></span></div>
+ <div class="rs-map" hidden>
+ <select aria-label="Shot team">${options(
+   g.clubs.map((c) => c.alias),
+   'Both teams'
+ )}</select><select aria-label="Shot quarter">${options(
+   g.periods.map((p) => [p.q, period(p.q)]),
+   'All periods'
+ )}</select>
+ <select aria-label="Shot type">${options(
+   [...new Set(g.events.map((e) => e.shot?.shot_type).filter(Boolean))].map((v) => [v, v]),
+   'All shots'
+ )}</select>
+ <select aria-label="Shot result">${options(
+   [
+     ['Made', 'Made'],
+     ['Missed', 'Missed'],
+   ],
+   'All results'
+ )}</select>
+ <select aria-label="Shot player">${options(
+   [...g.people.values()].filter((p) => !p.unknown).map((p) => [p.id, p.full_name]),
+   'All players'
+ )}</select><span></span></div>
+ <div class="rs-focus" hidden></div>
+ <div class="rs-deck"><div class="rs-timeline"></div>
+ <div class="rs-transport">
+ ${button('restart', 'Restart')}${button('before', 'Previous possession')}${button('rewind', 'Back 10 seconds', '−10')}${button('play', 'Play')}${button('forward', 'Forward 10 seconds', '+10')}${button('after', 'Next possession')}
+ <span></span>${button('clutch', 'Final two minutes', icon('clock') + ' 2:00')}
+ <select aria-label="Playback speed">${options([0.25, 0.5, 1, 1.5, 2, 4].map((x) => [x, x + '×']))}</select>
+ ${button('settings', 'Replay settings')}${button('full', 'Fullscreen')}
+ </div><div class="rs-key">${g.clubs.map((c) => '<span style="color:' + c.tone + '">● ' + esc(c.alias) + '</span>').join('')} &nbsp; Score difference <span></span></div></div>
+ </div><aside class="rs-analysis"></aside></div>
+ <dialog><div>${button('close', 'Close')}<h3>Replay settings</h3></div><section>
+ <label>Markers <select>${options(['Jersey', 'Name', 'Compact'].map((x) => [x, x]))}</select></label>
+ ${[
+   ['high', 'Highlights only'],
+   ['skip', 'Skip dead time'],
+   ['trails', 'Tactical trails'],
+   ['space', 'Tactical spacing'],
+   ['assign', 'Estimated matchups'],
+ ]
+   .map(([id, v]) => '<label>' + v + '<input type="checkbox" data-setting="' + id + '"></label>')
+   .join('')}
+ <p>Play-by-play events are recorded. Paths, matchups and possession estimates are reconstructed. Only recorded locations appear on the shot map.</p></section>
+ <section><p>Space　 Play / pause</p><p>← →　 Seek 10 seconds</p><p>1 – 4　 Select quarter</p><p>F　 Fullscreen</p><p>Esc　 Clear focus / exit fullscreen</p></section></dialog>`;
+}
+export function mount(root, g, hide, close) {
+  decorate(g);
+  root.innerHTML = layout(g);
+  const ui = {
+    mode: 0,
+    fx: true,
+    previousView: 0,
+    tab: 0,
+    filter: 0,
+    team: '',
+    hide,
+    focus: '',
+    follow: false,
+    style: 'Jersey',
+    map: ['', '', '', ''],
+    trails: true,
+  };
+  const q = (s) => root.querySelector(s),
+    all = (s) => [...root.querySelectorAll(s)],
+    act = (id) => q('[data-act="' + id + '"]');
+  const controller = new AbortController(),
+    { signal } = controller;
+  const stage = q('.rs-stage'),
+    map = q('.rs-map'),
+    focus = q('.rs-focus'),
+    moment = q('.rs-moment'),
+    clock = q('.rs-clock'),
+    clubs = all('.rs-club'),
+    dialog = q('dialog'),
+    speed = q('.rs-transport select'),
+    runtime = q('.rs-transport span');
+  const fx = fxControls(root, g, ui, select, refresh);
+  const drawCourt = court(q('canvas'), g, ui, select, seek, q('.rs-map span'));
+  const panel = analysis(q('aside'), g, ui, seek, select, refresh, playerAction),
+    track = timeline(q('.rs-timeline'), g, ui, seek);
+  let time = 0,
+    frame,
+    playing = false,
+    last,
+    prev = -2,
+    lastSecond = -1,
+    nextBoundary = 0,
+    segments = [],
+    nav = [],
+    lastMove,
+    scoreTimer;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function filter() {
+    ui.list = g.events.filter(
+      (e) =>
+        matches(e, ui.filter) &&
+        (!ui.focus || e.ids.includes(ui.focus)) &&
+        (ui.team === '' ||
+          e.k === +ui.team ||
+          e.statistics.some((s) => s.team?.id === g.clubs[+ui.team].id))
+    );
+    nav =
+      ui.filter || ui.focus || ui.team !== '' ? ui.list : g.events.filter((e) => e.newPossession);
+    segments = clips(
+      ui.high && !ui.filter && !ui.focus && ui.team === ''
+        ? ui.list.filter((e) => e.points || /block|steal/.test(e.tags))
+        : ui.list
+    );
+  }
+  function refresh() {
+    filter();
+    render(true);
+  }
+  function select(id) {
+    ui.focus = id;
+    ui.tab = id ? 5 : 0;
+    if (id && !root.classList.contains('immersive')) {
+      q('aside').hidden = false;
+      q('.rs-layout').classList.remove('wide');
+    }
+    ui.follow = false;
+    ui.high = false;
+    if (ui.focus) {
+      ui.filter = 0;
+      ui.team = '';
+      ui.map = ['', '', '', ''];
+      all('.rs-map select')
+        .slice(0, 4)
+        .forEach((n) => (n.value = ''));
+      q('.rs-tools select').value = '0';
+      q('.rs-tools select:nth-child(2)').value = '';
+    }
+    q('.rs-map select:last-of-type').value = ui.focus;
+    refresh();
+  }
+  function camera(i) {
+    if (ui.mode !== 2) ui.previousView = ui.mode;
+    ui.mode = i;
+    map.hidden = i !== 2;
+    all('[data-camera]').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    if (!reduced.matches) stage.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220 });
+    render(true);
+  }
+  function playerAction(key, t) {
+    if (key === 'clear') return select('');
+    if (key === 'follow') {
+      ui.follow = !ui.follow;
+      return camera(0);
+    }
+    if (key === 'high') {
+      if (ui.high) {
+        ui.high = false;
+        refresh();
+        return;
+      }
+      ui.high = true;
+      refresh();
+      if (segments.length) {
+        seek(segments[0][0]);
+        play(true);
+      }
+    }
+    if (key === 'map') {
+      if (ui.mode === 2) return camera(ui.previousView);
+      ui.map.fill('');
+      all('.rs-map select')
+        .slice(0, 4)
+        .forEach((n) => (n.value = ''));
+      return camera(2);
+    }
+    if (key === 'plays') {
+      ui.tab = 0;
+      ui.team = '';
+      ui.filter = 0;
+      all('.rs-tools select').forEach((b) => (b.selectedIndex = 0));
+      refresh();
+    }
+    if (key === 'replay') {
+      ui.high = ui.skip = false;
+      if (ui.mode === 2) camera(ui.previousView);
+      seek(t - 3);
+      play(true);
+    }
+  }
+  function announce(s) {
+    const { e } = s;
+    const scorer = s.rows.get(e.actor);
+    const run = e.k >= 0 ? e.analytics.run[e.k] : 0;
+    const msg =
+      time >= g.total
+        ? 'Final · ' + e.score.join(' – ')
+        : e.i < 0
+          ? ''
+          : e.subs.length
+            ? 'Substitution · ' + g.people.get(e.subs[0][1]).full_name
+            : e.type === 'startperiod'
+              ? period(e.q) + ' begins'
+              : e.type === 'endperiod'
+                ? 'End of ' + period(e.q)
+                : e.points
+                  ? e.left <= 1
+                    ? 'Buzzer beater'
+                    : scorer &&
+                        Math.floor(scorer.pts / 10) > Math.floor((scorer.pts - e.points) / 10)
+                      ? g.people.get(e.actor).full_name + ' · ' + scorer.pts + ' PTS'
+                      : run >= 8
+                        ? run + '–0 run'
+                        : '+' + e.points + ' · ' + (g.clubs[e.k]?.alias || '')
+                  : e.tags?.includes('block')
+                    ? 'Block'
+                    : e.tags?.includes('steal')
+                      ? 'Steal'
+                      : '';
+    clearTimeout(scoreTimer);
+    moment.hidden = !msg;
+    moment.textContent = msg;
+    if (msg && time < g.total) scoreTimer = setTimeout(() => (moment.hidden = true), 1350);
+  }
+  function render(force = false) {
+    const s = g.at(time),
+      { e } = s;
+    const changed = e.i !== prev,
+      second = Math.ceil(s.left);
+    if (changed || force) {
+      stage.classList.toggle('clutch', !!e.clutch);
+      clubs.forEach((node, k) => {
+        const n = node.lastElementChild;
+        if (+n.textContent !== e.score[k] && !reduced.matches)
+          n.animate(
+            [
+              { transform: 'translateY(-6px)', opacity: 0.45 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 250 }
+          );
+        n.textContent = e.score[k];
+        node.classList.toggle('ball', e.pos === k && time < g.total);
+        const timeout =
+          e[sidesKey(k) + '_timeouts_remaining'] ??
+          e[sidesKey(k)]?.remaining_timeouts ??
+          (time >= g.total ? g.clubs[k].remaining_timeouts : null);
+        node.querySelector('div small:last-child').textContent =
+          e.fouls[k] +
+          (e.fouls[k] === 1 ? ' foul' : ' fouls') +
+          (e.bonus[k] ? ' · Bonus' : '') +
+          (timeout != null ? ' · ' + timeout + ' TO' : '');
+      });
+      q('.rs-pos').textContent =
+        time >= g.total ? 'Final' : e.pos >= 0 ? '●  ' + g.clubs[e.pos].alias + ' possession' : '';
+      q('.rs-key span:last-child').textContent = e.verified ? 'Sportradar NBA' : 'Inferred lineup';
+      clock.firstElementChild.textContent = time >= g.total ? 'FINAL' : period(e.q);
+      if (changed) announce(s);
+      prev = e.i;
+    }
+    // Minute boundaries may fall between clock ticks on fractional provider clocks.
+    if (changed || force || second !== lastSecond || s.elapsed >= nextBoundary) {
+      fx(s);
+      nextBoundary = Infinity;
+      if (e.tracked)
+        for (const id of e.line) {
+          const min = s.rows.get(id).min;
+          nextBoundary = Math.min(nextBoundary, Math.floor(min + s.elapsed) + 1 - min);
+        }
+      drawCourt.sync(s);
+      clock.children[1].textContent = stamp(second);
+      const sc = e.shot_clock ?? e.shotclock;
+      const shot =
+        sc != null && Number.isFinite(+sc) ? Math.max(0, Math.ceil(sc - s.elapsed)) : null;
+      clock.lastElementChild.textContent = shot == null ? 'SC —' : 'SC ' + shot;
+      clock.lastElementChild.title = shot == null ? 'Shot clock unavailable' : 'Shot clock';
+      clock.lastElementChild.classList.toggle('warning', shot != null && shot < 5);
+      if (ui.focus && root.classList.contains('immersive')) {
+        const prevFace = focus.querySelector('img'),
+          temp = document.createElement('template');
+        temp.innerHTML = focusCard(g, s, ui);
+        const img = temp.content.querySelector('img');
+        if (img && prevFace && prevFace.src === img.src) img.replaceWith(prevFace);
+        focus.replaceChildren(temp.content);
+      }
+      focus.hidden = !ui.focus;
+      if (!q('aside').hidden) panel(s, force);
+      lastSecond = second;
+    }
+    const label = stamp(time) + ' / ' + stamp(g.total);
+    if (runtime.textContent !== label) runtime.textContent = label;
+    track(s);
+    drawCourt.draw(s);
+  }
+  function sidesKey(k) {
+    return k ? 'home' : 'away';
+  }
+  function seek(t) {
+    time = clamp(t, 0, g.total);
+    last = performance.now();
+    if (time >= g.total) play(false);
+    render(true);
+  }
+  function tick(now) {
+    const dt = Math.max(0, (now - last) / 1000);
+    last = now;
+    time = Math.min(g.total, time + dt * +speed.value);
+    if (ui.high) {
+      const clip = segments.find((a) => a[1] >= time);
+      if (!clip) {
+        play(false);
+        return;
+      }
+      time = Math.max(time, clip[0]);
+    }
+    if (ui.skip && !ui.high) {
+      const { b } = g.at(time);
+      if (b.dead && b.t - time > 0.2) time = b.t - 0.2;
+    }
+    render();
+    if (time >= g.total) play(false);
+    else frame = requestAnimationFrame(tick);
+  }
+  function play(value) {
+    cancelAnimationFrame(frame);
+    playing = value;
+    if (value) {
+      if (time >= g.total) seek(0);
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    const b = act('play');
+    b.innerHTML = icon(value ? 'pause' : 'play');
+    b.title = value ? 'Pause' : 'Play';
+    b.setAttribute('aria-label', b.title);
+    wake();
+  }
+  function jump(dir) {
+    const next =
+      dir > 0 ? nav.find((e) => e.t > time + 0.1) : nav.findLast((e) => e.t < time - 0.1);
+    if (next) seek(next.t);
+  }
+  function wake() {
+    root.classList.remove('idle');
+    clearTimeout(lastMove);
+    if (root.classList.contains('immersive') && playing)
+      lastMove = setTimeout(() => root.classList.add('idle'), 2800);
+  }
+  let wasHidden = false;
+  function normal() {
+    if (root.classList.contains('immersive')) {
+      q('aside').hidden = wasHidden && !ui.focus;
+      q('.rs-layout').classList.toggle('wide', q('aside').hidden);
+      render(true);
+    }
+    root.classList.remove('immersive', 'idle');
+    document.body.classList.remove('rs-lock');
+  }
+  function fullscreen() {
+    if (root.classList.contains('immersive')) {
+      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+      normal();
+      return;
+    }
+    wasHidden = q('aside').hidden;
+    q('aside').hidden = true;
+    q('.rs-layout').classList.add('wide');
+    root.classList.add('immersive');
+    render(true);
+    document.body.classList.add('rs-lock');
+    wake();
+    root.requestFullscreen?.().catch(() => {});
+  }
+  function settings(keys) {
+    dialog.querySelector('h3').textContent = keys ? 'Keyboard shortcuts' : 'Replay settings';
+    dialog.querySelectorAll('section').forEach((n, i) => (n.hidden = !!i !== keys));
+    all('[data-setting]').forEach((n) => (n.checked = !!ui[n.dataset.setting]));
+    dialog.showModal();
+  }
+  document.addEventListener(
+    'fullscreenchange',
+    () => {
+      if (!document.fullscreenElement) normal();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) play(false);
+    },
+    { signal }
+  );
+  root.addEventListener('pointermove', wake, { signal });
+  root.addEventListener('pointerdown', wake, { signal });
+  const actions = {
+    back: close,
+    games: close,
+    keys: () => settings(true),
+    settings: () => settings(false),
+    close: () => dialog.close(),
+    panel: () => {
+      q('aside').hidden = !q('aside').hidden;
+      q('.rs-layout').classList.toggle('wide', q('aside').hidden);
+      render(true);
+    },
+    play: () => play(!playing),
+    restart: () => seek(0),
+    before: () => jump(-1),
+    after: () => jump(1),
+    forward: () => seek(time + 10),
+    rewind: () => seek(time - 10),
+    clutch: () => {
+      const e = g.events.find((a) => a.q === g.periods.at(-1).q && a.left <= 120);
+      if (e) seek(Math.max(0, e.t - (120 - e.left)));
+    },
+    full: fullscreen,
+  };
+  for (const [key, fn] of Object.entries(actions)) act(key).onclick = fn;
+  speed.value = '1';
+  all('[data-camera]').forEach((b, i) => (b.onclick = () => camera(i)));
+  all('.rs-map select').forEach(
+    (b, i) =>
+      (b.onchange = () => {
+        if (i === 4) select(b.value);
+        else {
+          ui.map[i] = b.value;
+          render(true);
+        }
+      })
+  );
+  q('dialog select').onchange = (e) => {
+    ui.style = e.target.value;
+    render(true);
+  };
+  all('[data-setting]').forEach(
+    (n) =>
+      (n.onchange = () => {
+        ui[n.dataset.setting] = n.checked;
+        refresh();
+      })
+  );
+  focus.onclick = (e) => {
+    const id = e.target.closest('button')?.dataset.focus;
+    if (id === '0') playerAction('follow');
+    if (id === '1') {
+      ui.tab = 1;
+      if (q('aside').hidden) actions.panel();
+      refresh();
+    }
+    if (id === '2') playerAction('high');
+    if (id === '3') playerAction('map');
+    if (id === '4') select('');
+  };
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        !root.isConnected ||
+        dialog.open ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        document.querySelector('dialog[open],.iq-popup:not([hidden])')
+      )
+        return;
+      if (e.key === 'Escape') {
+        if (root.classList.contains('immersive')) fullscreen();
+        else if (ui.focus) select('');
+        return;
+      }
+      if (
+        e.target.closest('input,select,textarea,[contenteditable]') ||
+        (e.key === ' ' && e.target.closest('button') && e.target.matches(':focus-visible'))
+      )
+        return;
+      const action = {
+        ' ': actions.play,
+        ArrowLeft: actions.rewind,
+        ArrowRight: actions.forward,
+        f: fullscreen,
+      }[e.key.toLowerCase()];
+      if (action) {
+        e.preventDefault();
+        action();
+        wake();
+      } else if (/^[1-4]$/.test(e.key)) q('.rs-periods').children[+e.key - 1]?.click();
+    },
+    { signal }
+  );
+  filter();
+  camera(0);
+  return () => {
+    controller.abort();
+    q('.pf-guide')?.close();
+    cancelAnimationFrame(frame);
+    clearTimeout(scoreTimer);
+    clearTimeout(lastMove);
+    if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+    root.classList.remove('immersive', 'idle');
+    document.body.classList.remove('rs-lock');
+    drawCourt.destroy();
+  };
+}

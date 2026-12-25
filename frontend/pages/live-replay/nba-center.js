@@ -116,9 +116,11 @@ import { ReplayModes } from './replay-modes.js';
     return { players, carried, missing };
   }
   window.NBACenterModel = { normalize, playerStats, courtLineup };
-  async function api(params) {
+  async function api(params, signal) {
     const r = await fetch('/api/nba?' + new URLSearchParams(params), {
-      signal: AbortSignal.timeout(30000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(30000)])
+        : AbortSignal.timeout(30000),
       credentials: 'same-origin',
     });
     let v;
@@ -903,7 +905,16 @@ import { ReplayModes } from './replay-modes.js';
       }
     }
   }
-  const centers = [new Center('replays', false), new Center('live', true)];
+  const centers = [new Center('live', true)];
+  const replay = document.getElementById('replays');
+  const init = () => {
+    if (!replay.classList.contains('active')) return;
+    observer.disconnect();
+    import('./library.js').then(({ library }) => library(replay, api));
+  };
+  const observer = new MutationObserver(init);
+  observer.observe(replay, { attributes: true, attributeFilter: ['class'] });
+  init();
   let initial =
     centers.find((c) => c.wasActive) || centers.find((c) => '#' + c.root.id === location.hash);
   if (initial) navigate(initial.root.id);
