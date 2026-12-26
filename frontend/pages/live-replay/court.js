@@ -389,6 +389,12 @@ export function court(canvas, g, ui, select, seek, summary) {
   return {
     draw,
     sync: fx.sync,
+    update() {
+      planMotion(g);
+      key = null;
+      hovered = pointer = null;
+      tooltip.hidden = true;
+    },
     destroy() {
       resize.disconnect();
       canvas.onpointerleave = null;

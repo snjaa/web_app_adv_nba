@@ -60,7 +60,7 @@ export function Friends({ c }) {
     'a-section',
     title('Friends'),
     div(
-      'a-tabs',
+      'a-tabs a-options',
       ['All Friends', 'Online', 'Requests', 'Add Friend'].map((x) =>
         btn(x, () => set(x), tab === x ? 'chosen' : '')
       )
@@ -126,7 +126,7 @@ export function Play({ c }) {
     'a-section',
     title('Play'),
     div(
-      'a-tabs',
+      'a-tabs a-options',
       btn('Friendly', () => choose(''), to !== 'ranked' ? 'chosen' : ''),
       btn(
         'Ranked',
@@ -251,7 +251,7 @@ export function Listing({ c }) {
     title(c.tab),
     board &&
       div(
-        'a-tabs',
+        'a-tabs a-options',
         ['Global', 'Friends', 'Weekly', 'Season'].map((x) =>
           btn(x, () => c.board(x), x === c.scope ? 'chosen' : '')
         )

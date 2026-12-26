@@ -428,6 +428,9 @@ export const filters = [
   'Last two minutes',
   'Comebacks',
   'Substitutions',
+  'Missed shots',
+  'Rebounds',
+  'Injuries',
 ];
 export function matches(e, f) {
   return [
@@ -446,6 +449,9 @@ export function matches(e, f) {
     e.q >= 4 && e.left <= 120,
     e.comeback,
     e.subs.length > 0,
+    !!e.shot && e.shot.made === false,
+    e.statistics.some((s) => s.type === 'rebound'),
+    /injur/.test(e.tags),
   ][f];
 }
 export function clips(events) {

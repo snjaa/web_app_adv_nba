@@ -173,9 +173,9 @@ function syncTheme() {
 }
 
 for (const [mode, label] of [
-  ['light', '☀ Light'],
-  ['dark', '☾ Dark'],
-  ['system', '◐ System'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['system', 'System'],
 ]) {
   const b = el('button', 'theme-choice', label);
   b.dataset.theme = mode;

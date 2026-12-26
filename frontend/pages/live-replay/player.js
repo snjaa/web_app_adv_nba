@@ -58,7 +58,7 @@ function identity(c, p, a) {
 }
 
 export function playerPanel(host, g, ui, select, action) {
-  let current, prevIndex, roster, stats, meters;
+  let bio, current, prevEvent, roster, stats, meters;
   let start;
   const step = (dir) => {
     const ids = roster.filter((id) => !g.people.get(id).unknown);
@@ -104,7 +104,12 @@ export function playerPanel(host, g, ui, select, action) {
   }
   return (s) => {
     const p = g.people.get(ui.focus);
-    const changed = current !== ui.focus;
+    const keyBio =
+      ui.live && p
+        ? [p.full_name, p.jersey_number, p.reference, p.position, p.primary_position].join('|')
+        : '';
+    const changed = current !== ui.focus || bio !== keyBio;
+    bio = keyBio;
     const subs = !roster || roster.some((id, i) => id !== s.e.line[i]);
     roster = s.e.line;
     current = ui.focus;
@@ -153,7 +158,10 @@ export function playerPanel(host, g, ui, select, action) {
       roster.includes(p.id) ? (s.e.verified ? 'On court' : 'Inferred') : 'Bench'
     );
     badges(q('.pf-badges'), { ...rest, min }, stamp);
-    const official = s.e.i === g.events.length - 1 ? p.statistics : null;
+    const official =
+      (!ui.live || ui.live.state === 'Final') && s.e.i === g.events.length - 1
+        ? p.statistics
+        : null;
     const pm = official?.pls_min ?? (s.e.tracked ? a.pm : null);
     const values = {
       ...a,
@@ -175,8 +183,8 @@ export function playerPanel(host, g, ui, select, action) {
     }
     q('[data-pf=follow]').setAttribute('aria-pressed', ui.follow);
     q('[data-pf=high]').setAttribute('aria-pressed', !!ui.high);
-    if (!changed && prevIndex === s.e.i) return;
-    prevIndex = s.e.i;
+    if (!changed && prevEvent === s.e) return;
+    prevEvent = s.e;
     shooting(a).forEach(({ made, attempts, pct }, i) => {
       const n = meters[i];
       update(n.querySelector('small'), i === 4 ? 'TS%' : p.unknown ? '—' : made + ' / ' + attempts);
@@ -189,7 +197,7 @@ export function playerPanel(host, g, ui, select, action) {
       if (e.actor === p.id && e.shot?.type === 'fieldgoal') shots.unshift(e);
     }
     const log = q('.pf-log');
-    const key = shots.map((e) => e.i).join();
+    const key = JSON.stringify(shots.map((e) => [e.id, e.t, e.shot.made, e.description]));
     if (log.dataset.key !== key) {
       log.dataset.key = key;
       log.innerHTML =

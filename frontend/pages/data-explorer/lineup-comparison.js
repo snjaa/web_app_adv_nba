@@ -34,7 +34,7 @@ export function createComparison(pool, state) {
 
   function update(animate) {
     cancelAnimationFrame(frame);
-    for (const tab of tabs.children)
+    for (const tab of tabs.querySelectorAll('button'))
       tab.setAttribute('aria-pressed', String(state.lineupTab === tab.textContent));
     const rows = lineupRows(state.lineups, pool, state.lineupTab);
     if (!rows.length) {

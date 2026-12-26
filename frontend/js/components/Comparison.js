@@ -143,19 +143,6 @@ export function ComparisonTabs({ tabs, active, onChange }) {
           'aria-selected': active === tab,
           tabIndex: active === tab ? 0 : -1,
           onClick: () => onChange(tab),
-          onKeyDown: (e) => {
-            const index = tabs.indexOf(tab);
-            const next = {
-              ArrowRight: (index + 1) % tabs.length,
-              ArrowLeft: (index + tabs.length - 1) % tabs.length,
-              Home: 0,
-              End: tabs.length - 1,
-            }[e.key];
-            if (next === undefined) return;
-            e.preventDefault();
-            e.currentTarget.parentElement.children[next].focus();
-            onChange(tabs[next]);
-          },
         },
         tab
       )

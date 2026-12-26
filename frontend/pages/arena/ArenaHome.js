@@ -172,15 +172,18 @@ function Page({ c }) {
     'a-wrap',
     div(
       'a-nav',
-      tabs.map((t) =>
-        btn(
-          [
-            t,
-            t === 'Friends' && notices > 0 && tag(notices),
-            t === 'Play' && invites.length > 0 && tag(invites.length),
-          ],
-          () => c.go(t),
-          tab === t ? 'chosen' : ''
+      div(
+        'a-sections',
+        tabs.map((t) =>
+          btn(
+            [
+              t,
+              t === 'Friends' && notices > 0 && tag(notices),
+              t === 'Play' && invites.length > 0 && tag(invites.length),
+            ],
+            () => c.go(t),
+            tab === t ? 'chosen' : ''
+          )
         )
       ),
       c.home.room && btn('Game room', () => c.watch(c.home.room), 'solid'),

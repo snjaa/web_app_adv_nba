@@ -62,7 +62,15 @@ export function fxControls(root, g, ui, select, refresh) {
   bar.className = 'pf-bar';
   bar.innerHTML =
     '<div><button aria-pressed="true" class="pf-toggle">Player FX <i></i></button><button class="pf-help">Effect Guide</button></div><div class="pf-signals"></div>';
-  root.querySelector('.rs-deck').before(bar);
+  const deck = root.querySelector('.rs-deck');
+  if (ui.live) {
+    deck.after(bar);
+    try {
+      ui.fx = localStorage.getItem('courtside.live.fx') !== 'off';
+    } catch {}
+    bar.querySelector('.pf-toggle').setAttribute('aria-pressed', ui.fx);
+    root.classList.toggle('pf-off', !ui.fx);
+  } else deck.before(bar);
   const guide = document.createElement('dialog');
   guide.className = 'pf-guide';
   guide.setAttribute('aria-label', 'Effect Guide');
@@ -89,6 +97,10 @@ export function fxControls(root, g, ui, select, refresh) {
   bar.querySelector('.pf-help').onclick = () => guide.showModal();
   bar.querySelector('.pf-toggle').onclick = (e) => {
     ui.fx = !ui.fx;
+    if (ui.live)
+      try {
+        localStorage.setItem('courtside.live.fx', ui.fx ? 'on' : 'off');
+      } catch {}
     e.currentTarget.setAttribute('aria-pressed', ui.fx);
     root.classList.toggle('pf-off', !ui.fx);
     refresh();
@@ -299,7 +311,10 @@ export function markers(canvas, g, ui, select) {
       const id = e.line[i],
         p = g.people.get(id),
         state = ui.effects.get(id);
-      if (node.dataset.id !== id) {
+      if (
+        node.dataset.id !== id ||
+        node.lastElementChild.textContent !== String(p.jersey_number ?? '–')
+      ) {
         artNodes[i].replaceChildren();
         node.dataset.id = id;
         node.setAttribute('aria-label', p.full_name + ' #' + (p.jersey_number ?? '–'));

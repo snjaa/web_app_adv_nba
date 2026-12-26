@@ -1,3 +1,4 @@
+import { active, stateOf, quarter, scores, restoreTime } from './live-model.js';
 import { fxControls } from './effects.js';
 import { button, icon, esc, image, options, decorate } from './broadcast.js';
 import { analysis, focusCard } from './analysis.js';
@@ -5,12 +6,15 @@ import { timeline } from './timeline.js';
 import { court } from './court.js';
 import { matches, clips, clamp, period, stamp } from './history.js';
 
-function layout(g) {
+export function scoreboard(g) {
   const club = (c, k) =>
     `<div class="rs-club" style="--club:${c.primary};--tone:${c.tone}">${image(c.logo)}<div><small>${esc(c.city)}</small><strong>${esc(c.club)}</strong><em>${esc(c.alias)}</em><small></small></div><b>0</b></div>`;
+  return `<div class="rs-score">${club(g.clubs[0])}<div class="rs-clock"><small></small><strong></strong><span></span></div>${club(g.clubs[1])}</div>`;
+}
+function layout(g) {
   return `<div class="rs-top">${button('back', 'Back to games', icon('back') + ' All games')}<span>${g.clubs.map((c) => esc(c.alias)).join(' &nbsp; / &nbsp; ')}</span><small title="Official game events with estimated player and ball movement. No optical tracking.">Reconstructed Replay ⓘ</small>${button('games', 'Games library')}${button('keys', 'Keyboard shortcuts')}${button('panel', 'Toggle analysis')}</div>
  <div class="rs-layout"><div class="rs-viewer">
- <div class="rs-score">${club(g.clubs[0])}<div class="rs-clock"><small></small><strong></strong><span></span></div>${club(g.clubs[1])}</div>
+ ${scoreboard(g)}
  <div class="rs-stage"><canvas aria-label="Reconstructed basketball court. Select players in Lineups for keyboard access."></canvas>
  <div class="rs-cameras">${['Broadcast', 'Tactical', 'Heatmap'].map((v, i) => '<button data-camera="' + i + '">' + icon(['camera', 'tactics', 'map'][i]) + v + '</button>').join('')}</div>
  <span class="rs-moment" hidden></span><span class="rs-pos"></span></div>
@@ -60,10 +64,11 @@ function layout(g) {
  <p>Play-by-play events are recorded. Paths, matchups and possession estimates are reconstructed. Only recorded locations appear on the shot map.</p></section>
  <section><p>Space　 Play / pause</p><p>← →　 Seek 10 seconds</p><p>1 – 4　 Select quarter</p><p>F　 Fullscreen</p><p>Esc　 Clear focus / exit fullscreen</p></section></dialog>`;
 }
-export function mount(root, g, hide, close) {
+export function mount(root, g, hide, close, live = null) {
   decorate(g);
   root.innerHTML = layout(g);
   const ui = {
+    live: live ? { state: stateOf(live) } : null,
     mode: 0,
     fx: true,
     previousView: 0,
@@ -91,11 +96,29 @@ export function mount(root, g, hide, close) {
     dialog = q('dialog'),
     speed = q('.rs-transport select'),
     runtime = q('.rs-transport span');
+  if (live) {
+    speed.insertAdjacentHTML('beforebegin', button('edge', 'Go Live', 'Go Live'));
+    act('edge').onclick = goEdge;
+    act('full').before(act('panel'));
+    for (const [id, title] of [
+      ['before', 'Previous play'],
+      ['after', 'Next play'],
+      ['settings', 'Settings and game data'],
+    ]) {
+      act(id).title = title;
+      act(id).setAttribute('aria-label', title);
+    }
+    q('.rs-top').hidden = true;
+    dialog.querySelector('section p').textContent =
+      'Player positions and ball movement are reconstructed from recorded plays, not optical tracking. The clock follows reported events. Shot maps show recorded locations. Game days use Eastern time. Tip-off times are local.';
+  }
   const fx = fxControls(root, g, ui, select, refresh);
   const drawCourt = court(q('canvas'), g, ui, select, seek, q('.rs-map span'));
   const panel = analysis(q('aside'), g, ui, seek, select, refresh, playerAction),
     track = timeline(q('.rs-timeline'), g, ui, seek);
-  let time = 0,
+  let time = live ? g.total : 0,
+    following = !!live,
+    catchUp = 0,
     frame,
     playing = false,
     last,
@@ -117,7 +140,9 @@ export function mount(root, g, hide, close) {
           e.statistics.some((s) => s.team?.id === g.clubs[+ui.team].id))
     );
     nav =
-      ui.filter || ui.focus || ui.team !== '' ? ui.list : g.events.filter((e) => e.newPossession);
+      live || ui.filter || ui.focus || ui.team !== ''
+        ? ui.list
+        : g.events.filter((e) => e.newPossession);
     segments = clips(
       ui.high && !ui.filter && !ui.focus && ui.team === ''
         ? ui.list.filter((e) => e.points || /block|steal/.test(e.tags))
@@ -204,7 +229,7 @@ export function mount(root, g, hide, close) {
     const scorer = s.rows.get(e.actor);
     const run = e.k >= 0 ? e.analytics.run[e.k] : 0;
     const msg =
-      time >= g.total
+      time >= g.total && (!live || ui.live.state === 'Final')
         ? 'Final · ' + e.score.join(' – ')
         : e.i < 0
           ? ''
@@ -231,18 +256,53 @@ export function mount(root, g, hide, close) {
     clearTimeout(scoreTimer);
     moment.hidden = !msg;
     moment.textContent = msg;
-    if (msg && time < g.total) scoreTimer = setTimeout(() => (moment.hidden = true), 1350);
+    if (msg && (live || time < g.total))
+      scoreTimer = setTimeout(() => (moment.hidden = true), 1350);
   }
   function render(force = false) {
     const s = g.at(time),
       { e } = s;
+    const edge = time >= g.total,
+      final = edge && (!live || ui.live.state === 'Final');
     const changed = e.i !== prev,
       second = Math.ceil(s.left);
     if (changed || force) {
+      if (live && force && !playing && !following) {
+        moment.hidden = true;
+        clubs.forEach((n) => n.querySelector('.lg-bonus')?.remove());
+      }
       stage.classList.toggle('clutch', !!e.clutch);
       clubs.forEach((node, k) => {
         const n = node.lastElementChild;
-        if (+n.textContent !== e.score[k] && !reduced.matches)
+        const value = live && final && scores(live)[k] !== '–' ? scores(live)[k] : e.score[k];
+        const delta = value - Number(n.firstChild.nodeValue);
+        if (
+          live &&
+          (playing || following) &&
+          prev >= 0 &&
+          changed &&
+          e.i > prev &&
+          delta > 0 &&
+          delta <= 3 &&
+          e.delta?.[k] === delta &&
+          !reduced.matches
+        ) {
+          node.animate([{ boxShadow: 'inset 0 0 40px var(--tone)' }, { boxShadow: 'none' }], {
+            duration: 700,
+          });
+          const bonus = document.createElement('span');
+          bonus.className = 'lg-bonus';
+          bonus.textContent = '+' + delta;
+          n.append(bonus);
+          bonus.animate(
+            [
+              { opacity: 1, transform: 'translateY(8px)' },
+              { opacity: 0, transform: 'translateY(-18px)' },
+            ],
+            { duration: 900 }
+          ).onfinish = () => bonus.remove();
+        }
+        if (+n.firstChild.nodeValue !== value && !reduced.matches)
           n.animate(
             [
               { transform: 'translateY(-6px)', opacity: 0.45 },
@@ -250,8 +310,11 @@ export function mount(root, g, hide, close) {
             ],
             { duration: 250 }
           );
-        n.textContent = e.score[k];
-        node.classList.toggle('ball', e.pos === k && time < g.total);
+        if (n.firstChild.nodeValue !== String(value)) n.firstChild.nodeValue = value;
+        node.classList.toggle(
+          'ball',
+          e.pos === k && !final && !(edge && ui.live?.state === 'Halftime')
+        );
         const timeout =
           e[sidesKey(k) + '_timeouts_remaining'] ??
           e[sidesKey(k)]?.remaining_timeouts ??
@@ -262,11 +325,18 @@ export function mount(root, g, hide, close) {
           (e.bonus[k] ? ' · Bonus' : '') +
           (timeout != null ? ' · ' + timeout + ' TO' : '');
       });
-      q('.rs-pos').textContent =
-        time >= g.total ? 'Final' : e.pos >= 0 ? '●  ' + g.clubs[e.pos].alias + ' possession' : '';
+      q('.rs-pos').textContent = final
+        ? 'Final'
+        : edge && ui.live?.state === 'Halftime'
+          ? 'Halftime'
+          : e.pos >= 0
+            ? '●  ' + g.clubs[e.pos].alias + ' possession'
+            : '';
       q('.rs-key span:last-child').textContent = e.verified ? 'Sportradar NBA' : 'Inferred lineup';
-      clock.firstElementChild.textContent = time >= g.total ? 'FINAL' : period(e.q);
-      if (changed) announce(s);
+      const state = final ? 'Final' : live ? (following ? ui.live.state : 'Replay') : period(e.q);
+      clock.firstElementChild.textContent = state.toUpperCase();
+      clock.firstElementChild.dataset.state = state;
+      if (changed && (!live || (prev >= 0 && !final))) announce(s);
       prev = e.i;
     }
     // Minute boundaries may fall between clock ticks on fractional provider clocks.
@@ -279,11 +349,17 @@ export function mount(root, g, hide, close) {
           nextBoundary = Math.min(nextBoundary, Math.floor(min + s.elapsed) + 1 - min);
         }
       drawCourt.sync(s);
-      clock.children[1].textContent = stamp(second);
-      const sc = e.shot_clock ?? e.shotclock;
+      clock.children[1].textContent =
+        live && edge && following && live.clock
+          ? String(live.clock).replace(/^(\d):/, '0$1:')
+          : stamp(second);
+      const sc =
+        (live && edge && following ? live.shot_clock : null) ?? e.shot_clock ?? e.shotclock;
       const shot =
         sc != null && Number.isFinite(+sc) ? Math.max(0, Math.ceil(sc - s.elapsed)) : null;
-      clock.lastElementChild.textContent = shot == null ? 'SC —' : 'SC ' + shot;
+      clock.lastElementChild.textContent =
+        (live ? quarter(e.q) + (final ? '' : ' · ') : '') +
+        (live && final ? '' : shot == null ? 'SC —' : 'SC ' + shot);
       clock.lastElementChild.title = shot == null ? 'Shot clock unavailable' : 'Shot clock';
       clock.lastElementChild.classList.toggle('warning', shot != null && shot < 5);
       if (ui.focus && root.classList.contains('immersive')) {
@@ -298,15 +374,52 @@ export function mount(root, g, hide, close) {
       if (!q('aside').hidden) panel(s, force);
       lastSecond = second;
     }
-    const label = stamp(time) + ' / ' + stamp(g.total);
+    const label = live
+      ? following
+        ? ''
+        : stamp(Math.ceil(g.total - time)) + ' behind'
+      : stamp(time) + ' / ' + stamp(g.total);
+    if (live && (changed || force)) {
+      const end = act('edge'),
+        finished = ui.live.state === 'Final';
+      end.textContent = following ? ui.live.state.toUpperCase() : finished ? 'To Final' : 'Go Live';
+      end.dataset.state = following ? ui.live.state : 'Review';
+      end.title = finished ? 'To Final' : 'Go Live';
+      end.setAttribute('aria-label', end.title);
+      end.disabled = following;
+      speed.disabled = following && !finished;
+      act('forward').disabled = act('after').disabled = following || edge;
+      act('before').disabled = act('rewind').disabled = time <= 0;
+      const pause = playing || (following && active(ui.live.state));
+      const title = pause ? 'Pause' : 'Play';
+      if (act('play').title !== title) {
+        act('play').title = title;
+        act('play').setAttribute('aria-label', title);
+        act('play').innerHTML = icon(pause ? 'pause' : 'play');
+      }
+    }
     if (runtime.textContent !== label) runtime.textContent = label;
-    track(s);
+    track(live && following && !edge ? g.at(g.total) : s);
     drawCourt.draw(s);
   }
   function sidesKey(k) {
     return k ? 'home' : 'away';
   }
+  function goEdge() {
+    cancelAnimationFrame(frame);
+    playing = false;
+    catchUp = 0;
+    ui.high = ui.skip = false;
+    speed.value = '1';
+    following = true;
+    time = g.total;
+    render(true);
+  }
   function seek(t) {
+    if (live) {
+      following = false;
+      if (catchUp) play(false);
+    }
     time = clamp(t, 0, g.total);
     last = performance.now();
     if (time >= g.total) play(false);
@@ -315,8 +428,8 @@ export function mount(root, g, hide, close) {
   function tick(now) {
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
-    time = Math.min(g.total, time + dt * +speed.value);
-    if (ui.high) {
+    time = Math.min(g.total, time + dt * (catchUp || +speed.value));
+    if (ui.high && !following) {
       const clip = segments.find((a) => a[1] >= time);
       if (!clip) {
         play(false);
@@ -324,19 +437,27 @@ export function mount(root, g, hide, close) {
       }
       time = Math.max(time, clip[0]);
     }
-    if (ui.skip && !ui.high) {
+    if (ui.skip && !ui.high && !following) {
       const { b } = g.at(time);
       if (b.dead && b.t - time > 0.2) time = b.t - 0.2;
     }
     render();
-    if (time >= g.total) play(false);
-    else frame = requestAnimationFrame(tick);
+    if (time >= g.total) {
+      if (live) goEdge();
+      else play(false);
+    } else frame = requestAnimationFrame(tick);
   }
   function play(value) {
     cancelAnimationFrame(frame);
     playing = value;
+    catchUp = 0;
     if (value) {
-      if (time >= g.total) seek(0);
+      if (live) following = false;
+      if (time >= g.total) {
+        if (live && active(ui.live.state)) return goEdge();
+        time = 0;
+        render(true);
+      }
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -344,6 +465,7 @@ export function mount(root, g, hide, close) {
     b.innerHTML = icon(value ? 'pause' : 'play');
     b.title = value ? 'Pause' : 'Play';
     b.setAttribute('aria-label', b.title);
+    if (live) render(true);
     wake();
   }
   function jump(dir) {
@@ -383,7 +505,11 @@ export function mount(root, g, hide, close) {
     root.requestFullscreen?.().catch(() => {});
   }
   function settings(keys) {
-    dialog.querySelector('h3').textContent = keys ? 'Keyboard shortcuts' : 'Replay settings';
+    dialog.querySelector('h3').textContent = keys
+      ? 'Keyboard shortcuts'
+      : live
+        ? 'Settings & game data'
+        : 'Replay settings';
     dialog.querySelectorAll('section').forEach((n, i) => (n.hidden = !!i !== keys));
     all('[data-setting]').forEach((n) => (n.checked = !!ui[n.dataset.setting]));
     dialog.showModal();
@@ -398,7 +524,10 @@ export function mount(root, g, hide, close) {
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden) play(false);
+      if (document.hidden) {
+        if (live && following) goEdge();
+        else play(false);
+      }
     },
     { signal }
   );
@@ -415,7 +544,12 @@ export function mount(root, g, hide, close) {
       q('.rs-layout').classList.toggle('wide', q('aside').hidden);
       render(true);
     },
-    play: () => play(!playing),
+    play: () => {
+      if (following && active(ui.live.state)) {
+        following = false;
+        play(false);
+      } else play(!playing);
+    },
     restart: () => seek(0),
     before: () => jump(-1),
     after: () => jump(1),
@@ -501,7 +635,7 @@ export function mount(root, g, hide, close) {
   );
   filter();
   camera(0);
-  return () => {
+  function destroy() {
     controller.abort();
     q('.pf-guide')?.close();
     cancelAnimationFrame(frame);
@@ -511,5 +645,55 @@ export function mount(root, g, hide, close) {
     root.classList.remove('immersive', 'idle');
     document.body.classList.remove('rs-lock');
     drawCourt.destroy();
-  };
+  }
+  function update(next, game) {
+    const old = g.at(time);
+    const lastPlay = g.events.at(-1);
+    const wasLive = ui.live.state === 'Live';
+    live = game;
+    ui.live.state = stateOf(game);
+    if (next) {
+      decorate(next);
+      Object.assign(g, next);
+      drawCourt.update();
+      if (!g.people.has(ui.focus)) {
+        ui.focus = '';
+        ui.follow = false;
+      }
+      const add = (n, v, label) => {
+        if (![...n.options].some((o) => o.value === String(v))) n.add(new Option(label, v));
+      };
+      const fields = map.querySelectorAll('select');
+      for (const p of g.periods) add(fields[1], p.q, period(p.q));
+      for (const v of new Set(g.events.map((e) => e.shot?.shot_type).filter(Boolean)))
+        add(fields[2], v, v);
+      for (const p of g.people.values()) if (!p.unknown) add(fields[4], p.id, p.full_name);
+      time = restoreTime(old, g);
+      filter();
+    }
+    if (following) {
+      const gap = g.total - time;
+      if (
+        wasLive &&
+        ui.live.state === 'Live' &&
+        gap > 0 &&
+        gap <= 90 &&
+        (catchUp || g.events.at(-1).id !== lastPlay.id) &&
+        !reduced.matches &&
+        !document.hidden
+      ) {
+        if (!catchUp) {
+          catchUp = Math.max(1, gap / 4);
+          last = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
+      } else {
+        cancelAnimationFrame(frame);
+        catchUp = 0;
+        time = g.total;
+      }
+    }
+    render(true);
+  }
+  return live ? { destroy, update } : destroy;
 }

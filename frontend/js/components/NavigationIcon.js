@@ -1,5 +1,14 @@
 // Only static path data is inserted in the SVG namespace.
 const shapes = {
+  grid: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+  target:
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  shield: '<path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5Z"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/>',
+  video: '<rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4"/>',
+  list: '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>',
+  users:
+    '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/>',
   dashboard: '<path d="m2.5 11 9.5-8 9.5 8M5 9v11h5v-6h4v6h5V9"/>',
   arena:
     '<g transform="rotate(-27 12 12)"><circle cx="12" cy="12" r="9.6"/><path d="M2.4 12h19.2M12 2.4v19.2M5.1 5.4a9 9 0 0 1 0 13.2M18.9 5.4a9 9 0 0 0 0 13.2"/></g>',

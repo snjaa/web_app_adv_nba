@@ -1,0 +1,377 @@
+/* Local navigation uses the same moving tint and inset baseline as .iq-tabs. */
+[data-tabs] {
+  --tab-accent: var(--team-accent, var(--violet, var(--fan-primary)));
+  --tab-active-color: color-mix(in srgb, var(--tab-accent) 73%, var(--text));
+  --tab-inactive-color: color-mix(in srgb, var(--text-muted) 85%, var(--text));
+  --tab-divider: var(--line);
+  --tab-hover-background: color-mix(in srgb, var(--tab-accent) 7%, transparent);
+  --tab-active-background: color-mix(in srgb, var(--tab-accent) 11%, transparent);
+  --tab-indicator-height: 3px;
+  --tab-border-radius: 8px;
+  --tab-animation-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --tab-animation-duration: 210ms;
+  isolation: isolate;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 12px;
+  position: relative;
+}
+[data-tabs]::-webkit-scrollbar {
+  display: none;
+}
+[data-tabs][data-more-left] {
+  --tab-start: transparent;
+}
+[data-tabs][data-more-right] {
+  --tab-end: transparent;
+}
+[data-tabs]:is([data-more-left], [data-more-right]) {
+  mask-image: linear-gradient(
+    to right,
+    var(--tab-start, black),
+    black 14px,
+    black calc(100% - 14px),
+    var(--tab-end, black)
+  );
+}
+[data-tabs]:not([hidden]) {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  gap: 3px;
+  border-bottom: 1px solid var(--tab-divider);
+}
+[data-tabs] > :is(.at-indicator, .at-hover) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: var(--tab-border-radius) var(--tab-border-radius) 4px 4px;
+  z-index: -1;
+  transform-origin: left center;
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    background-color 0.21s;
+}
+[data-tabs] > .at-indicator {
+  background-color: var(--tab-active-background);
+}
+[data-tabs] > .at-indicator::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 7px;
+  right: 7px;
+  height: var(--tab-indicator-height);
+  background-color: var(--tab-accent);
+  border-radius: 99px;
+  transition: background-color 0.21s;
+}
+[data-tabs] > .at-hover {
+  opacity: 0;
+  background-color: var(--tab-hover-background);
+}
+[data-tabs][data-hovering] > .at-hover {
+  opacity: 1;
+}
+
+/* Keep text metrics stable. The active stroke adds weight without reflow. */
+:root body [data-tabs] > button {
+  color: var(--tab-inactive-color) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  border-radius: var(--tab-border-radius);
+  white-space: nowrap;
+  line-height: 1.3;
+  font-weight: 650 !important;
+  cursor: pointer;
+  transition:
+    color var(--tab-animation-duration),
+    translate var(--tab-animation-duration) var(--tab-animation-easing);
+}
+:root body [data-tabs]:not(.lg-strip) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px clamp(10px, 1.25vw, 20px);
+  min-height: 42px;
+  flex-shrink: 0;
+}
+[data-tabs] > button > svg {
+  order: -1;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  transition:
+    scale var(--tab-animation-duration) var(--tab-animation-easing),
+    color 0.21s;
+  pointer-events: none;
+}
+:root
+  body
+  [data-tabs]
+  > button:is([aria-selected='true'], [aria-pressed='true'], [aria-current='true']) {
+  color: var(--tab-active-color) !important;
+  -webkit-text-stroke: 0.32px currentColor;
+}
+[data-tabs]
+  > button:is([aria-selected='true'], [aria-pressed='true'], [aria-current='true'], [data-over])
+  > svg:not(.iq-check) {
+  color: var(--tab-accent);
+  scale: 1.09;
+}
+:root body [data-tabs] > button[data-over] {
+  translate: 0 -1px;
+  color: var(--tab-active-color) !important;
+}
+:root body [data-tabs] > button:focus-visible {
+  outline: 2px solid var(--tab-accent) !important;
+  outline-offset: -3px;
+}
+:root body [data-tabs] > button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+[data-tabs] > button > .iq-icon {
+  margin: 0;
+}
+:root body :is(.iq-modes, .theme-options, .rs-tabs, .pf-teams)[data-tabs] > button {
+  flex: 1 0 auto;
+}
+:root body :is(.theme-options, .iq-modes)[data-tabs] > button {
+  flex-basis: 0;
+  min-width: max-content;
+}
+:root body .iq-modes[data-tabs] > button {
+  padding: 7px 2px 9px;
+  flex-direction: column;
+}
+:root body .iq-modes[data-tabs] .iq-check {
+  display: none;
+}
+:root body .hc-tabs[data-tabs] > button {
+  padding-block: 13px;
+}
+:root body #predict .tabs[data-tabs] {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+:root body #predict .tabs[data-tabs] button {
+  padding: 7px 10px;
+  min-height: 38px;
+}
+#arena .a-wrap,
+#arena .a-page,
+#arena .a-section,
+#arena .a-stack {
+  min-width: 0;
+}
+#arena [data-tabs]:not([hidden]) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+#arena .a-nav {
+  border: none;
+  min-width: 0;
+}
+#arena .a-status {
+  white-space: normal;
+}
+#arena .a-nav .a-sections {
+  min-width: min(100%, 320px);
+}
+#arena .a-sections {
+  flex: 1 1 auto;
+}
+#arena :is(.a-speeds, .a-periods) button {
+  padding-inline: 10px;
+}
+:is(
+  .rs-results,
+  .rs-analysis,
+  .hc-body,
+  .lc-comparison,
+  .a-wrap,
+  .a-section,
+  .a-builder > .a-stack,
+  #predict article
+) {
+  position: relative;
+}
+[data-tab-exit],
+[data-tab-exit] * {
+  pointer-events: none !important;
+  animation: none !important;
+}
+
+/* Replay library and game day controls */
+#replays .rs-datelist[data-tabs] {
+  gap: 4px;
+  border-bottom: 1px solid var(--tab-divider);
+}
+:root body #replays .rs-datelist[data-tabs] button {
+  flex: 1 0 clamp(82px, 7.4vw, 112px);
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 4px 12px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 0;
+}
+#replays .rs-datelist[data-tabs] small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  text-transform: uppercase;
+  color: inherit;
+}
+#replays .rs-datelist[data-tabs] b {
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  transition: color 0.2s;
+}
+#replays .rs-datelist[data-tabs] :is([aria-pressed='true'], [data-over]) b {
+  color: var(--tab-active-color);
+}
+#replays .rs-dates > :is(button, label),
+#live .lg-day > button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--text-muted);
+  transition:
+    scale 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+}
+@media (hover: hover) {
+  #replays .rs-dates > :is(button:enabled, label):hover,
+  #live .lg-day > button:enabled:hover {
+    background: color-mix(in srgb, var(--team-accent, var(--violet)) 11%, transparent);
+    color: var(--team-accent, var(--violet));
+    scale: 1.065;
+  }
+}
+#replays .rs-dates label:focus-within {
+  outline: 2px solid var(--team-accent, var(--violet));
+}
+#live .lg-strip[data-tabs] {
+  scrollbar-width: none;
+  padding: 5px 0;
+  gap: 6px;
+}
+#live .lg-strip[data-tabs]:not(:has(button)) {
+  display: none;
+}
+
+/* Studio stays on a dark surface regardless of the surrounding site theme. */
+.rs-studio [data-tabs] {
+  --tab-accent: color-mix(in srgb, var(--hot) 78%, white);
+  --tab-active-color: var(--tab-accent);
+  --tab-inactive-color: var(--dim);
+  --tab-divider: var(--stroke);
+  flex-shrink: 0;
+}
+:root body :is(#live, #replays) .rs-studio [data-tabs] > button {
+  padding: 7px 8px;
+  min-height: 36px;
+  gap: 5px;
+  font-size: 12px;
+}
+:root body :is(#live, #replays) .rs-tabs[data-tabs] > button {
+  min-height: 44px;
+}
+:root body :is(#live, #replays) .rs-cameras[data-tabs] > button {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.rs-studio [data-tabs] > button > svg {
+  width: 16px;
+  height: 16px;
+}
+:root body :is(#live, #replays) .rs-analysis [data-tabs] > button {
+  font-size: 13px;
+}
+:root body :is(#live, #replays) .rs-periods[data-tabs] > button {
+  padding: 3px;
+  min-height: 26px;
+  font-size: 11px;
+  min-width: 34px;
+}
+:is(#live, #replays) .rs-analysis {
+  container: analysis / inline-size;
+  min-width: 0;
+}
+@container analysis (max-width:420px) {
+  :root body :is(#live, #replays) .rs-analysis [data-tabs] > button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .rs-analysis [data-tabs] button > svg {
+    display: none;
+  }
+}
+@container (max-width:570px) {
+  :is(#live, #replays) .rs-cameras[data-tabs] {
+    position: relative;
+    top: auto;
+    left: auto;
+    padding: 2px;
+    max-width: 100%;
+    border: 0;
+  }
+  :root body :is(#live, #replays) .rs-cameras[data-tabs] > button {
+    flex: 1 0 auto;
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 680px) {
+  :root body [data-tabs]:not(.lg-strip) > button {
+    padding-inline: 10px;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  :root body .theme-options[data-tabs] > button {
+    padding-inline: 5px;
+  }
+  :is(.theme-options, #predict .tabs, .lc-comparison) button > svg.iq-icon {
+    display: none;
+  }
+  :root body #replays .rs-datelist[data-tabs] button {
+    flex-basis: 76px;
+  }
+  #replays .rs-dates > :is(button, label),
+  #live .lg-day > button {
+    width: 30px;
+    height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tabs] *,
+  [data-tabs] *::after,
+  #replays .rs-dates > button,
+  #live .lg-day > button {
+    transition: none !important;
+    scale: none !important;
+    translate: none !important;
+  }
+}

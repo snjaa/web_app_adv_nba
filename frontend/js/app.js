@@ -1,3 +1,4 @@
+import { mountAnimatedTabs } from './components/AnimatedTabs.js';
 import { mountNavigation } from './components/Navigation.js';
 import { loader, busyButton } from './components/LoadingIndicator.js';
 import { h, createRoot, element } from './core/runtime.js';
@@ -36,8 +37,6 @@ try {
   for (const file of [
     'shell/nba-identity.js',
     'shell/studio.js',
-    'pages/live-replay/replay-motion.js',
-    'pages/live-replay/replay-modes.js',
     'pages/live-replay/nba-center.js',
     'pages/data-explorer/nba-platform.js',
     'pages/membership/club.js',
@@ -46,6 +45,7 @@ try {
     await import(`../${file}`);
   connectRouter();
   mountNavigation();
+  mountAnimatedTabs();
   const arena = document.getElementById('arena');
   // Keep the mounted room and both connections across tab navigation.
   let leaveArena,

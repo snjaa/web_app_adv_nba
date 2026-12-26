@@ -4,7 +4,7 @@ body[data-page='replays'] #main-content {
   max-width: 1840px;
   margin: auto;
 }
-#replays {
+:is(#replays, #live) {
   font:
     600 14px/1.4 Manrope,
     system-ui,
@@ -180,22 +180,6 @@ body[data-page='replays'] #main-content {
     overflow: auto;
     scrollbar-width: none;
     position: relative;
-  }
-  & .rs-datelist button {
-    flex-direction: column;
-    gap: 1px;
-    font-size: 11px;
-    color: var(--text-muted);
-    flex: 1 0 91px;
-    border: 1px solid transparent;
-  }
-  & .rs-datelist b {
-    font-size: 15px;
-  }
-  & .rs-datelist [aria-pressed='true'] {
-    color: var(--violet);
-    background: var(--surface-soft);
-    border-color: currentColor;
   }
   & .rs-feature {
     display: grid;
@@ -587,12 +571,6 @@ body[data-page='replays'] #main-content {
     justify-content: flex-start;
     font-weight: 800;
   }
-  & .rs-periods button:after {
-    content: '';
-    height: 1px;
-    background: var(--stroke);
-    flex: 1;
-  }
   & .rs-periods [aria-current='true'] {
     color: var(--hot);
   }
@@ -688,15 +666,6 @@ body[data-page='replays'] #main-content {
   }
   & .rs-tabs [aria-pressed='true'] {
     color: var(--hot);
-  }
-  & .rs-tabs i {
-    position: absolute;
-    width: 25%;
-    height: 2px;
-    bottom: 0;
-    background: var(--hot);
-    transform: translateX(calc(100% * var(--index)));
-    transition: transform 0.25s ease;
   }
   & .rs-tools {
     padding: 10px;
@@ -924,378 +893,378 @@ body.rs-lock {
 }
 
 @media (max-width: 1100px) {
-  #replays .rs-grid {
+  :is(#replays, #live) .rs-grid {
     grid-template-columns: 1fr 1fr;
   }
-  #replays .rs-layout {
+  :is(#replays, #live) .rs-layout {
     gap: 6px;
     padding: 5px;
   }
 }
 @media (max-width: 950px) {
-  #replays .rs-layout {
+  :is(#replays, #live) .rs-layout {
     grid-template-columns: 1fr;
   }
-  #replays .rs-analysis {
+  :is(#replays, #live) .rs-analysis {
     height: 440px;
     min-height: 0;
   }
-  #replays .rs-tabs button {
+  :is(#replays, #live) .rs-tabs button {
     font-size: 12px;
   }
-  #replays .rs-feature .rs-face {
+  :is(#replays, #live) .rs-feature .rs-face {
     opacity: 0.7;
   }
-  #replays .rs-stage {
+  :is(#replays, #live) .rs-stage {
     height: 50cqw;
   }
-  #replays .rs-stage :is(canvas, .pf-layer) {
+  :is(#replays, #live) .rs-stage :is(canvas, .pf-layer) {
     width: 100%;
   }
-  #replays .immersive .rs-layout {
+  :is(#replays, #live) .immersive .rs-layout {
     height: auto;
   }
-  #replays .immersive .rs-viewer {
+  :is(#replays, #live) .immersive .rs-viewer {
     height: 100dvh;
   }
 }
 @container (max-width:720px) {
-  #replays .rs-score {
+  :is(#replays, #live) .rs-score {
     grid-template-columns: 1fr 75px 1fr;
     min-height: 60px;
   }
-  #replays .rs-club {
+  :is(#replays, #live) .rs-club {
     gap: 5px;
     padding: 5px 3%;
   }
-  #replays .rs-club strong,
-  #replays .rs-club small:first-child {
+  :is(#replays, #live) .rs-club strong,
+  :is(#replays, #live) .rs-club small:first-child {
     display: none;
   }
-  #replays .rs-club em {
+  :is(#replays, #live) .rs-club em {
     display: block;
     font-size: 19px;
   }
-  #replays .rs-club img {
+  :is(#replays, #live) .rs-club img {
     width: 32px;
     height: 32px;
   }
-  #replays .rs-club b {
+  :is(#replays, #live) .rs-club b {
     font-size: 33px;
   }
-  #replays .rs-clock strong {
+  :is(#replays, #live) .rs-clock strong {
     font-size: 23px;
   }
-  #replays .rs-deck {
+  :is(#replays, #live) .rs-deck {
     padding: 7px;
   }
-  #replays .rs-transport {
+  :is(#replays, #live) .rs-transport {
     gap: 1px;
     justify-content: space-between;
   }
-  #replays .rs-transport span {
+  :is(#replays, #live) .rs-transport span {
     font-size: 10px;
     margin: 0 auto;
   }
-  #replays .rs-cameras {
+  :is(#replays, #live) .rs-cameras {
     top: 3px;
     left: 4px;
   }
-  #replays .rs-pos {
+  :is(#replays, #live) .rs-pos {
     right: 4px;
     top: 3px;
     font-size: 10px;
   }
 }
 @container (max-width:570px) {
-  #replays .rs-transport {
+  :is(#replays, #live) .rs-transport {
     flex-wrap: wrap;
     gap: 2px;
   }
-  #replays .rs-transport span {
+  :is(#replays, #live) .rs-transport span {
     order: 1;
     margin-left: 0;
     flex: 1 0 35%;
   }
-  #replays .rs-transport [data-act='clutch'],
-  #replays .rs-transport select,
-  #replays .rs-transport [data-act='settings'],
-  #replays .rs-transport [data-act='full'] {
+  :is(#replays, #live) .rs-transport [data-act='clutch'],
+  :is(#replays, #live) .rs-transport select,
+  :is(#replays, #live) .rs-transport [data-act='settings'],
+  :is(#replays, #live) .rs-transport [data-act='full'] {
     order: 2;
   }
-  #replays .rs-transport button {
+  :is(#replays, #live) .rs-transport button {
     width: 15%;
     height: 39px;
   }
-  #replays .rs-transport button[data-act='play'] {
+  :is(#replays, #live) .rs-transport button[data-act='play'] {
     width: 40px;
   }
-  #replays .rs-transport button[data-act='clutch'] {
+  :is(#replays, #live) .rs-transport button[data-act='clutch'] {
     width: 20%;
   }
-  #replays .rs-cameras {
+  :is(#replays, #live) .rs-cameras {
     position: static;
     background: none;
     border: none;
     padding: 4px;
   }
-  #replays .rs-stage {
+  :is(#replays, #live) .rs-stage {
     height: calc(50cqw + 36px);
   }
-  #replays .rs-stage :is(canvas, .pf-layer) {
+  :is(#replays, #live) .rs-stage :is(canvas, .pf-layer) {
     height: calc(100% - 36px);
     top: 36px;
   }
-  #replays .rs-cameras button {
+  :is(#replays, #live) .rs-cameras button {
     padding: 6px;
     font-size: 10px;
     gap: 3px;
   }
-  #replays .rs-pos {
+  :is(#replays, #live) .rs-pos {
     top: auto;
     bottom: 1px;
     right: 1px;
     padding: 2px;
     font-size: 8px;
   }
-  #replays .rs-key {
+  :is(#replays, #live) .rs-key {
     font-size: 9px;
     gap: 5px;
   }
-  #replays .rs-focus button {
+  :is(#replays, #live) .rs-focus button {
     padding: 5px;
     font-size: 10px;
   }
-  #replays .rs-graph {
+  :is(#replays, #live) .rs-graph {
     height: 34px;
   }
-  #replays .rs-map select {
+  :is(#replays, #live) .rs-map select {
     max-width: 105px;
     font-size: 10px;
   }
-  #replays .rs-periods button {
+  :is(#replays, #live) .rs-periods button {
     min-height: 28px;
   }
 }
 @container (max-width:420px) {
-  #replays .rs-score {
+  :is(#replays, #live) .rs-score {
     grid-template-columns: 1fr 54px 1fr;
   }
-  #replays .rs-club b {
+  :is(#replays, #live) .rs-club b {
     font-size: 23px;
   }
-  #replays .rs-club img {
+  :is(#replays, #live) .rs-club img {
     width: 24px;
     height: 24px;
   }
-  #replays .rs-club em {
+  :is(#replays, #live) .rs-club em {
     font-size: 14px;
   }
-  #replays .rs-club small:last-child {
+  :is(#replays, #live) .rs-club small:last-child {
     font-size: 8px;
     letter-spacing: 0;
   }
-  #replays .rs-clock strong {
+  :is(#replays, #live) .rs-clock strong {
     font-size: 19px;
   }
-  #replays .rs-transport button {
+  :is(#replays, #live) .rs-transport button {
     padding: 3px;
   }
-  #replays .rs-transport select {
+  :is(#replays, #live) .rs-transport select {
     width: 56px;
     padding: 2px;
   }
 }
 @media (max-width: 700px) {
-  #replays .rs-grid {
+  :is(#replays, #live) .rs-grid {
     grid-template-columns: 1fr;
   }
-  #replays .rs-filters {
+  :is(#replays, #live) .rs-filters {
     grid-template-columns: 1fr 1.25fr;
     font-size: 12px;
   }
-  #replays .rs-filters summary {
+  :is(#replays, #live) .rs-filters summary {
     white-space: normal;
     font-size: 11px;
   }
-  #replays .rs-feature {
+  :is(#replays, #live) .rs-feature {
     grid-template-columns: 1fr 1fr;
     gap: 0;
     min-height: 0;
     padding-top: 15px;
   }
-  #replays .rs-feature .rs-side {
+  :is(#replays, #live) .rs-feature .rs-side {
     padding: 0;
     gap: 3px;
     font-size: 16px;
   }
-  #replays .rs-side img:not(.rs-face) {
+  :is(#replays, #live) .rs-side img:not(.rs-face) {
     width: 58px;
   }
-  #replays .rs-match {
+  :is(#replays, #live) .rs-match {
     grid-area: 2/1/3/3;
     gap: 6px;
     padding: 10px 0 18px;
   }
-  #replays .rs-match > b {
+  :is(#replays, #live) .rs-match > b {
     font-size: 39px;
   }
-  #replays .rs-feature .rs-face {
+  :is(#replays, #live) .rs-feature .rs-face {
     width: 46%;
     left: -17%;
     opacity: 0.42;
   }
-  #replays .rs-feature .rs-side:last-child .rs-face {
+  :is(#replays, #live) .rs-feature .rs-side:last-child .rs-face {
     right: -17%;
     left: auto;
   }
-  #replays .rs-library-head label {
+  :is(#replays, #live) .rs-library-head label {
     font-size: 11px;
   }
-  #replays .rs-library-head small,
-  #replays .rs-top small {
+  :is(#replays, #live) .rs-library-head small,
+  :is(#replays, #live) .rs-top small {
     font-size: 8px;
     letter-spacing: 0;
   }
-  #replays .rs-dates button,
-  #replays .rs-dates label {
+  :is(#replays, #live) .rs-dates button,
+  :is(#replays, #live) .rs-dates label {
     padding: 6px 2px;
   }
-  #replays .rs-library-head h2 {
+  :is(#replays, #live) .rs-library-head h2 {
     font-size: 28px;
   }
-  #replays .rs-top {
+  :is(#replays, #live) .rs-top {
     gap: 4px;
     font-size: 11px;
     justify-content: space-between;
   }
-  #replays .rs-top button {
+  :is(#replays, #live) .rs-top button {
     padding: 6px 3px;
   }
-  #replays .rs-top > span,
-  #replays .rs-top [data-act='games'] {
+  :is(#replays, #live) .rs-top > span,
+  :is(#replays, #live) .rs-top [data-act='games'] {
     display: none;
   }
-  #replays .rs-layout {
+  :is(#replays, #live) .rs-layout {
     padding: 0;
   }
-  #replays .rs-tabs button {
+  :is(#replays, #live) .rs-tabs button {
     font-size: 10px;
   }
-  #replays dialog {
+  :is(#replays, #live) dialog {
     margin: auto auto 0;
     width: 100%;
     border-radius: 14px 14px 0 0;
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  #replays .immersive .rs-layout {
+  :is(#replays, #live) .immersive .rs-layout {
     grid-template-columns: 1fr;
     height: auto;
   }
-  #replays .immersive .rs-analysis {
+  :is(#replays, #live) .immersive .rs-analysis {
     min-height: 0;
     height: 400px;
   }
-  #replays .immersive .rs-viewer {
+  :is(#replays, #live) .immersive .rs-viewer {
     height: 100dvh;
   }
-  #replays .immersive .rs-top {
+  :is(#replays, #live) .immersive .rs-top {
     right: auto;
     background: none;
   }
-  #replays .immersive .rs-top > :not([data-act='back'], [data-act='panel']) {
+  :is(#replays, #live) .immersive .rs-top > :not([data-act='back'], [data-act='panel']) {
     display: none;
   }
-  #replays .immersive .rs-score {
+  :is(#replays, #live) .immersive .rs-score {
     margin: 0 0 0 150px;
     min-height: 42px;
   }
-  #replays .immersive .rs-club img {
+  :is(#replays, #live) .immersive .rs-club img {
     width: 25px;
     height: 25px;
   }
-  #replays .immersive .rs-club b,
-  #replays .immersive .rs-clock strong {
+  :is(#replays, #live) .immersive .rs-club b,
+  :is(#replays, #live) .immersive .rs-clock strong {
     font-size: 21px;
   }
-  #replays .immersive .rs-club strong {
+  :is(#replays, #live) .immersive .rs-club strong {
     font-size: 15px;
   }
-  #replays .immersive .rs-club small,
-  #replays .immersive .rs-key {
+  :is(#replays, #live) .immersive .rs-club small,
+  :is(#replays, #live) .immersive .rs-key {
     display: none;
   }
-  #replays .immersive .rs-deck {
+  :is(#replays, #live) .immersive .rs-deck {
     padding: 2px 10px;
     position: absolute;
     bottom: 0;
     width: 100%;
     background: #0b111ef2;
   }
-  #replays .immersive:not(.idle) .rs-stage {
+  :is(#replays, #live) .immersive:not(.idle) .rs-stage {
     margin-bottom: 98px;
   }
-  #replays .immersive .rs-stage {
+  :is(#replays, #live) .immersive .rs-stage {
     min-height: 0;
   }
-  #replays .immersive .rs-graph {
+  :is(#replays, #live) .immersive .rs-graph {
     height: 20px;
   }
-  #replays .immersive .rs-transport {
+  :is(#replays, #live) .immersive .rs-transport {
     margin: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #replays * {
+  :is(#replays, #live) * {
     animation: none !important;
     transition: none !important;
   }
 }
 @container (max-width:570px) {
-  #replays .rs-transport {
+  :is(#replays, #live) .rs-transport {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     justify-items: center;
   }
-  #replays .rs-transport span {
+  :is(#replays, #live) .rs-transport span {
     grid-column: span 2;
     font-size: 10px;
   }
-  #replays .rs-transport button,
-  #replays .rs-transport button[data-act='clutch'] {
+  :is(#replays, #live) .rs-transport button,
+  :is(#replays, #live) .rs-transport button[data-act='clutch'] {
     width: 100%;
     gap: 1px;
   }
-  #replays .rs-transport select {
+  :is(#replays, #live) .rs-transport select {
     width: 100%;
     font-size: 11px;
   }
-  #replays [data-act='clutch'] svg {
+  :is(#replays, #live) [data-act='clutch'] svg {
     display: none;
   }
 }
-#replays .rs-face {
+:is(#replays, #live) .rs-face {
   aspect-ratio: 26/19;
 }
-#replays .rs-side .rs-face {
+:is(#replays, #live) .rs-side .rs-face {
   max-width: 480px;
 }
-#replays .rs-score .rs-clock span {
+:is(#replays, #live) .rs-score .rs-clock span {
   font-size: 11px;
   letter-spacing: 1px;
 }
-#replays .rs-studio .rs-viewer:has(.rs-map:not([hidden])) .rs-stage {
+:is(#replays, #live) .rs-studio .rs-viewer:has(.rs-map:not([hidden])) .rs-stage {
   --reserve: 55px;
 }
-#replays .rs-studio:not(.immersive) .rs-stage {
+:is(#replays, #live) .rs-studio:not(.immersive) .rs-stage {
   height: clamp(260px, min(50cqw, calc(100dvh - 457px - var(--reserve, 0px))), 750px);
 }
-#replays .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
+:is(#replays, #live) .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
   width: min(100%, max(520px, calc((100dvh - 457px - var(--reserve, 0px)) * 2)));
 }
 @container (max-width:570px) {
-  #replays .rs-studio:not(.immersive) .rs-stage {
+  :is(#replays, #live) .rs-studio:not(.immersive) .rs-stage {
     height: calc(50cqw + 36px);
   }
 }

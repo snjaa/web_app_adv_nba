@@ -399,7 +399,7 @@ export function MyTeam({ c }) {
       div(
         'a-stack',
         div(
-          'a-tabs',
+          'a-tabs a-presets',
           [0, 1, 2].map((i) =>
             btn(
               'Preset ' + (i + 1),

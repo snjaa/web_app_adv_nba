@@ -1,6 +1,8 @@
+import { quarter } from './live-model.js';
 import { clamp, period, stamp } from './history.js';
 export function timeline(root, g, ui, seek) {
-  const total = g.total,
+  let source = g.events,
+    total = g.total,
     max = Math.max(2, ...g.events.map((e) => Math.abs(e.diff)));
   root.innerHTML =
     '<div class="rs-periods">' +
@@ -24,9 +26,35 @@ export function timeline(root, g, ui, seek) {
     tip = graph.lastElementChild,
     slider = root.lastElementChild;
   const c = canvas.getContext('2d');
-  [...strip.children].forEach(
+  [...strip.querySelectorAll('button')].forEach(
     (b, i) => (b.onclick = () => seek(i ? g.events[g.periods[i].i].t : 0))
   );
+  function periods() {
+    const end = g.events.at(-1),
+      count = Math.max(4, end.q);
+    const finished = ui.live.state === 'Final';
+    const future = finished ? 0 : end.left + Math.max(0, 4 - end.q) * 720;
+    const width = Math.max(0.07, total / (total + future));
+    root.style.setProperty('--played', width * 100 + '%');
+    const buttons = strip.querySelectorAll('button');
+    for (let i = 0; i < count; i++) {
+      const p = g.periods.find((x) => x.q === i + 1);
+      const b = buttons[i] || document.createElement('button');
+      b.textContent = quarter(i + 1);
+      b.disabled = !p;
+      const span = p ? (g.periods[g.periods.indexOf(p) + 1]?.t ?? total) - p.t : 0;
+      b.style.flex = finished
+        ? String(span || 1)
+        : String(i + 1 === end.q ? span + end.left : span || 720);
+      if (p) b.onclick = () => seek(i ? g.events[p.i].t : 0);
+      if (!buttons[i]) strip.append(b);
+    }
+    for (let i = count; i < buttons.length; i++) buttons[i].remove();
+    slider.max = total;
+    slider.setAttribute('aria-label', 'Playback position');
+    graph.classList.toggle('lg-edge', ui.live.state !== 'Final');
+  }
+  if (ui.live) periods();
   slider.oninput = () => seek(+slider.value);
   let markers = [],
     last = 0,
@@ -50,17 +78,21 @@ export function timeline(root, g, ui, seek) {
       (Math.abs(nearest.t - time) * graph.clientWidth) / total < 5;
     const event = near ? nearest : g.at(t).e;
     tip.hidden = false;
-    tip.style.left = clamp(time / total, 0.24, 0.76) * 100 + '%';
+    tip.style.left = ui.live
+      ? clamp((time / total) * graph.clientWidth, 100, root.clientWidth - 100) + 'px'
+      : clamp(time / total, 0.24, 0.76) * 100 + '%';
     tip.textContent =
       ui.hide && time > last
         ? stamp(time)
-        : period(event.q) +
+        : (ui.live ? quarter(event.q) : period(event.q)) +
           ' · ' +
           (event.clock || stamp(event.left)) +
           ' · ' +
           event.score.join(' – ') +
           '\n' +
-          (event.description || event.type);
+          ([g.people.get(event.actor)?.full_name, event.type].filter(Boolean).join(' · ') +
+            '\n' +
+            (event.description || ''));
     return near ? Math.max(0, event.t - 2) : time;
   }
   graph.onpointermove = (e) => {
@@ -109,6 +141,16 @@ export function timeline(root, g, ui, seek) {
     }
   }
   return (s) => {
+    if (
+      ui.live &&
+      (source !== g.events || graph.classList.contains('lg-edge') === (ui.live.state === 'Final'))
+    ) {
+      source = g.events;
+      total = g.total;
+      max = Math.max(2, ...g.events.map((e) => Math.abs(e.diff)));
+      periods();
+      list = null;
+    }
     last = s.time;
     progress.style.left = (last / total) * 100 + '%';
     slider.value = last;
@@ -117,8 +159,8 @@ export function timeline(root, g, ui, seek) {
       list = ui.list;
       index = s.e.i;
       if (repaint) paint(s);
-      [...strip.children].forEach((b, i) =>
-        b.setAttribute('aria-current', g.periods[i].q === s.e.q)
+      [...strip.querySelectorAll('button')].forEach((b, i) =>
+        b.setAttribute('aria-current', (ui.live ? i + 1 : g.periods[i].q) === s.e.q)
       );
     }
   };

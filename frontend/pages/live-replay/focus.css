@@ -1,4 +1,4 @@
-#replays .rs-studio {
+:is(#replays, #live) .rs-studio {
   & .pf-layer {
     pointer-events: none;
     overflow: visible;
@@ -538,36 +538,36 @@
   }
 }
 @container (max-width:570px) {
-  #replays .rs-studio .pf-bar {
+  :is(#replays, #live) .rs-studio .pf-bar {
     gap: 5px;
     padding: 5px;
   }
-  #replays .rs-studio .pf-bar > div:first-child {
+  :is(#replays, #live) .rs-studio .pf-bar > div:first-child {
     padding-right: 5px;
   }
-  #replays .rs-studio .pf-signals button {
+  :is(#replays, #live) .rs-studio .pf-signals button {
     min-width: 125px;
     flex: 1 0 151px;
     padding: 6px;
   }
-  #replays .rs-studio .pf-tooltip {
+  :is(#replays, #live) .rs-studio .pf-tooltip {
     font-size: 10px;
   }
 }
 @media (max-width: 950px) {
-  #replays .rs-analysis:has(.pf-player:not([hidden])) {
+  :is(#replays, #live) .rs-analysis:has(.pf-player:not([hidden])) {
     height: min(82dvh, 760px);
   }
-  #replays .rs-studio .pf-player {
+  :is(#replays, #live) .rs-studio .pf-player {
     overscroll-behavior: auto;
   }
-  #replays .rs-studio .pf-cycle button {
+  :is(#replays, #live) .rs-studio .pf-cycle button {
     width: 34px;
     height: 34px;
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  #replays .rs-studio.immersive .rs-focus {
+  :is(#replays, #live) .rs-studio.immersive .rs-focus {
     position: absolute;
     bottom: 107px;
     left: 8px;
@@ -580,7 +580,7 @@
     font-size: 10px;
     padding: 3px;
   }
-  #replays .rs-studio.immersive .rs-focus :is(img, div:last-child) {
+  :is(#replays, #live) .rs-studio.immersive .rs-focus :is(img, div:last-child) {
     display: none;
   }
 }

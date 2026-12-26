@@ -5,32 +5,7 @@ import { element, h } from '../../js/core/runtime.js';
 import { brand, button, esc, icon, image, options, portrait } from './broadcast.js';
 import { indexGame, period, sides } from './history.js';
 
-const cache = new Map();
-// Pace uncached game reads for trial accounts, including quick changes of matchup.
-let nextRead = 0;
-async function pace(signal) {
-  while (nextRead > Date.now()) {
-    await new Promise((resolve) => setTimeout(resolve, nextRead - Date.now()));
-    signal.throwIfAborted();
-  }
-  nextRead = Date.now() + 1050;
-}
-async function detail(api, type, id, signal) {
-  const key = type + id;
-  if (cache.has(key)) return cache.get(key);
-  await pace(signal);
-  if (cache.has(key)) return cache.get(key);
-  const { data } = await api({ type, game: id }, signal);
-  if (
-    !data ||
-    (data.id && data.id !== id) ||
-    (type === 'pbp' && !data.periods?.some((p) => p.events?.length))
-  )
-    throw Error('No recorded plays are available for this matchup.');
-  if (cache.size >= 32) cache.delete(cache.keys().next().value);
-  cache.set(key, data);
-  return data;
-}
+import { detail, cache } from './game-feed.js';
 const dateLabel = (d, opts) =>
   new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
 const name = (t) => t.name || t.alias;
@@ -178,6 +153,8 @@ export function library(root, api) {
       }
     }
   }
+  const dateKey = () => 'replay-day:' + year.value + ':' + stage.value;
+  let dateSignature;
   function render() {
     request?.abort();
     const { signal } = (request = new AbortController());
@@ -203,15 +180,30 @@ export function library(root, api) {
     const date = dateLabel(selected, { month: 'short', day: 'numeric', year: 'numeric' });
     const side = (t) =>
       '<div class="rs-side">' + image(t.logo) + '<strong>' + esc(name(t)) + '</strong></div>';
-    result.innerHTML = `<div class="rs-dates">${button('prev', 'Newer dates')}<div class="rs-datelist">${dates.map((d) => '<button data-date="' + d + '" aria-pressed="' + (selected === d) + '"><small>' + dateLabel(d, { weekday: 'short' }) + '</small><b>' + dateLabel(d, { month: 'short', day: 'numeric' }) + '</b>' + days.get(d).length + ' game' + (days.get(d).length === 1 ? '' : 's') + '</button>').join('')}</div>${button('next', 'Older dates')}<label title="Select date">${icon('calendar')}<input aria-label="Select game date" type="date" min="${dates.at(-1)}" max="${dates[0]}" value="${selected}"></label></div>
+    // Keep the strip, focus and scroll position across changes of game day.
+    const signature = dates.map((d) => d + ':' + days.get(d).length).join(',');
+    if (signature !== dateSignature || !q('.rs-datelist')) {
+      dateSignature = signature;
+      result.innerHTML = `<div class="rs-dates">${button('prev', 'Newer dates')}<div class="rs-datelist">${dates.map((d) => '<button data-date="' + d + '" aria-pressed="' + (selected === d) + '"><small>' + dateLabel(d, { weekday: 'short' }) + '</small><b>' + dateLabel(d, { month: 'short', day: 'numeric' }) + '</b>' + days.get(d).length + ' game' + (days.get(d).length === 1 ? '' : 's') + '</button>').join('')}</div>${button('next', 'Older dates')}<label title="Select date">${icon('calendar')}<input aria-label="Select game date" type="date" min="${dates.at(-1)}" max="${dates[0]}" value="${selected}"></label></div><div class="rs-games"></div>`;
+    }
+    const strip = q('.rs-datelist');
+    const old = strip.querySelector('[aria-pressed=true]');
+    if (old?.dataset.date !== selected) {
+      old?.setAttribute('aria-pressed', 'false');
+      strip.querySelector('[data-date="' + selected + '"]').setAttribute('aria-pressed', 'true');
+    }
+    q('[type=date]').value = selected;
+    try {
+      sessionStorage.setItem(dateKey(), selected);
+    } catch {
+      /* private browsing */
+    }
+    q('.rs-games').innerHTML = `
  <div class="rs-feature" style="--away:${pair[0].primary};--home:${pair[1].primary}">
  ${side(pair[0], 0)}<div class="rs-match"><small>${esc(year.selectedOptions[0].text)} · ${esc(stage.selectedOptions[0].text)} · Final</small>
  <b>${hide.checked ? 'VS' : sides.map((k) => esc(feature[k + '_points'] ?? '—')).join(' – ')}</b><div class="rs-quarter"></div>
  <span>${date} · ${esc(feature.venue?.name || 'NBA')}</span><button data-watch="${esc(feature.id)}">${icon('play')} Watch Replay</button></div>${side(pair[1], 1)}</div>
  <h3>All games <small>· ${date} ET</small></h3><div class="rs-grid"></div>`;
-    const strip = q('.rs-datelist'),
-      current = strip.querySelector('[aria-pressed=true]');
-    strip.scrollLeft = current.offsetLeft - strip.clientWidth / 2 + current.offsetWidth / 2;
     q('[type=date]').onchange = (e) => {
       const d = e.target.value;
       if (!d) return;
@@ -268,7 +260,7 @@ export function library(root, api) {
     result.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.date) {
+      if (b.dataset.date && b.dataset.date !== selected) {
         selected = b.dataset.date;
         render();
       }
@@ -299,6 +291,11 @@ export function library(root, api) {
       loaded = true;
       games = data;
       selected = '';
+      try {
+        selected = sessionStorage.getItem(dateKey()) || '';
+      } catch {
+        /* storage disabled */
+      }
       team = '';
       search.value = '';
       search.disabled = hide.disabled = false;

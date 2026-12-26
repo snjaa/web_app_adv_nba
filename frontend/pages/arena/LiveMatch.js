@@ -225,10 +225,20 @@ function Playback({ v, seek, toggle, speed }) {
       btn(playing ? 'Pause' : 'Play', toggle, 'solid'),
       btn('Next possession', () => seek(index + 1), '', index === frames.length - 1),
       btn('Next highlight', () => seek(jump), '', jump < 0),
-      [...new Set(frames.map((x) => x.q))].map((q) =>
-        btn(period(q), () => seek(frames.findIndex((x) => x.q === q)))
+      div(
+        'a-periods',
+        [...new Set(frames.map((x) => x.q))].map((q) =>
+          btn(
+            period(q),
+            () => seek(frames.findIndex((x) => x.q === q)),
+            frames[index]?.q === q ? 'chosen' : ''
+          )
+        )
       ),
-      [0.5, 1, 2, 4].map((x) => btn(x + '×', () => speed(x), rate === x ? 'chosen' : ''))
+      div(
+        'a-speeds',
+        [0.5, 1, 2, 4].map((x) => btn(x + '×', () => speed(x), rate === x ? 'chosen' : ''))
+      )
     ),
     h('input', {
       type: 'range',
@@ -468,19 +478,22 @@ function Game({ c, r }) {
           div(
             'a-line a-controls',
             div(
-              'a-tabs',
+              'a-tabs a-cameras',
               ['Broadcast', 'Tactical', 'Courtside'].map((x) =>
                 btn(x, () => change(x), mode === x ? 'chosen' : '')
               )
             ),
             div(
               'a-tabs',
-              [
-                ...(!replay && c.side >= 0 ? ['Coach'] : []),
-                'Tracking',
-                'Statistics',
-                'Settings',
-              ].map((x) => btn(x, () => show(x === panel ? '' : x), panel === x ? 'chosen' : '')),
+              div(
+                'a-panels',
+                [
+                  ...(!replay && c.side >= 0 ? ['Coach'] : []),
+                  'Tracking',
+                  'Statistics',
+                  'Settings',
+                ].map((x) => btn(x, () => show(x === panel ? '' : x), panel === x ? 'chosen' : ''))
+              ),
               !replay &&
                 btn(
                   review ? 'Back to live' : 'Instant replay',

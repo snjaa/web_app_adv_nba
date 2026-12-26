@@ -1,0 +1,609 @@
+body[data-page='live'] #main-content {
+  max-width: 1840px;
+  margin: auto;
+  padding: 10px clamp(10px, 2.2vw, 38px) 18px;
+}
+#live {
+  --choice: var(--team-accent, var(--violet));
+  & .lg-head,
+  & .lg-day,
+  & .lg-day label,
+  & .lg-dialog > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .lg-head h2 {
+    font-size: clamp(26px, 2vw, 34px);
+    margin-right: 6px;
+  }
+  & .lg-head small {
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  & .lg-day {
+    gap: 0;
+  }
+  & .lg-day button {
+    padding: 6px;
+  }
+  & .lg-day label {
+    position: relative;
+    font-size: 13px;
+    gap: 6px;
+  }
+  & .lg-day select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    min-height: 0;
+  }
+  & .lg-day label:focus-within {
+    outline: 2px solid var(--choice);
+  }
+  & .lg-head [data-act='games'] {
+    margin-left: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-weight: 800;
+    font-size: 13px;
+  }
+  & .lg-head button:hover,
+  & .lg-day label:hover {
+    color: var(--choice);
+  }
+  & button:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+  & .lg-strip {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+    padding: 9px 0 11px;
+    overscroll-behavior-x: contain;
+  }
+  & .lg-strip:empty {
+    display: none;
+  }
+  & .lg-strip button {
+    display: grid;
+    grid-template-columns: 1fr minmax(91px, 38%);
+    gap: 2px 14px;
+    flex: 0 0 max(222px, calc((100% - 30px) / 4));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 7px 15px;
+    font-size: 12px;
+    text-align: left;
+    transition:
+      background 0.2s,
+      border-color 0.2s,
+      transform 0.2s;
+  }
+  & .lg-strip button:hover {
+    transform: translateY(-2px);
+    border-color: var(--choice);
+  }
+  & .lg-strip button[aria-pressed='true'] {
+    border-color: var(--choice);
+    background: linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--choice) 13%, var(--surface)),
+      var(--surface)
+    );
+  }
+  & .lg-strip button > span {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-weight: 800;
+  }
+  & .lg-strip img,
+  & .lg-fields img {
+    width: 23px;
+    height: 23px;
+    object-fit: contain;
+  }
+  & .lg-strip b {
+    font-size: 14px;
+    margin-left: auto;
+  }
+  & .lg-strip button .lg-status {
+    grid-column: 2;
+    grid-row: 1/3;
+    display: grid;
+    gap: 4px;
+    align-content: center;
+    border-left: 1px solid var(--line);
+    padding-left: 13px;
+    align-self: stretch;
+    font-size: 10px;
+    letter-spacing: 1.15px;
+    text-transform: uppercase;
+  }
+  & .lg-status small {
+    color: var(--text-muted);
+    letter-spacing: 0;
+    font-weight: 700;
+    text-transform: none;
+    font-size: 11px;
+    white-space: normal;
+  }
+  & .lg-status small:empty {
+    display: none;
+  }
+  & .lg-strip [data-state='Live'] strong {
+    color: #bc2039;
+  }
+  & :is(.rs-clock small, [data-act='edge'])[data-state='Live'] {
+    color: #ff8388;
+  }
+  & .lg-strip [data-state='Live'] strong:before,
+  & :is(.rs-clock small, [data-act='edge'])[data-state='Live']:before {
+    display: inline-block;
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    border-radius: 50%;
+    animation: lg-pulse 1.8s infinite;
+  }
+  & .lg-strip [data-state='Live'] strong:before,
+  & .rs-clock small[data-state='Live']:before {
+    margin: 0 6px 1px 0;
+  }
+  & .lg-dialog {
+    width: min(510px, 94vw);
+    color: var(--text);
+    background: var(--surface);
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: auto;
+    max-height: 90dvh;
+  }
+  & .lg-dialog h3 {
+    margin: 0 auto 0 0;
+    color: inherit;
+  }
+  & .lg-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+    font-size: 12px;
+  }
+  & .lg-dialog .lg-fields label {
+    display: block;
+    padding: 0;
+  }
+  & .lg-dialog details button {
+    float: none;
+  }
+  & .lg-fields :is(select, summary) {
+    margin-top: 6px;
+    width: 100%;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  & .lg-fields summary {
+    justify-content: flex-start;
+    white-space: normal;
+    cursor: pointer;
+  }
+  & .lg-fields summary:after {
+    content: '⌄';
+    margin-left: auto;
+  }
+  & .lg-fields details {
+    position: relative;
+  }
+  & .lg-fields details > div {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    max-height: 160px;
+    overflow: auto;
+  }
+  & .lg-fields details button {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+  }
+  & .lg-dialog [data-act='watch'],
+  & .lg-empty button {
+    background: var(--team-button, var(--fan-primary));
+    color: white;
+    width: 100%;
+    min-height: 43px;
+  }
+  & .lg-empty {
+    display: grid;
+    justify-content: center;
+    gap: 14px;
+    margin: 40px auto;
+    color: var(--text);
+  }
+  & .lg-preview .rs-stage > div {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 15px;
+    background: #080c17a8;
+  }
+  & .lg-preview .rs-stage b,
+  & .lg-preview button {
+    background: var(--navy);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  & .lg-preview .rs-clock strong {
+    font-size: 15px;
+  }
+  & .rs-studio {
+    --hot: color-mix(in srgb, var(--team-highlight, var(--lime)) 76%, white);
+  }
+  & .rs-layout {
+    padding: 0;
+    background: transparent;
+    gap: 12px;
+  }
+  & .rs-layout:not(.wide) {
+    grid-template-columns: minmax(0, 1fr) clamp(326px, 27%, 475px);
+  }
+  & .rs-studio.immersive .rs-score {
+    margin: 0;
+  }
+  & .rs-studio:not(.immersive) .rs-score {
+    min-height: clamp(73px, 8vh, 100px);
+  }
+  & .rs-club b {
+    position: relative;
+  }
+  & .lg-bonus {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    font-size: 20px;
+    color: var(--tone);
+  }
+  & .rs-club:last-child .lg-bonus {
+    right: auto;
+    left: 100%;
+  }
+  & .rs-studio:not(.immersive) .rs-stage {
+    height: clamp(265px, min(50cqw, calc(100dvh - 467px - var(--reserve, 0px))), 780px);
+  }
+  & .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
+    width: min(100%, max(530px, calc((100dvh - 467px - var(--reserve, 0px)) * 2)));
+  }
+  & .rs-deck {
+    padding: 6px 14px;
+  }
+  & .rs-key,
+  & [data-act='clutch'] {
+    display: none;
+  }
+  & .rs-periods button:disabled {
+    opacity: 0.5;
+  }
+  & .rs-graph {
+    height: 30px;
+  }
+  & .rs-graph i {
+    background: var(--hot);
+  }
+  & .rs-graph.lg-edge {
+    border-right: 2px solid #ff767d;
+  }
+  & .rs-timeline {
+    position: relative;
+  }
+  & .rs-timeline .rs-graph,
+  & .rs-timeline input {
+    width: var(--played, 100%);
+  }
+  & .rs-timeline:has(.lg-edge) {
+    background: linear-gradient(90deg, transparent var(--played), #ffffff08 var(--played));
+  }
+  & .rs-graph output {
+    width: min(195px, 70vw);
+    z-index: 3;
+  }
+  & .rs-periods button {
+    overflow: hidden;
+  }
+  & .rs-studio .rs-transport [data-act='play'] {
+    width: 36px;
+    height: 36px;
+  }
+  & .rs-studio .rs-transport [data-act='play'] svg {
+    flex-shrink: 0;
+  }
+  & .rs-transport {
+    margin: 2px 0 0;
+  }
+  & .rs-transport select {
+    min-height: 33px;
+  }
+  & .rs-transport [data-act='edge'] {
+    min-width: 76px;
+    color: var(--hot);
+    border: 1px solid var(--stroke);
+    font-size: 11px;
+    letter-spacing: 0.4px;
+  }
+  & .rs-transport [data-act='edge']:disabled {
+    opacity: 1;
+  }
+  & .rs-transport [data-state='Review'] {
+    color: #10151d;
+    background: var(--hot);
+  }
+  & .rs-studio .pf-bar {
+    padding: 5px 10px;
+  }
+  & .lg-strip img,
+  & .rs-plays img,
+  & .lg-fields img {
+    background: #f6f8ff;
+    border-radius: 50%;
+    padding: 1px;
+  }
+  & .rs-studio .pf-signals button {
+    padding: 4px 7px;
+    flex-basis: 124px;
+    min-width: 118px;
+    font-size: 11px;
+  }
+  & .rs-studio .pf-marker[aria-pressed='true'] .pf-ring {
+    stroke: var(--hot);
+  }
+  & .rs-tools select {
+    min-height: 32px;
+  }
+  & .rs-tools button[aria-pressed='false'] {
+    color: var(--hot);
+  }
+  & .rs-plays {
+    overflow-anchor: none;
+  }
+  & .rs-plays > button {
+    grid-template-columns: 35px 24px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 13px 11px;
+    color: #c1cbda;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  & .rs-plays strong {
+    display: block;
+    font-size: 13px;
+    color: #fff;
+    margin-bottom: 3px;
+  }
+  & .rs-plays small {
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-top: 4px;
+  }
+  & .rs-plays button > span:last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+  & .rs-plays em {
+    display: inline-block;
+    font-style: normal;
+    background: #324257;
+    color: #c0e4ff;
+    border-radius: 5px;
+    padding: 2px 6px;
+    margin-bottom: 5px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  & .rs-plays em:empty {
+    display: none;
+  }
+  & .rs-plays em.made {
+    background: #19473b;
+    color: #97ffd8;
+  }
+  & .rs-plays em.miss {
+    background: #4e2532;
+    color: #ffb4bc;
+  }
+  & .lg-new {
+    animation: lg-enter 0.4s ease-out;
+  }
+  & .rs-table th button {
+    padding: 5px 1px;
+    color: inherit;
+  }
+  & .rs-table th[aria-sort]:not([aria-sort='none']) button {
+    color: var(--hot);
+  }
+  & .rs-table td small {
+    display: block;
+    font-size: 9px;
+    color: var(--dim);
+    letter-spacing: 0.4px;
+  }
+  & .rs-stat img {
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+}
+[data-theme='dark'] #live .lg-strip [data-state='Live'] strong {
+  color: #ff9095;
+}
+@keyframes lg-pulse {
+  50% {
+    box-shadow: 0 0 0 5px #f4566625;
+  }
+}
+@keyframes lg-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(-7px);
+  }
+}
+@media (max-width: 950px) {
+  #live .rs-layout:not(.wide) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #live .rs-studio:not(.immersive) .rs-stage {
+    height: 50cqw;
+  }
+  #live .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
+    width: 100%;
+  }
+}
+@media (max-width: 650px) {
+  #live .lg-head {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #live .lg-head h2 {
+    font-size: 23px;
+    margin-right: auto;
+  }
+  #live .lg-head [data-act='games'] {
+    font-size: 11px;
+    padding: 8px;
+  }
+  #live .lg-day label {
+    font-size: 11px;
+  }
+  #live .lg-day button {
+    padding: 4px;
+  }
+  #live .lg-day label svg,
+  #live .lg-head [data-act='games'] svg {
+    display: none;
+  }
+  #live .lg-head small:not(:empty) {
+    order: 3;
+    width: 100%;
+  }
+  #live .lg-strip button {
+    padding: 6px 10px;
+    flex-basis: 209px;
+  }
+  #live .lg-dialog {
+    padding: 13px;
+  }
+  #live .lg-fields {
+    gap: 10px;
+  }
+  #live .lg-fields :is(select, summary) {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
+@container (max-width:570px) {
+  #live .rs-studio:not(.immersive) .rs-stage {
+    height: calc(50cqw + 36px);
+  }
+  #live .rs-studio:not(.immersive) .rs-score {
+    min-height: 62px;
+    grid-template-columns: 1fr 78px 1fr;
+  }
+  #live .rs-score .rs-clock span {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  #live .rs-deck {
+    padding: 6px;
+  }
+  #live .rs-transport {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2px;
+    justify-content: space-between;
+  }
+  #live .rs-transport select {
+    grid-column: span 2;
+    order: 3;
+  }
+  #live .rs-transport button {
+    grid-column: span 2;
+  }
+  #live .rs-transport [data-act='panel'],
+  #live .rs-transport [data-act='settings'],
+  #live .rs-transport [data-act='full'] {
+    order: 3;
+    grid-column: span 1;
+    width: 100%;
+  }
+  #live .rs-transport [data-act='edge'] {
+    order: 2;
+    min-width: 0;
+    grid-column: span 3;
+    font-size: 10px;
+  }
+
+  #live .rs-transport span {
+    display: block;
+    order: 1;
+    grid-column: span 4;
+    font-size: 10px;
+  }
+  #live .rs-transport button {
+    width: 100%;
+    padding: 2px;
+  }
+
+  #live .rs-studio:not(.immersive) .pf-bar {
+    display: flex;
+    flex-direction: row;
+  }
+  #live .rs-studio .pf-signals button {
+    flex-basis: 139px;
+  }
+  #live .rs-studio .pf-signals small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  #live .lg-head h2 {
+    font-size: 20px;
+  }
+  #live .lg-head [data-act='games'] {
+    padding: 6px 4px;
+  }
+  #live .lg-day label {
+    font-size: 10px;
+  }
+  #live .lg-day button {
+    padding: 2px;
+  }
+  #live .lg-head {
+    gap: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #live *,
+  #live *:before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

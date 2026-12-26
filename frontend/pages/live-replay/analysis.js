@@ -1,6 +1,7 @@
 import { playerPanel } from './player.js';
 import { esc, options, portrait, image } from './broadcast.js';
-import { period, stamp, filters } from './history.js';
+import { liveFeed } from './live-feed.js';
+import { period, stamp, filters, matches } from './history.js';
 const pct = (n, d) => (d ? Math.round((n * 1000) / d) / 10 + '%' : '—');
 const minutes = (s, id) =>
   s.e.tracked ? stamp(s.rows.get(id).min + (s.e.line.includes(id) ? s.elapsed : 0)) : '—';
@@ -45,12 +46,14 @@ export function focusCard(g, s, ui) {
   );
 }
 export function analysis(root, g, ui, seek, select, refresh, action) {
-  const tabs = ['Player', 'Plays', 'Box Score', 'Teams'];
-  const ids = [5, 0, 1, 2];
+  const tabs = ui.live
+    ? ['Play-by-play', 'Player', 'Box Score', 'Teams']
+    : ['Player', 'Plays', 'Box Score', 'Teams'];
+  const ids = ui.live ? [0, 5, 1, 2] : [5, 0, 1, 2];
   root.innerHTML =
     '<div class="rs-tabs">' +
     tabs.map((t, i) => '<button data-tab="' + ids[i] + '">' + t + '</button>').join('') +
-    '<i></i></div><div class="rs-tools"><select aria-label="Play filter">' +
+    '</div><div class="rs-tools"><select aria-label="Play filter">' +
     options(filters) +
     '</select><select aria-label="Team highlights">' +
     options(
@@ -72,6 +75,11 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
   root.append(feed);
   const showPlayer = playerPanel(player, g, ui, select, action);
   filter.lastElementChild.onclick = () => select('');
+  const stream = ui.live && liveFeed(feed, g, ui);
+  const positions = new Map();
+  let available,
+    sort = '',
+    direction = -1;
   let current,
     active,
     auto = true,
@@ -99,7 +107,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
     if (!current && e.target === feed) toggle(false);
   };
   feed.onkeydown = (e) => {
-    if (!current && /Arrow|Page/.test(e.key)) toggle(false);
+    if (!current && /Arrow|Page|Home|End/.test(e.key)) toggle(false);
   };
   follow.onclick = () => {
     toggle(!auto);
@@ -113,7 +121,16 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
       refresh();
     }
     if (b.dataset.player) select(b.dataset.player);
-    if (b.dataset.play) seek(g.events[+b.dataset.play].t);
+    if (b.dataset.sort) {
+      direction = sort === b.dataset.sort ? -direction : -1;
+      sort = b.dataset.sort;
+      refresh();
+    }
+    if (b.dataset.play) {
+      const t = g.events[+b.dataset.play].t;
+      if (ui.live) action('replay', t);
+      else seek(t);
+    }
   };
   function play(e) {
     const club = g.clubs[e.k];
@@ -149,6 +166,19 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         '</button>'
       );
     }
+    const officialStats = (p) =>
+      (!ui.live || ui.live.state === 'Final') && e.i === g.events.length - 1 ? p.statistics : null;
+    const metric = (p) => {
+      const a = s.rows.get(p.id),
+        official = officialStats(p);
+      if (sort === 'MIN' && official?.minutes) {
+        const [m, sec] = official.minutes.split(':');
+        return +m * 60 + +sec;
+      }
+      if (sort === 'MIN') return a.min + (e.line.includes(p.id) ? s.elapsed : 0);
+      if (sort === '+/−') return official?.pls_min ?? a.pm;
+      return a[sort === '3PT' ? 'three' : sort.toLowerCase()];
+    };
     const box = (k, bench) =>
       [...g.people.values()]
         .filter(
@@ -156,18 +186,23 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         )
         .sort(
           (a, b) =>
-            +e.line.includes(b.id) - +e.line.includes(a.id) ||
+            (sort && ui.tab === 1
+              ? direction * (metric(a) - metric(b))
+              : +e.line.includes(b.id) - +e.line.includes(a.id)) ||
             s.rows.get(b.id).pts - s.rows.get(a.id).pts
         )
         .map((p) => {
           const a = s.rows.get(p.id);
-          const official = e.i === g.events.length - 1 ? p.statistics : null;
+          const official = officialStats(p);
           const pm = esc(official?.pls_min ?? (e.tracked ? '~' + a.pm : '—'));
           return (
             '<tr class="' +
             (p.id === ui.focus ? 'chosen' : e.line.includes(p.id) ? 'on' : '') +
             '"><td>' +
             player(p) +
+            (ui.live && p.starter != null
+              ? '<small>' + (p.starter ? 'Starter' : 'Bench') + '</small>'
+              : '') +
             '</td><td>' +
             esc(official?.minutes || minutes(s, p.id)) +
             '</td>' +
@@ -182,6 +217,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
                   a.fg + '/' + a.fga,
                   a.three + '/' + a.ta,
                   a.ft + '/' + a.fta,
+                  ...(ui.live ? [pm] : []),
                 ]
               : [a.pf, pm]
             )
@@ -193,7 +229,20 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         .join('');
     const table = (headers, body) =>
       '<div class="rs-table"><table><thead><tr>' +
-      headers.map((v) => '<th>' + esc(v) + '</th>').join('') +
+      headers
+        .map((v, i) =>
+          ui.live && ui.tab === 1 && i
+            ? '<th aria-sort="' +
+              (v === sort ? (direction === 1 ? 'ascending' : 'descending') : 'none') +
+              '"><button data-sort="' +
+              v +
+              '">' +
+              v +
+              (v === sort ? (direction === 1 ? ' ↑' : ' ↓') : '') +
+              '</button></th>'
+            : '<th>' + esc(v) + '</th>'
+        )
+        .join('') +
       '</tr></thead><tbody>' +
       body +
       '</tbody></table></div>';
@@ -201,7 +250,11 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
       return g.clubs
         .map(
           (c, k) =>
-            section(c, k) + table('Player MIN PTS REB AST STL BLK TO FG 3PT FT'.split(' '), box(k))
+            section(c, k) +
+            table(
+              ('Player MIN PTS REB AST STL BLK TO FG 3PT FT' + (ui.live ? ' +/−' : '')).split(' '),
+              box(k)
+            )
         )
         .join('');
     if (ui.tab === 3)
@@ -268,7 +321,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
     };
     const pair = compare(
       'Through ' + period(e.q),
-      g.clubs.map((c) => esc(c.alias))
+      g.clubs.map((c) => (ui.live ? image(c.logo) : '') + esc(c.alias))
     );
     const shooting = [
       ['Field goals', 'fg', 'fga'],
@@ -308,6 +361,9 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         shooting +
         [
           ['Rebounds', 'reb'],
+          ...(ui.live && totals.some((t) => t.oreb || t.dreb)
+            ? [['Offensive rebounds', 'oreb']]
+            : []),
           ['Assists', 'ast'],
           ['Steals', 'stl'],
           ['Blocks', 'blk'],
@@ -323,7 +379,8 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
               totals.map((v) => v[key])
             )
           )
-          .join('')
+          .join('') +
+        (ui.live ? compare('Biggest lead', e.analytics.lead) : '')
       );
     const a = e.analytics;
     return (
@@ -360,24 +417,34 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
     );
   }
   return (s, force = false) => {
+    if (ui.live && available !== g.events) {
+      available = g.events;
+      const choices = filters
+        .map((v, i) => [i, v])
+        .filter(([i]) => g.events.some((e) => matches(e, i)));
+      tools.firstElementChild.innerHTML = options(choices);
+      if (!choices.some(([i]) => i === ui.filter)) {
+        ui.filter = 0;
+        return refresh();
+      }
+      tools.firstElementChild.value = ui.filter;
+    }
     const changed = current !== ui.tab;
     if (changed) {
+      if (ui.live) positions.set(current, feed.scrollTop);
       current = ui.tab;
-      const index = current === 5 ? 0 : Math.min(3, current + 1);
+      const index = current >= 2 && current <= 4 ? 3 : ids.indexOf(current);
       teams.hidden = index !== 3;
-      for (const b of teams.children) b.setAttribute('aria-pressed', +b.dataset.tab === current);
+      for (const b of teams.querySelectorAll('button'))
+        b.setAttribute('aria-pressed', +b.dataset.tab === current);
       player.hidden = current !== 5;
       feed.hidden = !player.hidden;
       [...bar.querySelectorAll('button')].forEach((b, j) =>
         b.setAttribute('aria-pressed', j === index)
       );
-      bar.style.setProperty('--index', index);
       tools.hidden = !!current;
       feed.classList.toggle('rs-plays', !current);
       feed.scrollTop = 0;
-      feed.animate?.([{ opacity: 0.5 }, { opacity: 1 }], {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
-      });
     }
     filter.hidden = !!current || !ui.focus;
     if (!filter.hidden) filter.firstElementChild.textContent = g.people.get(ui.focus).full_name;
@@ -395,10 +462,15 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
       }
       oldIndex = s.e.i;
       const x = [...feed.querySelectorAll('.rs-table')].map((n) => n.scrollLeft),
-        y = feed.scrollTop;
+        y = ui.live && changed ? positions.get(current) || 0 : feed.scrollTop;
       feed.innerHTML = stats(s);
       feed.querySelectorAll('.rs-table').forEach((n, i) => (n.scrollLeft = x[i] || 0));
       feed.scrollTop = y;
+      return;
+    }
+    if (stream) {
+      stream(s, auto, changed, force);
+      if (changed && !auto) feed.scrollTop = positions.get(current) || 0;
       return;
     }
     if (changed || list !== ui.list || (ui.hide && shown > s.e.i)) {
