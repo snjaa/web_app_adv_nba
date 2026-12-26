@@ -1,5 +1,6 @@
 import { createPredictions } from './predictions.js';
 import { playerDirectory, careerTable } from './directory.js';
+import { draftTable, clubLabel } from './draft-table.js';
 import { createDraft } from './draft.js';
 import {
   LoadingIndicator,
@@ -141,11 +142,8 @@ import { accountStore } from '../../js/core/account.js';
     root.replaceChildren();
     const top = E('div', 'sectionhead');
     const text = E('div');
-    text.append(
-      E('span', 'rp-kicker', 'SPORTRADAR NBA · ' + label()),
-      E('h2', 'pagetitle', h),
-      E('p', 'pagelead', sub)
-    );
+    text.append(E('span', 'rp-kicker', 'SPORTRADAR NBA · ' + label()), E('h2', 'pagetitle', h));
+    if (sub !== undefined) text.append(E('p', 'pagelead', sub));
     top.append(text);
     if (id !== 'dashboard') top.append(seasonControls());
     root.append(top);
@@ -506,19 +504,28 @@ import { accountStore } from '../../js/core/account.js';
     );
   }
   function renderStandings() {
-    const root = title(
-      'standings',
-      'League Standings',
-      'All 30 teams · selected season and phase · official conference ranks when supplied.'
-    );
-    if (!standings) {
+    const root = title('standings', 'League Standings');
+    if (!standings?.conferences?.length) {
       if (waiting('standings')) root.append(loader('Loading standings…'));
       else message(root, 'Standings unavailable for this season.');
       return;
     }
-    const grid = E('div', 'api-two');
-    for (const c of standings.conferences || []) {
-      const box = card(c.name);
+    const grid = E('div', 'standings-grid');
+    const west = (c) => /^west/i.test(c.name || c.alias);
+    const conferences = [...standings.conferences].sort(
+      (a, b) => Number(west(b)) - Number(west(a))
+    );
+    const season = standings.season;
+    const modernFormat =
+      stage === 'REG' &&
+      +year >= 2020 &&
+      (!season?.type || season.type === stage) &&
+      (!season?.year || +season.year === +year);
+    let showLegend = false;
+    for (const c of conferences) {
+      const section = E('section', 'conference-section');
+      const title = (c.name || c.alias).toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+      const { area, body } = draftTable(title, ['Rank', 'Team', 'W', 'L', 'Pct', 'Streak']);
       const rows = (c.divisions || [])
         .flatMap((d) => d.teams || [])
         .sort(
@@ -526,23 +533,50 @@ import { accountStore } from '../../js/core/account.js';
             (a.rank?.conference ?? 99) - (b.rank?.conference ?? 99) ||
             (b.win_pct || 0) - (a.win_pct || 0)
         );
-      box.append(
-        table(
-          ['Rank', 'Team', 'W', 'L', 'PCT', 'Streak'],
-          rows.map((t) => [
-            t.rank?.conference ?? '—',
-            teamLabel(t),
-            t.wins ?? '—',
-            t.losses ?? '—',
-            pct(t.win_pct),
-            t.streak ? `${t.streak.kind} ${t.streak.length}` : '—',
-          ])
-        )
-      );
-      grid.append(box);
+      const ranked = modernFormat && rows.some((t) => t.wins > 0 || t.losses > 0);
+      for (const t of rows) {
+        const row = body.insertRow(),
+          cell = row.insertCell(),
+          rank = t.rank?.conference;
+        cell.className = 'draft-pick';
+        cell.append(E('b', '', rank ? String(rank).padStart(2, '0') : '—'));
+        if (ranked && rank >= 1 && rank <= 15) {
+          showLegend = true;
+          row.className = rank <= 6 ? 'playoffs' : rank <= 10 ? 'play-in' : 'outside';
+          if (rank === 6 || rank === 10) row.classList.add('cutoff');
+        }
+        const alias =
+          t.alias ||
+          team(t.id)?.alias ||
+          [...brands.values()].find((b) => b.club === t.name)?.alias;
+        row.insertCell().append(clubLabel({ ...t, alias }, name(t), () => showTeam(t.id)));
+        for (const value of [t.wins, t.losses, pct(t.win_pct)])
+          row.insertCell().textContent = value ?? '—';
+        const streak = row.insertCell(),
+          { kind, length } = t.streak || {};
+        if (length > 0 && ['win', 'loss'].includes(kind)) {
+          const badge = E('span', 'standing-streak ' + kind, (kind === 'win' ? 'W' : 'L') + length);
+          badge.title =
+            length +
+            ' consecutive ' +
+            (kind === 'win' ? 'win' : 'loss') +
+            (length > 1 ? (kind === 'win' ? 's' : 'es') : '');
+          streak.append(badge);
+        } else streak.textContent = '—';
+      }
+      section.append(E('h2', '', title), area);
+      grid.append(section);
     }
     root.append(grid);
-    note(root, `${standingTeams().length} teams returned · ${label()}`);
+    if (showLegend) {
+      const legend = E('div', 'standings-key');
+      legend.append(
+        E('span', 'playoffs', 'Playoffs'),
+        E('span', 'play-in', 'Play-In'),
+        E('span', 'outside', 'Outside Play-In')
+      );
+      root.append(legend);
+    }
   }
   const comparisonHost = E('div', 'team-comparison');
   const comparisonRoot = createRoot(comparisonHost);
@@ -688,7 +722,10 @@ import { accountStore } from '../../js/core/account.js';
       navigate('login');
       return;
     }
-    const area = openDetail(name(team(id)), 'api-team-detail'),
+    const area = openDetail(
+        name(team(id) || standingTeams().find((t) => t.id === id)),
+        'api-team-detail'
+      ),
       token = ++profileToken;
     const finish = (finishDetail = beginLoading(area, 'Loading current team profile…', {
       size: 'large',
@@ -1168,7 +1205,12 @@ import { accountStore } from '../../js/core/account.js';
       standings: standingTeams(),
     });
   }
-  const draftView = createDraft(sections.draft, showProfile, (id) => api('roster', { team: id }));
+  const draftView = createDraft(
+    sections.draft,
+    showProfile,
+    (id) => api('roster', { team: id }),
+    openDetail
+  );
   const renderers = {
     draft: () => draftView(true, teamList, ready && !usesArchive),
     dashboard: renderDashboard,
