@@ -330,7 +330,7 @@ body[data-page='replays'] #main-content {
     font-size: 12px;
   }
   & .rs-studio {
-    --hot: var(--team-highlight, #cefa60);
+    --hot: var(--team-highlight, var(--violet));
     --navy: #111824;
     --dim: #abb6c8;
     --stroke: #ffffff21;

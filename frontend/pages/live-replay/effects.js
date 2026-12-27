@@ -63,14 +63,9 @@ export function fxControls(root, g, ui, select, refresh) {
   bar.innerHTML =
     '<div><button aria-pressed="true" class="pf-toggle">Player FX <i></i></button><button class="pf-help">Effect Guide</button></div><div class="pf-signals"></div>';
   const deck = root.querySelector('.rs-deck');
-  if (ui.live) {
-    deck.after(bar);
-    try {
-      ui.fx = localStorage.getItem('courtside.live.fx') !== 'off';
-    } catch {}
-    bar.querySelector('.pf-toggle').setAttribute('aria-pressed', ui.fx);
-    root.classList.toggle('pf-off', !ui.fx);
-  } else deck.before(bar);
+  deck.after(bar);
+  bar.querySelector('.pf-toggle').setAttribute('aria-pressed', ui.fx);
+  root.classList.toggle('pf-off', !ui.fx);
   const guide = document.createElement('dialog');
   guide.className = 'pf-guide';
   guide.setAttribute('aria-label', 'Effect Guide');
@@ -97,10 +92,7 @@ export function fxControls(root, g, ui, select, refresh) {
   bar.querySelector('.pf-help').onclick = () => guide.showModal();
   bar.querySelector('.pf-toggle').onclick = (e) => {
     ui.fx = !ui.fx;
-    if (ui.live)
-      try {
-        localStorage.setItem('courtside.live.fx', ui.fx ? 'on' : 'off');
-      } catch {}
+
     e.currentTarget.setAttribute('aria-pressed', ui.fx);
     root.classList.toggle('pf-off', !ui.fx);
     refresh();

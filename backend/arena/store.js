@@ -1,3 +1,4 @@
+import { publicFields, searchTerm, findUsers } from './friend-search.js';
 import { defaults, settings } from '../../frontend/pages/arena/model.js';
 import { teams } from '../../frontend/js/core/theme.js';
 export function check(condition, message = 'Invalid command.') {
@@ -73,16 +74,15 @@ export class Store {
     );
     return row ? (row.accepted ? 'friend' : row.sender === id ? 'outgoing' : 'incoming') : 'none';
   }
-  async social(id, to, action) {
+  async social(id, to, action, requestedAt) {
     check(typeof to === 'string' && to !== id, 'Choose another coach.');
-    const rel = await this.relation(id, to);
     const clear = [
-      'DELETE FROM arena_links WHERE sender=?1 AND recipient=?2 OR sender=?2 AND recipient=?1',
+      'DELETE FROM arena_links WHERE (sender=?1 AND recipient=?2) OR (sender=?2 AND recipient=?1)',
       id,
       to,
     ];
     const invites = [
-      'DELETE FROM arena_challenges WHERE sender=?1 AND recipient=?2 OR sender=?2 AND recipient=?1',
+      'DELETE FROM arena_challenges WHERE (sender=?1 AND recipient=?2) OR (sender=?2 AND recipient=?1)',
       id,
       to,
     ];
@@ -95,41 +95,65 @@ export class Store {
     if (action === 'unblock')
       return this.run('DELETE FROM arena_blocks WHERE owner=? AND target=?', id, to);
     if (action === 'add') {
-      check(rel === 'none', 'Request unavailable or already sent.');
-      return this.run('INSERT INTO arena_links(sender,recipient) VALUES(?,?)', id, to);
+      // The unique unordered pair also guards simultaneous cross-requests.
+      const result = await this.run(
+        'INSERT OR IGNORE INTO arena_links(sender,recipient,requested_at) SELECT ?1,u.id,?3 FROM users u WHERE u.id=?2 AND u.username_key IS NOT NULL AND ' +
+          allowed,
+        id,
+        to,
+        Date.now()
+      );
+      check(result.meta.changes, 'Request unavailable or already sent.');
+      return;
     }
-    if (action === 'accept') {
-      check(rel === 'incoming');
-      return this.run('UPDATE arena_links SET accepted=1 WHERE recipient=? AND sender=?', id, to);
+    const stale = 'This request is no longer available.';
+    if (action === 'remove') {
+      const [result] = await this.batch([
+        [
+          'DELETE FROM arena_links WHERE accepted=1 AND ((sender=?1 AND recipient=?2) OR (sender=?2 AND recipient=?1))',
+          id,
+          to,
+        ],
+        invites,
+      ]);
+      check(result.meta.changes, 'This friendship is no longer active.');
+      return;
     }
-    check({ remove: 'friend', decline: 'incoming', cancel: 'outgoing' }[action] === rel);
-    return this.batch([clear, invites]);
+    check(['accept', 'decline', 'cancel'].includes(action));
+    // Direction, state and (for current clients) generation must all match in one write.
+    const update =
+      action === 'accept' ? 'UPDATE arena_links SET accepted=1' : 'DELETE FROM arena_links';
+    const pair = action === 'cancel' ? [id, to] : [to, id];
+    const version = requestedAt === undefined ? '' : ' AND requested_at IS ?';
+    if (version) {
+      check(requestedAt === null || Number.isSafeInteger(requestedAt), stale);
+      pair.push(requestedAt);
+    }
+    const result = await this.run(
+      update + ' WHERE sender=? AND recipient=? AND accepted=0' + version,
+      ...pair
+    );
+    check(result.meta.changes, stale);
   }
   async contacts(id) {
     return this.all(
       'SELECT ' +
         columns +
-        ',l.rel relation' +
+        ',' +
+        publicFields +
+        ',l.rel relation,l.requested_at requestedAt' +
         people +
         `JOIN (
- SELECT recipient uid,CASE accepted WHEN 1 THEN 'friend' ELSE 'outgoing' END rel FROM arena_links WHERE sender=?1
- UNION ALL SELECT sender,CASE accepted WHEN 1 THEN 'friend' ELSE 'incoming' END FROM arena_links WHERE recipient=?1
- UNION ALL SELECT target,'blocked' FROM arena_blocks WHERE owner=?1) l ON l.uid=u.id ORDER BY username`,
+ SELECT recipient uid,CASE accepted WHEN 1 THEN 'friend' ELSE 'outgoing' END rel,requested_at FROM arena_links WHERE sender=?1
+ UNION ALL SELECT sender,CASE accepted WHEN 1 THEN 'friend' ELSE 'incoming' END,requested_at FROM arena_links WHERE recipient=?1
+ UNION ALL SELECT target,'blocked',null FROM arena_blocks WHERE owner=?1) l ON l.uid=u.id ORDER BY username`,
       id
     );
   }
-  search(id, q) {
-    check(typeof q === 'string' && /^[\p{L}\p{N}]{1,60}$/u.test(q), 'Use letters and numbers.');
-    return this.all(
-      'SELECT ' +
-        columns +
-        people +
-        'WHERE u.id<>?1 AND ' +
-        allowed +
-        ' AND u.username_key LIKE ?2 ORDER BY u.username_key LIMIT 25',
-      id,
-      q.normalize('NFKC').toLowerCase() + '%'
-    );
+  search(id, raw, exact = false) {
+    const q = searchTerm(raw);
+    check(q, 'Use letters and numbers in the username.');
+    return findUsers(this, id, q, exact);
   }
   seat(id) {
     return this.one('SELECT room FROM arena_seats WHERE user_id=?', id);
@@ -152,6 +176,8 @@ export class Store {
     const rows = await this.all(
       'SELECT ' +
         columns +
+        ',' +
+        publicFields +
         ',c.id invitation,c.settings,c.expires,c.recipient' +
         people +
         ' JOIN arena_challenges c ON u.id=CASE WHEN c.sender=?1 THEN c.recipient ELSE c.sender END WHERE (c.sender=?1 OR c.recipient=?1) AND expires>?2',

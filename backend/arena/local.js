@@ -61,6 +61,10 @@ export function setup(db) {
   );
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='arena_profiles'").get())
     db.exec('BEGIN;' + sql('0005_arena') + 'COMMIT;');
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='display_name'").get())
+    db.exec('ALTER TABLE users ADD COLUMN display_name TEXT');
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('arena_links') WHERE name='requested_at'").get())
+    db.exec('BEGIN;' + sql('0006_arena_friends') + 'COMMIT;');
   db.exec(`CREATE TABLE IF NOT EXISTS streams(id TEXT PRIMARY KEY REFERENCES arena_matches(id) ON DELETE CASCADE, body TEXT);
  CREATE TABLE IF NOT EXISTS archives(path TEXT PRIMARY KEY, body TEXT);`);
 }
@@ -72,9 +76,10 @@ export function attachArena(server, config) {
   sync = () => {
     const users = arenaUsers();
     const update = db.prepare(
-      'INSERT INTO users VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET username_key=excluded.username_key,favorite_team=excluded.favorite_team'
+      'INSERT INTO users(id,username_key,favorite_team,display_name) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username_key=excluded.username_key,favorite_team=excluded.favorite_team,display_name=excluded.display_name'
     );
-    for (const { id, username, favorite } of users) update.run(id, username, favorite);
+    for (const { id, username, favorite, displayName } of users)
+      update.run(id, username, favorite, displayName);
     for (const { id } of db.prepare('SELECT id FROM users').all())
       if (!users.some((u) => u.id === id)) db.prepare('DELETE FROM users WHERE id=?').run(id);
     db.exec(

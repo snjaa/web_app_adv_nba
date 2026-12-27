@@ -1,3 +1,4 @@
+@import './friends.css';
 body[data-page='arena'] .api-seasonbar {
   display: none;
 }

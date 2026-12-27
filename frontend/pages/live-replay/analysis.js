@@ -128,8 +128,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
     }
     if (b.dataset.play) {
       const t = g.events[+b.dataset.play].t;
-      if (ui.live) action('replay', t);
-      else seek(t);
+      action('replay', t);
     }
   };
   function play(e) {

@@ -13,10 +13,11 @@ export function channel(io, id) {
     tail = job.catch(() => {});
     return job;
   }
-  const report = (client, e) => {
+  const report = (client, e, replyTo) => {
     if (!e.public) console.error('Arena operation failed', e.message);
     client.send({
       type: 'error',
+      replyTo,
       message: e.public ? e.message : 'Operation failed. Please try again.',
     });
   };
@@ -66,6 +67,7 @@ export function channel(io, id) {
             last = Date.now();
           }
           if (++count > 35) return socket.close(4029, 'Too many requests');
+          let replyTo;
           serial(async () => {
             if (!clients.has(c) || ended || socket.readyState !== 1) return;
             let m;
@@ -76,6 +78,7 @@ export function channel(io, id) {
             }
             check(typeof m?.action === 'string' && Number.isSafeInteger(m.seq) && m.seq > seq);
             seq = m.seq;
+            if (!id && m.reply === true) replyTo = m.seq;
             if (!(await verify())) return c.close();
             if (ended || socket.readyState !== 1) return;
             if (m.action === 'ping') {
@@ -83,7 +86,8 @@ export function channel(io, id) {
               return c.send({ type: 'pong' });
             }
             await actor.command(c, m);
-          }).catch((e) => report(c, e));
+            if (replyTo && m.action !== 'search') c.send({ type: 'ack', replyTo });
+          }).catch((e) => report(c, e, replyTo));
         },
         end() {
           if (ended) return;

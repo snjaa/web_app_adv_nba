@@ -100,8 +100,9 @@ export function library(root, api) {
     loaded = false,
     active = false,
     wasY = 0;
-  let restore;
+  let restore, resume;
   const close = () => {
+    if (active) resume = null;
     request?.abort();
     studioCleanup?.();
     studioCleanup = null;
@@ -145,6 +146,7 @@ export function library(root, api) {
       if (signal.aborted) return;
       const summary = await detail(api, 'summary', game.id, signal).catch(() => ({}));
       if (signal.aborted) return;
+      resume = game;
       studioCleanup = module.mount(studio, indexGame(pbp, summary, game), hide.checked, close);
     } catch (err) {
       if (!signal.aborted) {
@@ -351,7 +353,8 @@ export function library(root, api) {
       close();
       return;
     }
-    if (!loaded) load(true);
+    if (resume) watch(resume);
+    else if (!loaded) load(true);
     else render();
   }
   new MutationObserver(route).observe(root, { attributes: true, attributeFilter: ['class'] });

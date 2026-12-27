@@ -1,13 +1,13 @@
 import { esc, image } from './broadcast.js';
 import { stamp } from './history.js';
 import { quarter } from './live-model.js';
-function row(g, e) {
+function row(g, e, limit) {
   const team = g.clubs[e.k],
     actor = g.people.get(e.actor);
   const extra = [];
   if (e.assist && !e.description?.includes(e.assist.full_name))
     extra.push('Assist · ' + (g.people.get(e.assist.id)?.full_name || e.assist.full_name || ''));
-  const after = g.events[e.i + 1];
+  const after = e.i < limit ? g.events[e.i + 1] : null;
   if (e.shot && !e.shot.made && after?.q === e.q) {
     const board = after.statistics.find((v) => v.type === 'rebound')?.player;
     if (board)
@@ -61,12 +61,13 @@ function row(g, e) {
 }
 // Match rows by provider ID so a manual reader keeps the same anchor during updates.
 export function liveFeed(feed, g, ui) {
-  let current, source, key, last;
+  let current, source, key, last, shown;
   const rows = new Map();
   return (snapshot, auto, reset, force) => {
     const nextKey = [ui.filter, ui.focus, ui.team].join('/');
     const refreshed = source !== g.events;
-    if (reset || refreshed || key !== nextKey) {
+    if (reset || refreshed || key !== nextKey || shown !== snapshot.e.i) {
+      shown = snapshot.e.i;
       const y = feed.scrollTop;
       const anchor =
         !reset && !auto && [...feed.children].find((n) => n.offsetTop + n.offsetHeight > y);
@@ -82,6 +83,7 @@ export function liveFeed(feed, g, ui) {
       for (let i = ui.list.length - 1; i >= 0; i--) {
         const e = ui.list[i],
           id = e.id || e.q + '-' + e.sequence + '-' + e.i;
+        if (e.i > shown) continue;
         keep.add(id);
         let item = rows.get(id);
         if (!item) {
@@ -90,13 +92,15 @@ export function liveFeed(feed, g, ui) {
           rows.set(id, item);
           if (!reset && refreshed && top >= 0 && e.i > top) node.classList.add('lg-new');
         }
-        const html = row(g, e),
+        const html =
+            item.html && !refreshed && item.hasNext === e.i < shown ? item.html : row(g, e, shown),
           { node } = item;
+        item.hasNext = e.i < shown;
         if (html !== item.html) {
           node.innerHTML = html;
           item.html = html;
         }
-        node.dataset.play = e.i;
+        if (node.dataset.play !== String(e.i)) node.dataset.play = e.i;
         if (node.parentNode !== feed || node.previousElementSibling !== prev)
           feed.insertBefore(node, prev ? prev.nextElementSibling : feed.firstChild);
         prev = node;

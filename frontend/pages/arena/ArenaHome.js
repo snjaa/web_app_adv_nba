@@ -226,7 +226,7 @@ export function mount(container) {
     tab: 'Arena Home',
     status: 'Connecting…',
     pool: [],
-    search: [],
+    request: (...args) => hub.request(...args),
     list: { rows: [] },
     get now() {
       return Date.now() + offset;
@@ -351,9 +351,6 @@ export function mount(container) {
       case 'notice':
         if (m.reset && c.tab === 'Profile') c.go('Friends');
         return c.error(m.message);
-      case 'search':
-        c.search = m.rows;
-        break;
       case 'profile':
         c.detail = m;
         break;

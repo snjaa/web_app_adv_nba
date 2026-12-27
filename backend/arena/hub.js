@@ -8,6 +8,18 @@ export class Hub {
     this.queue = new Map();
     this.watchers = new Map();
     this.contacts = new Map();
+    this.searches = new Map();
+  }
+  // Shared by every socket for this account, including reconnects.
+  limitSearch(id) {
+    const now = Date.now();
+    const entry = this.searches.get(id) || { at: now, credits: 18 };
+    const credits = Math.min(18, entry.credits + (now - entry.at) / 500);
+    check(credits >= 1, 'Too many searches. Wait a moment and try again.');
+    if (this.searches.size > 256)
+      for (const [key, value] of this.searches)
+        if (now - value.at > 10000) this.searches.delete(key);
+    this.searches.set(id, { at: now, credits: credits - 1 });
   }
   online(id) {
     return this.io.clients().some((c) => c.id === id);
@@ -142,18 +154,18 @@ export class Hub {
     if (action === 'watching' && m.id) check(typeof m.id === 'string' && m.id.length === 36);
     if (to !== undefined) check(typeof to === 'string' && to.length < 80);
     if (['add', 'accept', 'decline', 'cancel', 'remove', 'block', 'unblock'].includes(action)) {
-      await db.social(id, to, action);
-      c.send({ type: 'search', rows: [] });
-      c.send({ type: 'notice', message: 'Friends updated.', reset: true });
+      if (m.reply && ['accept', 'cancel', 'decline'].includes(action))
+        check(m.requestedAt !== undefined);
+      await db.social(id, to, action, m.requestedAt);
+      if (!m.reply) c.send({ type: 'notice', message: 'Friends updated.', reset: true });
       return this.changed(id, to);
     } else if (action === 'search') {
-      const rows = await db.search(id, m.query);
-      const contacts = await db.contacts(id);
+      this.limitSearch(id);
+      const rows = await db.search(id, m.query, m.exact === true);
       for (const u of rows) {
-        u.relation = contacts.find((x) => x.id === u.id)?.relation || 'none';
         u.activity = this.online(u.id) ? 'Online' : 'Offline';
       }
-      return c.send({ type: 'search', rows });
+      return c.send({ type: 'search', replyTo: m.reply ? m.seq : undefined, rows });
     } else if (action === 'profile') {
       const result = await db.profile(id, to);
       result.user.activity = this.online(to) ? 'Online' : 'Offline';
@@ -184,7 +196,7 @@ export class Hub {
         m.id,
         id
       );
-      if (!invite) return;
+      check(invite, 'Invitation unavailable.');
       return this.refresh(new Set([invite.sender, invite.recipient]));
     } else if (action === 'queue') {
       check(!(await db.seat(id)));

@@ -1,5 +1,13 @@
 // Only static path data is inserted in the SVG namespace.
 const shapes = {
+  inbox: '<path d="m3 13 3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/>',
+  userMinus: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m1-7h6"/>',
+  userCheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m0-7 2 2 5-5"/>',
+  userX: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m2-10 5 5m0-5-5 5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+  trophy: '<path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5M12 15v6m-5 0h10"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/>',
   grid: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
   target:
     '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',

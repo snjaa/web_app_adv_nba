@@ -3,7 +3,8 @@ import { fxControls } from './effects.js';
 import { button, icon, esc, image, options, decorate } from './broadcast.js';
 import { analysis, focusCard } from './analysis.js';
 import { timeline } from './timeline.js';
-import { court } from './court.js';
+import { arena, controls, preferences, graphics } from './arena3d/view.js';
+const positions = new Map();
 import { matches, clips, clamp, period, stamp } from './history.js';
 
 export function scoreboard(g) {
@@ -12,11 +13,11 @@ export function scoreboard(g) {
   return `<div class="rs-score">${club(g.clubs[0])}<div class="rs-clock"><small></small><strong></strong><span></span></div>${club(g.clubs[1])}</div>`;
 }
 function layout(g) {
-  return `<div class="rs-top">${button('back', 'Back to games', icon('back') + ' All games')}<span>${g.clubs.map((c) => esc(c.alias)).join(' &nbsp; / &nbsp; ')}</span><small title="Official game events with estimated player and ball movement. No optical tracking.">Reconstructed Replay ⓘ</small>${button('games', 'Games library')}${button('keys', 'Keyboard shortcuts')}${button('panel', 'Toggle analysis')}</div>
+  return `<div class="rs-top">${button('back', 'Back to games', icon('back') + ' All games')}<span>${g.clubs.map((c) => esc(c.alias)).join(' &nbsp; / &nbsp; ')}</span><small>Replay Studio</small>${button('games', 'Games library')}${button('keys', 'Keyboard shortcuts')}${button('panel', 'Toggle analysis')}</div>
  <div class="rs-layout"><div class="rs-viewer">
  ${scoreboard(g)}
  <div class="rs-stage"><canvas aria-label="Reconstructed basketball court. Select players in Lineups for keyboard access."></canvas>
- <div class="rs-cameras">${['Broadcast', 'Tactical', 'Heatmap'].map((v, i) => '<button data-camera="' + i + '">' + icon(['camera', 'tactics', 'map'][i]) + v + '</button>').join('')}</div>
+ ${controls()}<span class="av-hint" tabindex="0" title="Basketball positions and paths are estimated from recorded events. Drag to orbit and scroll or pinch to zoom.">Reconstructed movement ⓘ</span>
  <span class="rs-moment" hidden></span><span class="rs-pos"></span></div>
  <div class="rs-map" hidden>
  <select aria-label="Shot team">${options(
@@ -44,8 +45,8 @@ function layout(g) {
  <div class="rs-focus" hidden></div>
  <div class="rs-deck"><div class="rs-timeline"></div>
  <div class="rs-transport">
- ${button('restart', 'Restart')}${button('before', 'Previous possession')}${button('rewind', 'Back 10 seconds', '−10')}${button('play', 'Play')}${button('forward', 'Forward 10 seconds', '+10')}${button('after', 'Next possession')}
- <span></span>${button('clutch', 'Final two minutes', icon('clock') + ' 2:00')}
+ ${button('restart', 'Restart')}${button('before', 'Previous play')}${button('rewind', 'Back 10 seconds', '−10')}${button('play', 'Play')}${button('forward', 'Forward 10 seconds', '+10')}${button('after', 'Next play')}
+ <span></span>${button('shot', 'Shot Replay', icon('shot') + '<b>Shot Replay</b>')}${button('clutch', 'Final two minutes', icon('clock') + ' 2:00')}
  <select aria-label="Playback speed">${options([0.25, 0.5, 1, 1.5, 2, 4].map((x) => [x, x + '×']))}</select>
  ${button('settings', 'Replay settings')}${button('full', 'Fullscreen')}
  </div><div class="rs-key">${g.clubs.map((c) => '<span style="color:' + c.tone + '">● ' + esc(c.alias) + '</span>').join('')} &nbsp; Score difference <span></span></div></div>
@@ -61,7 +62,7 @@ function layout(g) {
  ]
    .map(([id, v]) => '<label>' + v + '<input type="checkbox" data-setting="' + id + '"></label>')
    .join('')}
- <p>Play-by-play events are recorded. Paths, matchups and possession estimates are reconstructed. Only recorded locations appear on the shot map.</p></section>
+ ${graphics()}<p>Play-by-play events are recorded. Paths, matchups and possession estimates are reconstructed. Only recorded locations appear on the shot map.</p></section>
  <section><p>Space　 Play / pause</p><p>← →　 Seek 10 seconds</p><p>1 – 4　 Select quarter</p><p>F　 Fullscreen</p><p>Esc　 Clear focus / exit fullscreen</p></section></dialog>`;
 }
 export function mount(root, g, hide, close, live = null) {
@@ -70,12 +71,11 @@ export function mount(root, g, hide, close, live = null) {
   const ui = {
     live: live ? { state: stateOf(live) } : null,
     mode: 0,
-    fx: true,
-    previousView: 0,
+    ...preferences(),
     tab: 0,
     filter: 0,
     team: '',
-    hide,
+    hide: hide || !!live,
     focus: '',
     follow: false,
     style: 'Jersey',
@@ -113,10 +113,27 @@ export function mount(root, g, hide, close, live = null) {
       'Player positions and ball movement are reconstructed from recorded plays, not optical tracking. The clock follows reported events. Shot maps show recorded locations. Game days use Eastern time. Tip-off times are local.';
   }
   const fx = fxControls(root, g, ui, select, refresh);
-  const drawCourt = court(q('canvas'), g, ui, select, seek, q('.rs-map span'));
+  let paint = 0;
+  function invalidate() {
+    if (playing || catchUp || paint || signal.aborted || document.hidden) return;
+    paint = requestAnimationFrame(() => {
+      paint = 0;
+      if (!playing && !catchUp && !signal.aborted) drawCourt.draw(g.at(time));
+    });
+  }
+  const drawCourt = arena(
+    root,
+    g,
+    ui,
+    select,
+    (t) => playerAction('replay', t),
+    invalidate,
+    signal
+  );
+  const session = g.events[0].id;
   const panel = analysis(q('aside'), g, ui, seek, select, refresh, playerAction),
     track = timeline(q('.rs-timeline'), g, ui, seek);
-  let time = live ? g.total : 0,
+  let time = live ? g.total : Math.min(g.total, positions.get(session) || 0),
     following = !!live,
     catchUp = 0,
     frame,
@@ -139,10 +156,7 @@ export function mount(root, g, hide, close, live = null) {
           e.k === +ui.team ||
           e.statistics.some((s) => s.team?.id === g.clubs[+ui.team].id))
     );
-    nav =
-      live || ui.filter || ui.focus || ui.team !== ''
-        ? ui.list
-        : g.events.filter((e) => e.newPossession);
+    nav = ui.list;
     segments = clips(
       ui.high && !ui.filter && !ui.focus && ui.team === ''
         ? ui.list.filter((e) => e.points || /block|steal/.test(e.tags))
@@ -160,7 +174,7 @@ export function mount(root, g, hide, close, live = null) {
       q('aside').hidden = false;
       q('.rs-layout').classList.remove('wide');
     }
-    ui.follow = false;
+    ui.follow = ui.camera === 3;
     ui.high = false;
     if (ui.focus) {
       ui.filter = 0;
@@ -176,18 +190,21 @@ export function mount(root, g, hide, close, live = null) {
     refresh();
   }
   function camera(i) {
-    if (ui.mode !== 2) ui.previousView = ui.mode;
-    ui.mode = i;
-    map.hidden = i !== 2;
-    all('[data-camera]').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
-    if (!reduced.matches) stage.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220 });
+    if (i !== -1) {
+      if (stage.classList.contains('av-flat') && i === 1) i = 0;
+      ui.camera = i;
+      ui.follow = i === 3;
+      drawCourt.save();
+    }
+    ui.mode = i === -1 ? 2 : i === 2 ? 1 : 0;
+    map.hidden = i !== -1;
+    all('[data-camera]').forEach((b, j) => b.setAttribute('aria-pressed', j === ui.camera));
     render(true);
   }
   function playerAction(key, t) {
     if (key === 'clear') return select('');
     if (key === 'follow') {
-      ui.follow = !ui.follow;
-      return camera(0);
+      return camera(ui.follow ? 0 : 3);
     }
     if (key === 'high') {
       if (ui.high) {
@@ -203,12 +220,12 @@ export function mount(root, g, hide, close, live = null) {
       }
     }
     if (key === 'map') {
-      if (ui.mode === 2) return camera(ui.previousView);
+      if (ui.mode === 2) return camera(ui.camera);
       ui.map.fill('');
       all('.rs-map select')
         .slice(0, 4)
         .forEach((n) => (n.value = ''));
-      return camera(2);
+      return camera(-1);
     }
     if (key === 'plays') {
       ui.tab = 0;
@@ -219,7 +236,7 @@ export function mount(root, g, hide, close, live = null) {
     }
     if (key === 'replay') {
       ui.high = ui.skip = false;
-      if (ui.mode === 2) camera(ui.previousView);
+      if (ui.mode === 2) camera(ui.camera);
       seek(t - 3);
       play(true);
     }
@@ -267,7 +284,7 @@ export function mount(root, g, hide, close, live = null) {
     const changed = e.i !== prev,
       second = Math.ceil(s.left);
     if (changed || force) {
-      if (live && force && !playing && !following) {
+      if (force && !playing && !following) {
         moment.hidden = true;
         clubs.forEach((n) => n.querySelector('.lg-bonus')?.remove());
       }
@@ -277,7 +294,6 @@ export function mount(root, g, hide, close, live = null) {
         const value = live && final && scores(live)[k] !== '–' ? scores(live)[k] : e.score[k];
         const delta = value - Number(n.firstChild.nodeValue);
         if (
-          live &&
           (playing || following) &&
           prev >= 0 &&
           changed &&
@@ -333,10 +349,12 @@ export function mount(root, g, hide, close, live = null) {
             ? '●  ' + g.clubs[e.pos].alias + ' possession'
             : '';
       q('.rs-key span:last-child').textContent = e.verified ? 'Sportradar NBA' : 'Inferred lineup';
-      const state = final ? 'Final' : live ? (following ? ui.live.state : 'Replay') : period(e.q);
+      const state = final ? 'Final' : following ? ui.live.state : playing ? 'Replay' : 'Paused';
+      act('shot').disabled = !g.events.some((a) => a.shot && a.i <= e.i);
       clock.firstElementChild.textContent = state.toUpperCase();
       clock.firstElementChild.dataset.state = state;
-      if (changed && (!live || (prev >= 0 && !final))) announce(s);
+      if (changed && prev >= 0 && e.i === prev + 1 && (playing || following)) announce(s);
+      else if (changed) moment.hidden = true;
       prev = e.i;
     }
     // Minute boundaries may fall between clock ticks on fractional provider clocks.
@@ -348,7 +366,6 @@ export function mount(root, g, hide, close, live = null) {
           const min = s.rows.get(id).min;
           nextBoundary = Math.min(nextBoundary, Math.floor(min + s.elapsed) + 1 - min);
         }
-      drawCourt.sync(s);
       clock.children[1].textContent =
         live && edge && following && live.clock
           ? String(live.clock).replace(/^(\d):/, '0$1:')
@@ -358,8 +375,8 @@ export function mount(root, g, hide, close, live = null) {
       const shot =
         sc != null && Number.isFinite(+sc) ? Math.max(0, Math.ceil(sc - s.elapsed)) : null;
       clock.lastElementChild.textContent =
-        (live ? quarter(e.q) + (final ? '' : ' · ') : '') +
-        (live && final ? '' : shot == null ? 'SC —' : 'SC ' + shot);
+        quarter(e.q) + (final ? '' : ' · ') + (final ? '' : shot == null ? 'SC —' : 'SC ' + shot);
+      ui.shotClock = final ? null : shot;
       clock.lastElementChild.title = shot == null ? 'Shot clock unavailable' : 'Shot clock';
       clock.lastElementChild.classList.toggle('warning', shot != null && shot < 5);
       if (ui.focus && root.classList.contains('immersive')) {
@@ -399,7 +416,7 @@ export function mount(root, g, hide, close, live = null) {
       }
     }
     if (runtime.textContent !== label) runtime.textContent = label;
-    track(live && following && !edge ? g.at(g.total) : s);
+    track(s);
     drawCourt.draw(s);
   }
   function sidesKey(k) {
@@ -465,7 +482,7 @@ export function mount(root, g, hide, close, live = null) {
     b.innerHTML = icon(value ? 'pause' : 'play');
     b.title = value ? 'Pause' : 'Play';
     b.setAttribute('aria-label', b.title);
-    if (live) render(true);
+    render(true);
     wake();
   }
   function jump(dir) {
@@ -476,8 +493,8 @@ export function mount(root, g, hide, close, live = null) {
   function wake() {
     root.classList.remove('idle');
     clearTimeout(lastMove);
-    if (root.classList.contains('immersive') && playing)
-      lastMove = setTimeout(() => root.classList.add('idle'), 2800);
+    if (root.classList.contains('immersive') && (playing || following))
+      lastMove = setTimeout(() => root.classList.add('idle'), 3000);
   }
   let wasHidden = false;
   function normal() {
@@ -527,7 +544,7 @@ export function mount(root, g, hide, close, live = null) {
       if (document.hidden) {
         if (live && following) goEdge();
         else play(false);
-      }
+      } else render(true);
     },
     { signal }
   );
@@ -559,6 +576,12 @@ export function mount(root, g, hide, close, live = null) {
       const e = g.events.find((a) => a.q === g.periods.at(-1).q && a.left <= 120);
       if (e) seek(Math.max(0, e.t - (120 - e.left)));
     },
+    shot: () => {
+      const e = g.events.findLast((a) => a.shot && a.t <= time);
+      if (e) playerAction('replay', e.t);
+    },
+    map: () => playerAction('map'),
+    graphics: () => settings(false),
     full: fullscreen,
   };
   for (const [key, fn] of Object.entries(actions)) act(key).onclick = fn;
@@ -634,8 +657,13 @@ export function mount(root, g, hide, close, live = null) {
     { signal }
   );
   filter();
-  camera(0);
+  camera(ui.camera);
   function destroy() {
+    if (!live && session) {
+      positions.set(session, time);
+      if (positions.size > 24) positions.delete(positions.keys().next().value);
+    }
+    cancelAnimationFrame(paint);
     controller.abort();
     q('.pf-guide')?.close();
     cancelAnimationFrame(frame);
@@ -658,7 +686,7 @@ export function mount(root, g, hide, close, live = null) {
       drawCourt.update();
       if (!g.people.has(ui.focus)) {
         ui.focus = '';
-        ui.follow = false;
+        ui.follow = ui.camera === 3;
       }
       const add = (n, v, label) => {
         if (![...n.options].some((o) => o.value === String(v))) n.add(new Option(label, v));

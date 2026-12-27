@@ -1,0 +1,309 @@
+:is(#live, #replays) .rs-studio {
+  --hot: color-mix(in srgb, var(--team-highlight, var(--violet)) 62%, white);
+  & .rs-stage.av-enabled :is(.av-world, .av-overlay) {
+    width: 100%;
+    height: 100%;
+    top: 0;
+    object-fit: fill;
+  }
+  & .av-world {
+    touch-action: none;
+    cursor: grab;
+  }
+  & .av-world:active {
+    cursor: grabbing;
+  }
+  & .av-overlay {
+    pointer-events: none;
+  }
+  & .rs-stage:not(.av-enabled) .av-hint,
+  & .av-flat .av-tools button:not([data-act='map']) {
+    display: none;
+  }
+  & .rs-stage:not(.av-enabled) .av-tools button:not([data-act='map']) {
+    display: none;
+  }
+  & :is(.rs-cameras, .av-tools, .rs-pos, .av-hint) {
+    background: rgba(8, 15, 27, 0.82);
+    backdrop-filter: blur(14px);
+    color: #f2f7ff;
+    border: 1px solid #ffffff31;
+    box-shadow: 0 4px 18px #060a141f;
+    transition: opacity 0.2s;
+    z-index: 2;
+  }
+  & .av-tools {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    border-radius: 9px;
+    padding: 3px;
+  }
+  & .av-tools button {
+    width: 32px;
+    height: 30px;
+    padding: 4px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  & .av-tools button[aria-pressed='true'] {
+    color: var(--hot);
+    background: #ffffff18;
+  }
+  & .av-tools button:hover {
+    background: #ffffff2e;
+  }
+  & .av-tools svg {
+    width: 16px;
+    height: 16px;
+  }
+  & .av-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+  & .rs-pos {
+    right: 10px;
+    top: 10px;
+  }
+  & .rs-moment {
+    z-index: 3;
+    bottom: 12%;
+  }
+  & .rs-club b {
+    position: relative;
+  }
+  & .lg-bonus {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    font-size: 20px;
+    color: var(--tone);
+  }
+  & .rs-club:last-child .lg-bonus {
+    right: auto;
+    left: 100%;
+  }
+  & .rs-clock small {
+    letter-spacing: 0.1em;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  & .rs-transport [data-act='shot'] {
+    color: var(--hot);
+    border: 1px solid var(--stroke);
+    padding-inline: 10px;
+  }
+  & .rs-transport [data-act='shot']:disabled {
+    opacity: 0.52;
+  }
+  & .rs-transport [data-act='shot'] svg {
+    width: 17px;
+  }
+  & dialog {
+    max-height: 85dvh;
+    overflow: auto;
+  }
+  & .av-graphics {
+    margin: 10px 0 16px;
+    padding: 6px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
+  & .av-graphics legend {
+    font-weight: 800;
+    padding-right: 10px;
+  }
+  & .av-graphics input[type='range'] {
+    width: 38%;
+    accent-color: var(--violet);
+  }
+  & .av-graphics output {
+    font-size: 11px;
+    margin-left: auto;
+    padding: 0 7px;
+  }
+  &.immersive.idle :is(.av-tools, .rs-cameras, .av-hint, .rs-pos) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+:is(#live, #replays) .rs-studio:not(.immersive) .rs-stage.av-enabled {
+  height: clamp(305px, min(54cqw, calc(100dvh - 473px)), 830px);
+}
+@container (max-width:780px) {
+  :is(#live, #replays) .rs-studio .rs-transport [data-act='shot'] {
+    padding: 4px;
+    width: 38px;
+  }
+  :is(#live, #replays) .rs-studio .rs-transport [data-act='shot'] b {
+    display: none;
+  }
+}
+@container (max-width:570px) {
+  :is(#live, #replays) .rs-studio:not(.immersive) .rs-stage.av-enabled {
+    height: clamp(238px, 65cqw, 360px);
+  }
+  :root body :is(#live, #replays) .rs-studio .rs-stage.av-enabled .rs-cameras[data-tabs] {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    background: #081321cc;
+    border-radius: 8px;
+    display: flex;
+  }
+  :is(#live, #replays) .rs-studio .rs-stage .rs-cameras button svg {
+    display: none;
+  }
+  :is(#live, #replays) .rs-studio .av-hint {
+    display: none;
+  }
+  :is(#live, #replays) .rs-studio .rs-pos {
+    top: auto;
+    right: auto;
+    left: 5px;
+    bottom: 6px;
+    font-size: 9px;
+    padding: 5px;
+  }
+  :is(#live, #replays) .rs-studio .av-tools {
+    bottom: 4px;
+    right: 5px;
+    padding: 2px;
+  }
+  :is(#live, #replays) .rs-studio .av-tools button {
+    width: 30px;
+    height: 30px;
+  }
+  :is(#live, #replays) .rs-studio .rs-moment {
+    bottom: 18%;
+  }
+}
+
+#replays .rs-studio .rs-deck {
+  padding: 6px 13px;
+}
+#replays .rs-studio .rs-graph {
+  height: 30px;
+}
+#replays .rs-studio .rs-layout {
+  padding: 0;
+  background: none;
+}
+:is(#replays, #live) .rs-studio .rs-transport {
+  margin: 3px 0;
+}
+@container (max-width:570px) {
+  :is(#replays, #live) .rs-studio .rs-transport {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2px;
+  }
+  :is(#replays, #live) .rs-studio .rs-transport button {
+    grid-column: span 2;
+    width: 100%;
+    justify-self: center;
+  }
+  :is(#replays, #live) .rs-studio .rs-transport span {
+    grid-column: span 3;
+    order: 1;
+    font-size: 9px;
+  }
+  :is(#replays, #live) .rs-studio .rs-transport button[data-act='shot'] {
+    order: 2;
+    width: 100%;
+  }
+  :is(#replays, #live) .rs-studio .rs-transport select {
+    grid-column: span 2;
+    width: 100%;
+  }
+  #replays .rs-studio .rs-transport button[data-act='clutch'] {
+    width: 100%;
+    grid-column: span 3;
+  }
+  #replays .rs-studio .rs-transport button:is([data-act='settings'], [data-act='full']) {
+    grid-column: span 1;
+  }
+  #live .rs-studio .rs-transport button[data-act='shot'] {
+    grid-column: span 1;
+  }
+  #live .rs-studio .rs-transport span {
+    grid-column: span 3;
+  }
+  #live
+    .rs-studio
+    .rs-transport
+    button:is([data-act='settings'], [data-act='full'], [data-act='panel']) {
+    grid-column: span 1;
+  }
+  #live .rs-studio .rs-transport button[data-act='edge'] {
+    grid-column: span 3;
+  }
+}
+:is(#live, #replays) .rs-studio {
+  --navy: color-mix(in srgb, var(--team-navigation, var(--surface)) 6%, #101723);
+  & .rs-analysis {
+    background: var(--navy);
+  }
+  & .rs-stage .rs-cameras,
+  & .av-tools {
+    background: color-mix(in srgb, var(--navy) 91%, transparent);
+  }
+  & .rs-transport button:not(:disabled):hover,
+  .av-tools button:hover {
+    box-shadow: inset 0 0 0 1px var(--hot);
+  }
+  & .rs-stage:has(.av-world:not([hidden])) .rs-cameras button:focus-visible {
+    outline-color: var(--hot);
+  }
+  & .rs-club.ball:after {
+    animation: av-possession 0.6s ease-out;
+  }
+  & .rs-clock span {
+    white-space: nowrap;
+  }
+}
+@keyframes av-possession {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0.4);
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  :is(#replays, #live) .rs-studio.immersive .rs-deck {
+    position: relative;
+    padding: 2px 8px;
+  }
+  :is(#replays, #live) .rs-studio.immersive .rs-stage.av-enabled {
+    margin: 0;
+  }
+  :is(#replays, #live) .rs-studio.immersive.idle .rs-deck {
+    position: absolute;
+  }
+  :is(#replays, #live) .rs-studio.immersive .rs-transport {
+    margin: 0;
+  }
+  :is(#replays, #live) .rs-studio.immersive .rs-graph {
+    height: 15px;
+  }
+  :is(#replays, #live) .rs-studio.immersive .rs-periods {
+    display: none;
+  }
+  :is(#replays, #live) .rs-studio.immersive .av-tools {
+    bottom: 5px;
+  }
+}
+@media (max-width: 600px) {
+  :is(#replays, #live) .rs-studio.immersive .rs-stage.av-enabled {
+    min-height: 245px;
+  }
+}

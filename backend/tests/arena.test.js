@@ -21,7 +21,9 @@ function fixture(t) {
   t.after(() => sql.close());
   setup(sql);
   for (const id of ['a', 'b', 'c'])
-    sql.prepare('INSERT INTO users VALUES(?,?,?)').run(id, 'coach' + id, 'UTA');
+    sql
+      .prepare('INSERT INTO users(id,username_key,favorite_team) VALUES(?,?,?)')
+      .run(id, 'coach' + id, 'UTA');
   const db = adapter(sql),
     store = new Store(db);
   let saved, archive;
@@ -113,7 +115,11 @@ test('Social graph, request races, blocks, public profile and spectator policy',
   assert.equal(p.user.email, undefined);
   await s.social('c', 'b', 'block');
   assert.equal(await s.visible(row, 'c'), false);
-  assert.equal((await s.search('b', 'coachc')).length, 0);
+  // An unblocked near match can still be suggested.
+  assert.deepEqual(
+    (await s.search('b', 'coachc')).map((u) => u.id),
+    ['a']
+  );
   await s.social('c', 'b', 'unblock');
   await s.social('b', 'a', 'remove');
   assert.equal(await s.relation('b', 'a'), 'none');
@@ -385,7 +391,11 @@ test('Hub isolates social updates, including invitation cancellation, from unrel
   };
   try {
     for (const id of clients) {
-      if (id.length > 1) io.db.prepare('INSERT INTO users VALUES(?,?,?)').bind(id, id, '').run();
+      if (id.length > 1)
+        io.db
+          .prepare('INSERT INTO users(id,username_key,favorite_team) VALUES(?,?,?)')
+          .bind(id, id, '')
+          .run();
       messages.set(id, []);
       links.push(
         hub.attach(

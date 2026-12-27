@@ -8,7 +8,6 @@ import {
   btn,
   badge,
   field,
-  input,
   muted,
   teamLabel,
   win,
@@ -17,10 +16,15 @@ import {
   left,
   when,
 } from './ui.js';
+export { Friends } from './FriendsPanel.js';
 import { useState } from '../../js/core/runtime.js';
 import { defaults, settings, tier, ranks, clamp } from './model.js';
 export function friend(u, c) {
-  const act = (op) => () => c.send(op, { to: u.id }),
+  const act = (op) => () =>
+      c.send(op, {
+        to: u.id,
+        requestedAt: c.home.people.find((p) => p.id === u.id)?.requestedAt ?? null,
+      }),
     online = u.activity !== 'Offline';
   return div(
     'a-line',
@@ -43,45 +47,6 @@ export function friend(u, c) {
           : u.relation === 'blocked'
             ? btn('Unblock', act('unblock'))
             : u.id !== c.home.me.id && btn('Add friend', act('add'))
-  );
-}
-export function Friends({ c }) {
-  const [tab, set] = useState('All Friends'),
-    [query, change] = useState('');
-  const rows =
-    tab === 'Add Friend'
-      ? c.search
-      : c.home.people.filter((u) =>
-          tab === 'Requests'
-            ? u.relation !== 'friend'
-            : u.relation === 'friend' && (tab !== 'Online' || u.activity !== 'Offline')
-        );
-  return div(
-    'a-section',
-    title('Friends'),
-    div(
-      'a-tabs a-options',
-      ['All Friends', 'Online', 'Requests', 'Add Friend'].map((x) =>
-        btn(x, () => set(x), tab === x ? 'chosen' : '')
-      )
-    ),
-    tab === 'Add Friend' &&
-      h(
-        'form',
-        {
-          className: 'a-line',
-          onSubmit: (e) => {
-            e.preventDefault();
-            c.send('search', { query });
-          },
-        },
-        input('Search by username', query, change, 'search', 60),
-        h('button', { className: 'solid' }, 'Search')
-      ),
-    rows.length
-      ? rows.map((u) => friend(u, c))
-      : muted(tab === 'Add Friend' ? 'Enter a username to find a coach.' : 'Nothing here yet.'),
-    challenges(c)
   );
 }
 export function challenges(c) {

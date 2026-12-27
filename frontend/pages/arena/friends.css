@@ -1,0 +1,814 @@
+/* Local styles for the Arena social panel. The palette inherits the global appearance. */
+#arena .fr-card {
+  --fr-accent: var(--link);
+  --fr-accept: var(--action);
+  --fr-tint: color-mix(in srgb, var(--fr-accent) 6%, var(--surface));
+  --fr-edge: color-mix(in srgb, var(--fr-accent) 19%, var(--surface));
+  --fr-seam: var(--team-loader-seam, var(--fan-secondary));
+  --fr-pad: clamp(20px, 4vw, 44px);
+  --danger-fill: #fef2f2;
+  --danger-text: #b91c1c;
+  --danger-edge: #fecaca;
+  --danger-hover: #dc2626;
+  --success: #087443;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 38px color-mix(in srgb, var(--action) 6%, transparent);
+  padding: 0 var(--fr-pad);
+  border-radius: 22px;
+  max-width: 1020px;
+  margin: 0 auto;
+  color: var(--text);
+  font: 500 14px/1.4 var(--font, system-ui, sans-serif);
+  & [hidden] {
+    display: none !important;
+  }
+  & .fr-title {
+    position: relative;
+    margin: 0 calc(-1 * var(--fr-pad));
+    padding: 30px var(--fr-pad) 22px;
+    border-radius: inherit;
+    overflow: hidden;
+    color: var(--fr-accent);
+    & h1 {
+      font: 900 50px/1 var(--display);
+      letter-spacing: -0.025em;
+      color: var(--text);
+      position: relative;
+      z-index: 1;
+    }
+    & svg {
+      width: 290px;
+      position: absolute;
+      right: 0;
+      top: -8px;
+      pointer-events: none;
+    }
+  }
+  & button {
+    gap: 7px;
+    padding: 0 15px;
+    white-space: nowrap;
+    min-height: 40px;
+    background: none;
+    border: 1px solid transparent;
+    font: 700 13px/1.25 var(--font, system-ui, sans-serif);
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      color 0.18s,
+      transform 0.18s,
+      box-shadow 0.18s;
+    & svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      transition: transform 0.18s;
+    }
+    &:enabled:hover {
+      transform: none;
+      border-color: transparent;
+    }
+    &:enabled:active {
+      transform: scale(0.97);
+    }
+  }
+  & .fr-tabs {
+    --tab-accent: var(--fr-accent);
+    --tab-active-color: var(--fr-accent);
+    --tab-border-radius: 10px;
+    --tab-indicator-height: 4px;
+    --tab-animation-duration: 250ms;
+    display: flex;
+    & > button {
+      gap: 8px;
+      padding: 0 19px;
+      font-size: 15px;
+      min-height: 51px;
+    }
+    & > button svg {
+      width: 20px;
+      height: 20px;
+    }
+    & .fr-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 5px;
+      font-size: 11px;
+      background: var(--fr-tint);
+      color: var(--fr-accent);
+      border-radius: 20px;
+      animation: fr-count 0.25s ease-out;
+    }
+    & .chosen .fr-count {
+      background: var(--action);
+      color: white;
+    }
+  }
+  & .fr-body {
+    min-height: 350px;
+    padding: 26px 0 15px;
+  }
+  & .fr-find label {
+    display: block;
+    text-transform: none;
+    font-size: 14px;
+    font-weight: 750;
+    margin: 0 0 10px;
+  }
+  &
+    :is(
+      .fr-searchline,
+      .fr-field,
+      .fr-group,
+      .fr-row,
+      .fr-actions,
+      .fr-sent,
+      .fr-friends,
+      .fr-feedback,
+      .fr-heading,
+      .fr-toast,
+      .fr-keys
+    ) {
+    display: flex;
+    align-items: center;
+  }
+  & .fr-searchline {
+    gap: 12px;
+  }
+  & .fr-field {
+    background: color-mix(in srgb, var(--fr-accent) 2%, var(--surface));
+    border: 1.5px solid color-mix(in srgb, var(--fr-accent) 34%, var(--surface));
+    height: 52px;
+    flex: 1;
+    border-radius: 11px;
+    padding: 0 4px 0 16px;
+    gap: 10px;
+    transition:
+      box-shadow 0.2s,
+      border-color 0.2s,
+      background-color 0.2s;
+    &:focus-within {
+      border-color: var(--fr-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--fr-accent) 11%, transparent);
+      background: var(--surface);
+    }
+    & > span {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-muted);
+    }
+    & input {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      outline: none;
+      border: none;
+      background: none;
+      box-shadow: none;
+      cursor: text;
+      color: var(--text);
+      height: 100%;
+      font: 500 16px/1.25 var(--font, system-ui, sans-serif);
+      &::placeholder {
+        color: var(--text-muted);
+        font-size: 15px;
+        font-weight: 450;
+      }
+    }
+    & .fr-clear {
+      padding: 0;
+      min-width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      color: var(--text-muted);
+    }
+    & .fr-clear:hover {
+      background: var(--fr-tint);
+      color: var(--text);
+    }
+  }
+  & .fr-primary {
+    padding: 0 27px;
+    min-height: 52px;
+    border-radius: 11px;
+    font-size: 15px;
+    color: white;
+    background: var(--action);
+    box-shadow: 0 2px 4px #04193112;
+    & svg {
+      width: 19px;
+      height: 19px;
+    }
+    &:hover:enabled {
+      background: var(--team-button-hover, #4323b1);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--action) 18%, transparent);
+    }
+  }
+  & .fr-spinner {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    border: 2px solid var(--fr-edge);
+    border-top-color: var(--fr-accent);
+    border-radius: 50%;
+    animation: fr-rotate 0.75s linear infinite;
+  }
+  & .fr-group {
+    gap: 8px;
+    margin: 0 0 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    & strong {
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      font-weight: 800;
+    }
+    & span {
+      font-weight: 700;
+      color: var(--fr-accent);
+    }
+  }
+  & .fr-keys {
+    margin-left: auto;
+    gap: 4px;
+    font-size: 11px;
+    & kbd {
+      font: inherit;
+      border: 1px solid var(--line);
+      background: var(--fr-tint);
+      border-radius: 4px;
+      padding: 1px 4px;
+    }
+    & kbd:last-child {
+      margin-left: 6px;
+    }
+  }
+  & .fr-requests + .fr-requests {
+    margin-top: 28px;
+  }
+  & .fr-results {
+    animation: fr-enter 0.2s ease-out;
+  }
+  & .fr-results .fr-group {
+    margin-top: 26px;
+  }
+  & .fr-row {
+    position: relative;
+    gap: 14px;
+    padding: 13px 10px;
+    margin: 0 -10px;
+    min-height: 77px;
+    border-radius: 11px;
+    transition: background-color 0.18s;
+    & + .fr-row:before {
+      content: '';
+      position: absolute;
+      height: 1px;
+      left: 10px;
+      right: 10px;
+      top: 0;
+      background: color-mix(in srgb, var(--line) 76%, transparent);
+    }
+    &:hover,
+    &.fr-point,
+    &:focus-within {
+      background: var(--fr-tint);
+    }
+    &.fr-exit {
+      animation: fr-exit 0.25s ease-in both;
+      pointer-events: none;
+    }
+    &.fr-out-accept {
+      background: color-mix(in srgb, var(--success) 12%, transparent);
+    }
+  }
+  & .fr-person {
+    flex: 1;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    min-height: 44px;
+    color: var(--text);
+    &:hover strong {
+      color: var(--fr-accent);
+    }
+    &:hover .fr-avatar {
+      transform: scale(1.04) rotate(-3deg);
+    }
+    & .fr-details {
+      display: block;
+      overflow: hidden;
+    }
+    & strong,
+    & small {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    & strong {
+      font-size: 16px;
+      line-height: 1.32;
+      transition: color 0.18s;
+    }
+    & small {
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 500;
+      margin-top: 4px;
+      color: var(--text-muted);
+    }
+    & mark {
+      background: color-mix(in srgb, var(--fr-accent) 13%, var(--surface));
+      color: color-mix(in srgb, var(--fr-accent) 86%, var(--text));
+      border-radius: 3px;
+    }
+  }
+  & .fr-avatar {
+    --fr-shirt: var(--action);
+    --fr-trim: var(--fr-seam);
+    --fr-jersey-bg: color-mix(in srgb, var(--fr-shirt) 15%, var(--surface));
+    width: 51px;
+    height: 51px;
+    position: relative;
+    flex: none;
+    transition: transform 0.18s;
+    & img,
+    & svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+    & img {
+      position: absolute;
+      inset: 0;
+      object-fit: cover;
+      background: var(--fr-tint);
+    }
+    & svg text {
+      font-family: var(--display);
+    }
+    & svg[data-jersey='1'] {
+      --fr-shirt: var(--bright);
+      --fr-trim: var(--night);
+    }
+    & svg[data-jersey='2'] {
+      --fr-shirt: var(--night);
+      --fr-trim: var(--bright);
+    }
+    & svg[data-jersey='3'] {
+      --fr-shirt: var(--surface);
+      --fr-trim: var(--fr-accent);
+    }
+    & i {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #16b769;
+      border: 2px solid var(--surface);
+    }
+  }
+  & .fr-actions {
+    gap: 9px;
+    flex: none;
+  }
+  & .fr-soft {
+    border-color: var(--fr-edge);
+    color: var(--fr-accent);
+    background: var(--fr-tint);
+  }
+  & .fr-soft:hover:enabled {
+    background: var(--action);
+    color: #fff;
+    border-color: var(--action);
+  }
+  & .fr-accept {
+    color: white;
+    background: var(--fr-accept);
+  }
+  & .fr-accept:hover:enabled {
+    background: color-mix(in srgb, var(--fr-accept) 84%, black);
+  }
+  & .fr-decline {
+    color: var(--danger-text);
+    background: var(--danger-fill);
+    border-color: var(--danger-edge);
+  }
+  & .fr-decline:hover:enabled {
+    color: white;
+    background: var(--danger-hover);
+    border-color: var(--danger-hover);
+  }
+  & .fr-cancel {
+    background: color-mix(in srgb, var(--text) 3%, var(--surface));
+    color: var(--text-muted);
+    border-color: var(--line);
+  }
+  & .fr-cancel:hover:enabled {
+    color: var(--danger-text);
+    background: var(--danger-fill);
+    border-color: var(--danger-edge);
+  }
+  & .fr-friends,
+  & .fr-sent {
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--text-muted);
+    padding-inline: 6px;
+  }
+  & .fr-friends {
+    color: var(--success);
+  }
+  & :is(.fr-friends, .fr-sent) svg {
+    width: 17px;
+    height: 17px;
+  }
+  & .fr-hint {
+    font-size: 14px;
+    color: var(--text-muted);
+    padding: 16px 0;
+  }
+  & .fr-feedback {
+    margin-top: 20px;
+    padding: 16px 18px;
+    gap: 14px;
+    background: var(--fr-tint);
+    border: 1px solid var(--fr-edge);
+    border-radius: 12px;
+    & > svg {
+      color: var(--fr-accent);
+      width: 27px;
+      height: 27px;
+      flex: none;
+    }
+    & strong {
+      font-size: 16px;
+    }
+    & p {
+      font-size: 13px;
+      margin-top: 4px;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    &.fr-error {
+      color: var(--danger-text);
+      background: var(--danger-fill);
+      border-color: var(--danger-edge);
+    }
+    &.fr-error svg {
+      color: inherit;
+    }
+    & .fr-retry {
+      padding: 0;
+      color: var(--fr-accent);
+      min-height: 34px;
+    }
+    & .fr-retry:hover {
+      text-decoration: underline;
+    }
+  }
+  & .fr-empty {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    margin: 0;
+    min-height: 214px;
+    gap: 9px;
+    & > svg {
+      width: 42px;
+      height: 42px;
+      stroke-width: 1.45;
+    }
+    & .fr-soft {
+      margin-top: 8px;
+    }
+  }
+  & .fr-body > .fr-empty:not(.fr-prompt) {
+    min-height: 302px;
+  }
+  & .fr-challenges {
+    border-top: 1px solid var(--line);
+    padding: 23px 0 27px;
+    & .fr-heading {
+      gap: 15px;
+    }
+    & .fr-medal {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: var(--fr-tint);
+      color: var(--fr-accent);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    & .fr-medal svg {
+      width: 26px;
+      height: 26px;
+    }
+    & h2 {
+      font-size: 30px;
+    }
+    & p {
+      font-size: 13px;
+      margin-top: 5px;
+      color: var(--text-muted);
+    }
+    & .fr-row {
+      margin-top: 10px;
+    }
+    & .fr-person small {
+      white-space: normal;
+    }
+  }
+  & .fr-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    translate: -50%;
+    z-index: 1010;
+    background: #0a5838;
+    color: white;
+    gap: 9px;
+    font-weight: 650;
+    padding: 13px 20px;
+    border-radius: 12px;
+    max-width: 90vw;
+    width: max-content;
+    box-shadow: 0 7px 24px #0002;
+    animation:
+      fr-enter 0.2s ease-out,
+      fr-leave 0.2s 2.9s ease-in forwards;
+    &.fr-error {
+      background: #991b1b;
+    }
+  }
+}
+:root[data-theme='dark'] #arena .fr-card {
+  --danger-fill: rgba(239, 68, 68, 0.12);
+  --danger-text: #fca5a5;
+  --danger-edge: rgba(248, 113, 113, 0.3);
+  --danger-hover: #b91c1c;
+  --success: #75dda6;
+}
+@keyframes fr-count {
+  from {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+}
+@keyframes fr-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fr-leave {
+  to {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes fr-exit {
+  to {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (max-width: 760px) {
+  #arena .fr-card {
+    --fr-pad: 18px;
+    border-radius: 18px;
+    & .fr-title {
+      padding-block: 24px 18px;
+    }
+    & .fr-title h1 {
+      font-size: 43px;
+    }
+    & .fr-title svg {
+      width: 225px;
+    }
+    & .fr-tabs > button {
+      font-size: 13px;
+      gap: 5px;
+      padding: 0 6px;
+      flex: 1 0 auto;
+      min-height: 46px;
+    }
+    & .fr-tabs > button svg {
+      width: 17px;
+      height: 17px;
+    }
+    & .fr-keys {
+      display: none;
+    }
+    & .fr-row {
+      gap: 8px;
+    }
+    & .fr-avatar {
+      width: 44px;
+      height: 44px;
+    }
+    & .fr-person {
+      gap: 10px;
+    }
+    & .fr-person strong {
+      font-size: 15px;
+    }
+    & .fr-person small {
+      font-size: 12px;
+    }
+    & .fr-actions {
+      gap: 6px;
+    }
+    & .fr-actions button,
+    & .fr-soft {
+      padding: 0 10px;
+      min-height: 44px;
+      font-size: 12px;
+    }
+    & .fr-sent {
+      font-size: 12px;
+    }
+    & .fr-challenges h2 {
+      font-size: 27px;
+    }
+  }
+}
+@media (max-width: 1000px) {
+  #arena .a-wrap:has(.fr-card) .a-nav {
+    overflow: visible;
+  }
+  #arena .a-wrap:has(.fr-card) .a-nav .a-sections {
+    min-width: 0;
+  }
+  #arena .a-wrap:has(.fr-card) .a-status {
+    font-size: 11px;
+    flex: none;
+  }
+}
+@media (max-width: 580px) {
+  #arena .fr-card {
+    --fr-pad: 14px;
+    & .fr-title svg {
+      width: min(190px, 52vw);
+      top: 0;
+    }
+    & .fr-tabs > button {
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 61px;
+      padding: 5px 0;
+      gap: 6px;
+      font-size: clamp(10px, 3vw, 13px);
+      position: relative;
+    }
+    & .fr-count {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 8px);
+      font-size: 10px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 3px;
+    }
+    & .fr-searchline {
+      gap: 7px;
+    }
+    & .fr-primary {
+      padding: 0 11px;
+      min-height: 48px;
+      font-size: 13px;
+    }
+    & .fr-field {
+      height: 48px;
+      gap: 5px;
+      padding: 0 1px 0 9px;
+    }
+    & .fr-field input::placeholder {
+      font-size: 13px;
+    }
+    & .fr-field > span {
+      font-size: 16px;
+    }
+    & .fr-field .fr-clear {
+      min-width: 34px;
+    }
+    & .fr-body {
+      padding: 22px 0 12px;
+    }
+    & .fr-group {
+      font-size: 11px;
+    }
+    & .fr-row {
+      padding: 13px 6px;
+      margin-inline: -6px;
+      min-height: 70px;
+    }
+    & .fr-row:has(.fr-decline, .fr-sent, .fr-actions button + button),
+    & .fr-challenges .fr-row {
+      flex-wrap: wrap;
+      & .fr-person {
+        flex-basis: 100%;
+      }
+      & .fr-actions {
+        width: 100%;
+        padding-left: 54px;
+      }
+      & .fr-actions > * {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+    & .fr-challenges {
+      padding: 19px 0;
+    }
+    & .fr-challenges .fr-medal {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}
+@media (max-width: 420px) {
+  #arena .fr-card {
+    & .fr-primary svg {
+      width: 16px;
+      height: 16px;
+    }
+    & .fr-primary {
+      gap: 4px;
+      padding-inline: 9px;
+    }
+    & .fr-field input::placeholder {
+      font-size: 12px;
+    }
+    & .fr-actions button {
+      padding: 0 8px;
+      gap: 5px;
+    }
+    & .fr-row:has(.fr-decline, .fr-sent, .fr-actions button + button) .fr-actions {
+      padding-left: 0;
+    }
+    & .fr-row[data-relation='outgoing'] .fr-person small {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & .fr-actions .fr-sent {
+      font-size: 11px;
+      padding: 0;
+    }
+    & .fr-person strong {
+      font-size: 14px;
+    }
+    & .fr-person {
+      gap: 7px;
+    }
+    & .fr-avatar {
+      width: 38px;
+      height: 38px;
+    }
+  }
+}
+@media (max-width: 355px) {
+  #arena .fr-card .fr-primary {
+    font-size: 0;
+    gap: 0;
+    min-width: 44px;
+  }
+  #arena .fr-card .fr-primary svg {
+    width: 19px;
+    height: 19px;
+  }
+  #arena .fr-card .fr-row:has(.fr-cancel) {
+    flex-wrap: wrap;
+  }
+  #arena .fr-card .fr-row:has(.fr-cancel) .fr-person {
+    flex-basis: 100%;
+  }
+  #arena .fr-card .fr-actions:has(.fr-cancel) {
+    width: 100%;
+    padding-left: 0;
+  }
+  #arena .fr-card .fr-actions .fr-cancel {
+    flex: 1;
+  }
+}

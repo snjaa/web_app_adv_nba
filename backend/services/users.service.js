@@ -56,6 +56,7 @@ export async function createUser(email, password, username, phone) {
     email,
     salt,
     usernameKey: usernameKey(username),
+    displayName: username,
     phone,
     password: hash(password, salt).toString('hex'),
     profile: { favoriteTeam: '', proInterest: false },
@@ -78,6 +79,7 @@ export async function saveProfile(user, p) {
     const key = usernameKey(p.username);
     if (users.some((other) => other.id !== user.id && other.usernameKey === key)) return false;
     user.usernameKey = key;
+    user.displayName = p.username;
   }
   user.profile = { favoriteTeam: p.favoriteTeam, proInterest: p.proInterest };
   await persist();
@@ -99,5 +101,6 @@ export const arenaUsers = () =>
   users.map((u) => ({
     id: u.id,
     username: u.usernameKey ?? null,
+    displayName: u.displayName || u.usernameKey || null,
     favorite: u.profile?.favoriteTeam || '',
   }));

@@ -27,7 +27,7 @@ export function brand(c, k) {
     city: teams.get(alias)?.city || c.market || '',
     club: teams.get(alias)?.club || c.name || alias,
     primary: teams.get(alias)?.primary || (k ? '#833650' : '#28539a'),
-    secondary: teams.get(alias)?.secondary || '#ddd',
+    secondary: teams.get(alias)?.secondary || '#dddddd',
     logo:
       teams.get(alias)?.logo ||
       (/^\d+$/.test(c.reference)
@@ -58,6 +58,11 @@ export const options = (values, first) =>
     )
     .join('');
 const shapes = {
+  plus: 'M5 12h14M12 5v14',
+  minus: 'M5 12h14',
+  baseline: 'M3 4h18v12H3ZM9 15V9h6v6m-9 1h12m-10 0 2 5h4l2-5',
+  follow: 'M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M12 7a3 3 0 1 0 .1 0M7 18q1-4 5-4t5 4',
+  shot: 'M4 4v6h6M4 10a8 8 0 1 1 0 5M11 9l4 3-4 3Z',
   back: 'M20 12H4m7-7-7 7 7 7',
   prev: 'm15 5-7 7 7 7',
   next: 'm9 5 7 7-7 7',
