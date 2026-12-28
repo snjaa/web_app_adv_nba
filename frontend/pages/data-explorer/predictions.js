@@ -1,16 +1,31 @@
+import { project, seasonAverages } from './projection-model.js';
+import { animatedTabs } from '../../js/components/AnimatedTabs.js';
+import { icon } from '../../js/components/NavigationIcon.js';
+import { num, leagueProfile, comparison } from './projection-stats.js';
+import { historyFor } from './projection-history.js';
+import { predict, prepare } from './projection-engine.js';
+import {
+  fmt,
+  delta,
+  tone,
+  count,
+  chartStats,
+  trendStats,
+  groups,
+  box,
+  keyStats,
+  tooltips,
+} from './projection-ui.js';
+import { breakdown, gauge, odds, trend } from './projection-charts.js';
+import { court } from './projection-court.js';
+import { settingsPanel } from './projection-settings.js';
 import { createRoot, h } from '../../js/core/runtime.js';
 import { PlayerSearch } from '../../js/components/PlayerSearch.js';
 import { featuredPlayers } from '../../js/core/featuredPlayers.js';
 import { NBAIdentity } from '../../shell/nba-identity.js';
 import { loader, watchPortrait } from '../../js/components/LoadingIndicator.js';
-import { matchupData, project, seasonAverages } from './projection-model.js';
 
 const portraits = new Map(Object.values(featuredPlayers).map((p) => [p.id, p]));
-const format = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '—');
-function signed(x, d = 1) {
-  if (!Number.isFinite(x)) return '—';
-  return (x > 0 ? '+' : x < 0 ? '−' : '') + format(Math.abs(x), d);
-}
 function pop(node) {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     node.animate(
@@ -18,10 +33,13 @@ function pop(node) {
         { opacity: 0.32, translate: '0 6px' },
         { opacity: 1, translate: '0 0' },
       ],
-      { duration: 260, easing: 'ease-out' }
+      { duration: 350, easing: 'ease-out' }
     );
 }
-function portrait(host, player, name) {
+function portrait(host, player, name, team) {
+  const fallback = NBAIdentity.avatar(team, 'team');
+  fallback.classList.add('pj-fallback');
+  fallback.dataset.number = player.jersey_number ?? '';
   const featured = portraits.get(player.id);
   const sources = [featured?.heroImage];
   if (/^\d+$/.test(String(player.reference || ''))) {
@@ -36,47 +54,23 @@ function portrait(host, player, name) {
   image.fetchPriority = 'high';
   image.referrerPolicy = 'no-referrer';
   image.onload = () => {
-    if (image.isConnected) pop(image);
+    if (image.isConnected) {
+      fallback.remove();
+      pop(image);
+    }
   };
   image.onerror = () => {
     if (!image.isConnected) return;
     if (urls.length) image.src = urls.shift();
     else image.remove();
   };
-  host.replaceChildren();
+  host.replaceChildren(fallback);
   if (urls.length) {
     image.src = urls.shift();
     host.append(image);
     return watchPortrait(host, image);
   }
 }
-function explain(node, team, mean, factor, pending) {
-  if (factor === null) {
-    node.textContent = pending
-      ? 'Loading opponent and league averages…'
-      : 'A full league average is unavailable for this season. Try a different season or stage.';
-    return;
-  }
-  const club = document.createElement('strong'),
-    impact = document.createElement('strong');
-  club.textContent = team.name;
-  const diff = team.allowed - mean;
-  const gap =
-    Math.abs(diff) < 0.05
-      ? 'level with'
-      : format(Math.abs(diff)) + (diff > 0 ? ' above' : ' below');
-  const effect = 100 * Math.abs(factor - 1);
-  impact.textContent = format(effect) + '%.';
-  node.replaceChildren(
-    club,
-    ' allow ' + format(team.allowed) + ' points per game, ' + gap + ' the league average. ',
-    effect < 0.05
-      ? 'The scoring estimate stays at the season average.'
-      : 'That ' + (factor > 1 ? 'raises' : 'lowers') + ' the scoring estimate by '
-  );
-  if (effect >= 0.05) node.append(impact);
-}
-
 // Keep the mounted search, season controls and chart focus while directory feeds arrive.
 export function createPredictions(root, seasonControls) {
   root.innerHTML = /* HTML */ `<div class="line sectionhead">
@@ -112,7 +106,8 @@ export function createPredictions(root, seasonControls) {
           <div class="filters">
             <div class="player-search"></div>
             <label class="menu"
-              >vs <strong data-field="vs"></strong><span class="down"></span
+              >vs <span data-field="logo"></span><strong data-field="vs"></strong
+              ><span class="down"></span
               ><select data-field="opp" aria-label="Opponent"></select
             ></label>
           </div>
@@ -121,20 +116,65 @@ export function createPredictions(root, seasonControls) {
           <b data-field="jersey" aria-hidden="true"></b><span data-field="portrait"></span>
         </div>
         <div class="out" aria-live="polite">
-          <div class="label">Projected points</div>
+          <div class="label" data-field="headline">Projected points</div>
           <div class="big" data-field="score"></div>
           <div class="trend"><b data-field="delta"></b><span data-field="season"></span></div>
+          <div class="pj-range"></div>
         </div>
       </section>
-      <div class="layout">
-        <article>
-          <div class="line">
-            <h2>Box score</h2>
-            <div class="tabs">
-              <button aria-pressed="true" data-field="scoring">Scoring</button
-              ><button aria-pressed="false" data-field="other">Other stats</button>
-            </div>
+      <div class="pj-row pj-nav">
+        <nav class="pj-period"></nav>
+        <button class="pj-control pj-settings" aria-label="Game settings">
+          <svg
+            class="iq-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9" />
+            <circle cx="9" cy="6" r="2" />
+            <circle cx="15" cy="12" r="2" />
+            <circle cx="10" cy="18" r="2" /></svg
+          ><span>Game settings</span>
+        </button>
+      </div>
+      <div class="pj-card pj-key"></div>
+      <div class="pj-grid">
+        <article class="pj-card">
+          <div class="pj-row">
+            <h2><i data-icon="standings"></i>Quarter breakdown</h2>
+            <select aria-label="Chart metric" class="pj-metric"></select>
           </div>
+          <div class="pj-legend"><span>Projected</span><span class="past"></span></div>
+          <div class="pj-bars"></div>
+          <p class="pj-insight"></p>
+        </article>
+        <article class="pj-card pj-load">
+          <div class="pj-row">
+            <h2><i data-icon="live"></i>Fatigue estimate</h2>
+            <button
+              class="pj-info"
+              aria-label="About workload"
+              data-help="Estimated workload from game statistics. It does not measure health or injury risk. Missing inputs are omitted."
+            >
+              i
+            </button>
+          </div>
+          <div class="pj-gauge"></div>
+          <div class="pj-work"></div>
+          <p class="pj-quality"></p>
+        </article>
+      </div>
+      <div class="pj-grid">
+        <article class="pj-card">
+          <div class="pj-row">
+            <h2><i data-icon="table"></i>Projected box score</h2>
+            <small class="pj-when"></small>
+          </div>
+          <nav class="pj-cats"></nav>
           <table>
             <thead>
               <tr>
@@ -144,65 +184,447 @@ export function createPredictions(root, seasonControls) {
                 <th>Change</th>
               </tr>
             </thead>
-            <tbody data-field="rows"></tbody>
+            <tbody></tbody>
           </table>
-          <p class="foot" data-field="foot"></p>
+          <p class="pj-reference"></p>
         </article>
-        <article class="impact">
-          <div class="line">
-            <h2>Matchup impact</h2>
-            <b class="factor" data-field="factor"></b>
+        <article class="pj-card">
+          <div class="pj-row">
+            <h2><i data-icon="target"></i>Shot profile</h2>
+            <select class="pj-mode" aria-label="Shot profile">
+              <option value="pct">Shooting %</option>
+              <option value="attempts">Attempts</option>
+              <option value="expected">Expected points</option>
+            </select>
           </div>
-          <p data-field="why"></p>
-          <div
-            class="rail"
-            data-field="bars"
-            role="group"
-            aria-label="Points allowed by team. Choose a bar to change opponent."
-          ></div>
-          <div class="barLabels">
-            <span>Fewest allowed</span><strong class="hint" data-field="hint"></strong
-            ><span>Most allowed</span>
+          <div class="pj-court"></div>
+          <div class="pj-row pj-odds-head">
+            <h3>Three-point probability</h3>
+            <small class="pj-when"></small>
           </div>
-          <div class="math">
-            <div><small>Season PTS</small><b data-field="avg"></b></div>
-            <span>×</span>
-            <div><small data-field="oppLabel"></small><b data-field="allowed"></b></div>
-            <span>÷</span>
-            <div><small>League avg</small><b data-field="league"></b></div>
-            <span>=</span>
-            <div><small>Projected</small><b data-field="total"></b></div>
-          </div>
+          <div class="pj-odds"></div>
         </article>
       </div>
-      <details>
+      <div class="pj-grid">
+        <article class="pj-card pj-recent">
+          <div class="pj-row">
+            <h2><i data-icon="predict"></i>Recent performance</h2>
+            <small class="pj-when"></small>
+          </div>
+          <div class="pj-row pj-pickers">
+            <select aria-label="Recent statistic" class="pj-stat"></select
+            ><select aria-label="Game range" class="pj-limit"></select>
+          </div>
+          <div class="pj-legend">
+            <span>Recorded</span><span class="rolling">5-game avg</span
+            ><span class="dashed">Reference</span><span class="next">Projection</span>
+          </div>
+          <div class="pj-line"></div>
+          <div class="pj-row pj-source" role="status">
+            <p></p>
+            <button class="pj-control"></button>
+          </div>
+        </article>
+        <article class="pj-card">
+          <div class="pj-row">
+            <h2><i data-icon="compare"></i>Matchup impact</h2>
+            <strong class="pj-factor"></strong>
+          </div>
+          <p class="pj-why"></p>
+          <div class="pj-rail" role="group" aria-label="Change opponent by points allowed"></div>
+          <div class="pj-row pj-hints"><span>Fewest</span><b></b><span>Most</span></div>
+          <div class="pj-versus"></div>
+          <p class="pj-vs"></p>
+        </article>
+      </div>
+      <details class="pj-card pj-method">
         <summary>How is this calculated?</summary>
-        <p data-field="method"></p>
+        <div>
+          <p>
+            <b>Rotation and production</b><span class="pj-weight"></span> The starting rotation
+            prior uses 10 / 8 / 10 / 8 minute weights for starters and 4 / 6 / 4 / 6 for reserves.
+            Recorded rotations receive more weight as the sample grows (eight-game prior). Quarter
+            rates shrink toward the overall rate with 120 prior minutes. Season totals can include
+            overtime. Recorded splits and forecasts use regulation only.
+          </p>
+          <p>
+            <b>Matchup and role</b><span class="pj-legacy"></span> Attempts and accuracy are modeled
+            separately. Relative opponent rates are capped at ±20% before shrinkage toward league
+            rates with ten prior games. Missing sample sizes use half weight. Paint defense
+            influences two-point accuracy, perimeter defense influences threes. Scoring falls back
+            to points allowed when possession data is missing. Pace scales volume. Usage scales
+            shooting and turnovers.
+          </p>
+          <p>
+            <b>Workload estimate</b>1.5 per minute played, 0.35 per recent minute above 24, 3 per
+            game in seven days, 12 for consecutive days, 0.4 per pace unit above 100 and 0.3 per
+            usage point above 20. Subtract 3 per rest day up to three and 0.45 per bench minute.
+            Missing factors are skipped. Low is below 40, moderate below 70. This estimates workload
+            only. No automatic fatigue penalty is applied.
+          </p>
+          <p>
+            <b>History and context</b>Same venue, opponent and similar rest samples each pull
+            per-minute rates toward their own average, weighted by 0.3 × games / (games + 6). Rest
+            affects production only with comparable games. Comments and trends use loaded games.
+            Shot mix uses recorded locations with at least ten shots per distance group, otherwise
+            broader season totals.
+          </p>
+          <p>
+            <b>Probabilities and percentages</b>Three-point attempts mix the nearest two integer
+            volumes to preserve their mean. A binomial model assumes independent shots at the
+            projected make rate. Percentages use total makes divided by attempts. Changes in rates
+            are percentage points (pp). An em dash indicates unavailable data or an undefined ratio.
+          </p>
+          <p>
+            <b>Reliability and validation</b><span class="pj-test"></span> Walk-forward checks use
+            only previous logged games, without current matchup context. Illustrative ranges add the
+            10th and 90th percentiles of at least 12 past errors. Sparse, unstable or incomplete
+            samples limit reliability. Injuries and future substitutions are unknown.
+          </p>
+        </div>
       </details>
+      <dialog class="pj-dialog" aria-labelledby="pj-title"></dialog>
     </div>`;
-  const fields = Object.fromEntries(
+  const $ = (s) => root.querySelector(s);
+  const f = Object.fromEntries(
     [...root.querySelectorAll('[data-field]')].map((n) => [n.dataset.field, n])
   );
-  const content = root.querySelector('.projection-content'),
-    status = root.querySelector('.projection-status');
-  const search = createRoot(root.querySelector('.player-search'));
-  const { name, score, opp, bars, rows } = fields;
-  const text = (key, value) => {
-    fields[key].textContent = value;
-  };
-  let playerId,
+  const content = $('.projection-content'),
+    status = $('.projection-status'),
+    search = createRoot($('.player-search'));
+  const hideTip = tooltips(root);
+  const periods = ['Full Game', 'Q1', 'Q2', 'Q3', 'Q4'];
+  let data,
+    league,
+    playerId,
     opponentId,
-    season,
-    stageLabel,
-    other = false,
+    source,
+    model,
     previousPlayer,
     stopPortrait,
-    league,
-    options,
-    pool,
-    pending,
-    matchup;
-  const lines = name.querySelector('.lines');
+    controller,
+    season,
+    options;
+  let history = { log: [], rest: null },
+    period = 0,
+    category = 'Shooting',
+    custom = {};
+  const current = () => (period ? model.quarters[period - 1] : model.full);
+  const ref = () => (period ? model.reference[period - 1] : model.base);
+  const simulate = (id, settings) => predict(source, league, id, settings);
+  const dialog = $('.pj-dialog');
+  const labels = ['3PT made', 'Rebounds', 'Assists', 'Field goal %', 'Minutes', 'Turnovers'];
+  $('.pj-key').innerHTML = labels
+    .map(
+      (label, i) =>
+        '<div><span><i data-icon="' +
+        ['target', 'inbox', 'users', 'arena', 'clock', 'replays'][i] +
+        '"></i>' +
+        label +
+        '</span><strong></strong><small></small></div>'
+    )
+    .join('');
+  for (const i of root.querySelectorAll('[data-icon]')) i.replaceWith(icon(i.dataset.icon));
+  function tabs(selector, label, choices, action) {
+    const nav = $(selector);
+    choices.forEach((title, i) => {
+      const b = document.createElement('button');
+      b.textContent = title;
+      b.setAttribute('aria-pressed', i === 0);
+      if (title === 'Full Game') b.prepend(icon('arena'));
+      b.onclick = () => {
+        if (b.getAttribute('aria-pressed') !== 'true') action(i);
+      };
+      nav.append(b);
+    });
+    animatedTabs(nav, { label, duration: 250, icons: {} });
+  }
+  function chooseQuarter(q) {
+    if (period === q) return;
+    period = q;
+    render();
+    pop($('.pj-key'));
+  }
+  tabs('.pj-period', 'Projection period', periods, chooseQuarter);
+  tabs('.pj-cats', 'Box score categories', Object.keys(groups), (i) => {
+    category = Object.keys(groups)[i];
+    updateBox();
+    pop($('tbody'));
+  });
+  const select = (selector, items, fn) => {
+    const el = $(selector);
+    if (items)
+      el.replaceChildren(...Object.entries(items).map(([key, label]) => new Option(label, key)));
+    el.onchange = fn;
+  };
+  const updateBars = () => breakdown($('.pj-bars'), model, period, $('.pj-metric').value);
+  const updateCourt = () => court($('.pj-court'), model, current(), period, $('.pj-mode').value);
+  const updateTrend = () =>
+    trend(
+      $('.pj-line'),
+      model,
+      period,
+      $('.pj-stat').value,
+      +$('.pj-limit').value,
+      current(),
+      ref()
+    );
+  select('.pj-metric', chartStats, updateBars);
+  select('.pj-mode', null, updateCourt);
+  select('.pj-stat', trendStats, updateTrend);
+  select(
+    '.pj-limit',
+    {
+      5: 'Last 5 games',
+      10: 'Last 10 games',
+      15: 'Last 15 games',
+      20: 'Last 20 games',
+      Infinity: 'Full season',
+    },
+    updateTrend
+  );
+  $('.pj-bars').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) chooseQuarter(+b.dataset.q);
+  };
+  function updateBox() {
+    $('.pj-cats')
+      .querySelectorAll('button')
+      .forEach((b) => b.setAttribute('aria-pressed', b.textContent === category));
+    $('thead th:nth-child(2)').textContent = !period
+      ? 'Season avg'
+      : history.log.length
+        ? 'Sample avg'
+        : 'Est. avg';
+    box($('table'), category, current(), ref());
+  }
+  const opponent = () => league.opponents.find((t) => t.id === opponentId);
+  const valid = (t) => t && !data.pool.get(playerId).records.has(t.id);
+  function change(id, draft = custom) {
+    if (!valid(league.opponents.find((t) => t.id === id))) return;
+    opponentId = id;
+    custom = draft;
+    render();
+  }
+  f.opp.onchange = () => change(f.opp.value);
+  $('.pj-settings').onclick = () =>
+    settingsPanel(dialog, model, custom, league.opponents.filter(valid), simulate, change);
+  function impact(team) {
+    const hint = $('.pj-hints b');
+    const show = (t) => (hint.textContent = t.alias + ' · ' + fmt(t.allowed));
+    show(team);
+    const rail = $('.pj-rail');
+    const nodes = new Map([...rail.children].map((b) => [b.value, b]));
+    league.ranked.forEach((t, i) => {
+      const b = nodes.get(t.id) ?? document.createElement('button');
+      b.value = t.id;
+      b.disabled = !valid(t);
+      b.setAttribute('aria-label', t.name + ' · ' + fmt(t.allowed) + ' points allowed');
+      b.setAttribute('aria-pressed', t === team);
+      b.onclick = () => change(t.id);
+      b.onmouseenter = b.onfocus = () => show(t);
+      b.onmouseleave = b.onblur = () => show(team);
+      b.style.setProperty('--height', (100 * (t.allowed - league.baseline)) / league.range + '%');
+      if (rail.children[i] !== b) rail.insertBefore(b, rail.children[i] ?? null);
+      nodes.delete(t.id);
+    });
+    for (const b of nodes.values()) b.remove();
+    rail.hidden = !league.ranked.length;
+    const { avg, factors } = model.match;
+    $('.pj-factor').textContent = team.alias;
+    const legacy = project(seasonAverages(source.player), team.allowed, avg.allowed);
+    $('.pj-legacy').textContent =
+      legacy.factor === null
+        ? ''
+        : 'The original full-game baseline multiplies season points by opponent points allowed / league average (capped at 0.85–1.15). Here it gives ' +
+          fmt(legacy.scoring[0].season) +
+          ' × ' +
+          fmt(legacy.factor, 3) +
+          ' = ' +
+          fmt(legacy.scoring[0].projected) +
+          ' points.';
+    $('.pj-why').textContent =
+      num(team.allowed) && num(avg.allowed)
+        ? team.alias +
+          ' allow ' +
+          fmt(team.allowed) +
+          ' points per game (' +
+          delta(team.allowed, avg.allowed) +
+          ' vs league). Matchup adjustments to 2PT and 3PT accuracy are ' +
+          fmt(factors.two, 3) +
+          '× and ' +
+          fmt(factors.three, 3) +
+          '×.'
+        : 'Incomplete league data. Missing adjustments stay neutral.';
+    const grid = $('.pj-versus');
+    grid.replaceChildren();
+    for (const [k, label] of Object.entries(comparison)) {
+      const a = team[k],
+        b = avg[k];
+      if (!num(a) || !num(b) || b <= 0) continue;
+      const row = document.createElement('div');
+      const d = k === 'ppp' ? 2 : 1;
+      row.className = k === 'pace' ? '' : tone(a, b, k === 'to', d);
+      row.innerHTML =
+        '<span>' +
+        label +
+        '</span><i style="--v:' +
+        Math.min(100, (50 * a) / b) +
+        '%"></i><b>' +
+        fmt(a, d, k === 'threePct' ? '%' : '') +
+        ' / ' +
+        fmt(b, d, k === 'threePct' ? '%' : '') +
+        '</b>';
+      row.dataset.help =
+        label +
+        ' · Opponent / league average' +
+        (k === 'pace'
+          ? ''
+          : row.className === 'positive'
+            ? ' · Favorable'
+            : row.className === 'negative'
+              ? ' · Unfavorable'
+              : '');
+      row.tabIndex = 0;
+      grid.append(row);
+    }
+    const vs = model.vs;
+    $('.pj-vs').textContent =
+      'Opponent / league average · ' +
+      (vs.length
+        ? fmt(vs.reduce((a, g) => a + (period ? g.quarters[period - 1] : g).pts, 0) / vs.length) +
+          ' PTS vs ' +
+          team.alias +
+          ' in ' +
+          vs.length +
+          (vs.length === 1 ? ' logged game.' : ' logged games.')
+        : 'No recorded meetings in this sample.');
+  }
+
+  function render() {
+    hideTip();
+    model = simulate(opponentId, custom);
+    const row = current(),
+      base = ref(),
+      team = opponent();
+    f.opp.value = opponentId;
+    f.vs.textContent = team?.alias ?? '—';
+    if (f.logo.dataset.team !== opponentId) {
+      f.logo.replaceChildren(
+        team
+          ? NBAIdentity.avatar(
+              data.teams.find((t) => t.id === opponentId),
+              'team'
+            )
+          : ''
+      );
+      f.logo.dataset.team = opponentId;
+    }
+    f.headline.textContent = 'Projected ' + (period ? 'Q' + period + ' ' : '') + 'points';
+    count(f.score, row.pts);
+    f.delta.className = tone(row.pts, base.pts);
+    f.delta.textContent = delta(row.pts, base.pts) + ' PTS';
+    f.season.textContent =
+      (!period ? 'Season avg ' : history.log.length ? 'Sample avg ' : 'Est. avg ') + fmt(base.pts);
+    $('.pj-range').textContent =
+      (!period && model.interval
+        ? 'Illustrative ' + model.interval.map((v) => fmt(v, 0)).join('–') + ' · '
+        : '') +
+      model.reliability +
+      ' reliability';
+    $('.pj-period')
+      .querySelectorAll('button')
+      .forEach((b, i) => b.setAttribute('aria-pressed', period === i));
+    root.querySelectorAll('.pj-when').forEach((el) => (el.textContent = periods[period]));
+    const changed = Object.keys(custom).length > 0;
+    $('.pj-settings').classList.toggle('changed', changed);
+    $('.pj-settings').disabled = !team;
+    $('.pj-settings span').textContent = changed ? 'Custom settings' : 'Game settings';
+    $('.hero').classList.toggle('custom', changed);
+    $('.pj-range').classList.toggle('has-range', !period && !!model.interval);
+
+    $('.sample').textContent =
+      (changed ? 'Custom scenario' : 'Model projection') +
+      ' · ' +
+      (data.archive ? 'Season archive' : 'Regulation');
+    keyStats($('.pj-key'), row, period);
+    $('.pj-legend .past').textContent = history.log.length
+      ? 'Recorded avg · ' + history.log.length + (history.log.length === 1 ? ' game' : ' games')
+      : 'Season avg · estimated split';
+    updateBars();
+    gauge($('.pj-gauge'), model, row);
+    $('.pj-quality').textContent =
+      'Estimated workload' +
+      ([
+        model.work.week,
+        model.work.recent,
+        model.settings.pace,
+        model.settings.rest,
+        model.settings.usage,
+      ].every(num)
+        ? ' · Game statistics only.'
+        : ' · Limited data');
+    updateBox();
+    updateCourt();
+    odds($('.pj-odds'), row, period);
+    updateTrend();
+    $('.pj-factor').closest('article').hidden = !team;
+    if (team) impact(team);
+    $('.pj-reference').textContent = !model.available
+      ? 'Playing time is unavailable for this player.'
+      : period
+        ? history.log.length
+          ? 'Quarter averages use logged regulation games only.'
+          : 'Quarter averages use the estimated rotation. No logged splits.'
+        : 'Season averages include recorded overtime. Projections exclude overtime.';
+    const { test } = model;
+    $('.pj-weight').textContent =
+      'Season rates anchor per-minute output. Recent games receive up to ' +
+      fmt(test.weight * 100, 0, '%') +
+      ' weight (60% last ten, 40% last five), reduced below ten games.';
+    $('.pj-test').textContent = test.n
+      ? 'On ' +
+        test.n +
+        ' prior forecasts, points MAE / RMSE were ' +
+        fmt(test.model.mae, 2) +
+        ' / ' +
+        fmt(test.model.rmse, 2) +
+        ' vs ' +
+        fmt(test.baseline.mae, 2) +
+        ' / ' +
+        fmt(test.baseline.rmse, 2) +
+        ' for the running average.'
+      : 'At least six recorded games are needed for a historical test.';
+    const btn = $('.pj-source button');
+    $('.pj-source p').textContent = history.busy
+      ? 'Loading game history…'
+      : history.error
+        ? 'History unavailable. Showing available data.'
+        : history.log.length +
+          (history.log.length === 1 ? ' player game loaded' : ' player games loaded') +
+          (history.missing ? ' · ' + history.missing + ' incomplete games excluded' : '') +
+          (history.remaining ? ' · ' + history.remaining + ' team games not loaded' : '');
+    btn.hidden = history.busy || (!history.error && !history.remaining);
+    btn.textContent = history.error ? 'Retry' : 'Load ' + Math.min(5, history.remaining) + ' more';
+    btn.onclick = () => (history.more ? history.more() : loadHistory());
+  }
+  function loadHistory() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    const player = data.pool.get(playerId);
+    function update(next) {
+      if (signal.aborted) return;
+      history = next;
+      source = prepare(player, history);
+      render();
+    }
+    historyFor(player, data, signal, update).catch(() =>
+      update({ log: [], rest: null, error: true })
+    );
+  }
+  const name = f.name,
+    lines = name.querySelector('.lines');
   function fitName() {
     if (!name.clientWidth) return;
     lines.style.removeProperty('font-size');
@@ -215,115 +637,28 @@ export function createPredictions(root, seasonControls) {
   document.fonts.ready.then(fitName);
   document.fonts.addEventListener('loadingdone', fitName);
 
-  function heading(label, archive) {
-    const selects = seasonControls().querySelectorAll('select');
-    root.querySelectorAll('.eyebrow label').forEach((item, i) => {
-      const select = selects[i];
-      item.replaceChildren(select.selectedOptions[0].textContent, select);
-    });
-    season = label;
-    stageLabel = Array.from(selects, (s) => s.selectedOptions[0].textContent).join(' ');
-    root.querySelector('.sample').textContent =
-      (archive ? 'Season archive' : 'Season stats') + '  ·  Per game';
-  }
-  function table() {
-    rows.replaceChildren();
-    for (const { label, season, projected, change, decimals } of other
-      ? matchup.other
-      : matchup.scoring) {
-      const row = rows.insertRow();
-      for (const cell of [
-        label,
-        format(season, decimals),
-        format(projected, decimals),
-        signed(change, decimals),
-      ])
-        row.insertCell().textContent = cell;
-    }
-    fields.scoring.setAttribute('aria-pressed', !other);
-    fields.other.setAttribute('aria-pressed', other);
-    text(
-      'foot',
-      other
-        ? 'These six stats use the player’s season averages.'
-        : 'Points and made shots are adjusted for the opponent.'
-    );
-  }
-  function hint(team) {
-    text('hint', team ? team.alias + ' · ' + format(team.allowed) : '—');
-  }
-  const opponent = () => league.opponents.find((t) => t.id === opponentId);
-  function update() {
-    const team = opponent();
-    const { mean } = league;
-    const player = pool.get(playerId);
-    matchup = project(seasonAverages(player), team?.allowed, mean);
-    const { season: base, projected, change } = matchup.scoring[0];
-    const { factor } = matchup;
-    const next = format(projected);
-    const changed = score.textContent !== next;
-    opp.value = opponentId;
-    text('vs', team?.alias ?? '—');
-    text('avg', format(base));
-    text('score', next);
-    text('total', next);
-    text('season', 'Season avg. ' + format(base));
-    text('delta', signed(change) + ' PTS');
-    text('allowed', format(team?.allowed, 2));
-    text('league', format(mean, 2));
-    text('oppLabel', (team?.alias ?? 'Opponent') + ' allowed');
-    text('factor', factor === null ? '—' : format(factor, 3) + '×');
-    explain(fields.why, team, mean, factor, pending);
-    if (base === null)
-      fields.why.textContent =
-        'No scoring average is available for this player in the selected season.';
-    hint(team);
-    for (const b of bars.children) {
-      b.disabled = player.records.has(b.value);
-      b.setAttribute('aria-pressed', b.value === opponentId);
-    }
-    table();
-    if (changed) pop(score);
-  }
-  function chooseOpponent(id) {
-    if (pool.get(playerId).records.has(id)) return;
-    opponentId = id;
-    update();
-  }
-  function chart() {
-    const { ranked, baseline, range } = league;
-    // Reuse buttons on refresh so keyboard navigation survives feed updates.
-    const existing = new Map([...bars.children].map((b) => [b.value, b]));
-    ranked.forEach((team, index) => {
-      const b = existing.get(team.id) ?? document.createElement('button');
-      b.type = 'button';
-      b.value = team.id;
-      b.dataset.tip = team.alias + ' · ' + format(team.allowed);
-      b.setAttribute('aria-label', team.name + ', ' + format(team.allowed) + ' points allowed');
-      b.onclick = () => chooseOpponent(team.id);
-      b.onmouseenter = b.onfocus = () => hint(team);
-      b.onmouseleave = b.onblur = () => hint(opponent());
-      if (!b.firstChild) b.append(document.createElement('i'));
-      b.firstChild.style.height = (100 * (team.allowed - baseline)) / range + '%';
-      if (bars.children[index] !== b) bars.insertBefore(b, bars.children[index] ?? null);
-      existing.delete(team.id);
-    });
-    for (const b of existing.values()) b.remove();
-  }
   function selectPlayer(id) {
-    playerId = id;
-    const player = pool.get(id);
-    const option = options.find((o) => o.id === id);
-    const own = player.records;
-    const valid = (t) => t && !own.has(t.id);
-    const teams = league.opponents;
-    if (!valid(opponent())) {
-      const preferred =
-        teams.find((t) => t.alias === 'DAL' && valid(t)) ??
-        teams.find((t) => t.alias === 'LAL' && valid(t));
-      opponentId = (preferred ?? teams.find(valid))?.id ?? '';
+    const player = data.pool.get(id);
+    if (!player) return;
+    const switched = playerId !== id || previousPlayer !== player;
+    if (switched) {
+      custom = {};
+      history = { log: [], rest: null, busy: true };
+      controller?.abort();
+      controller = null;
+      dialog.close();
     }
-    for (const item of opp.options) item.disabled = own.has(item.value);
+    playerId = id;
+    const option = options.find((o) => o.id === id);
+    if (!valid(opponent())) {
+      const teams = league.opponents.filter(valid);
+      opponentId = (
+        teams.find((t) => t.alias === 'DAL') ??
+        teams.find((t) => t.alias === 'LAL') ??
+        teams[0]
+      )?.id;
+    }
+    for (const item of f.opp.options) item.disabled = player.records.has(item.value);
     search.render(
       h(PlayerSearch, {
         side: option,
@@ -333,23 +668,20 @@ export function createPredictions(root, seasonControls) {
         onSelect: (_, value) => selectPlayer(value),
       })
     );
-    const jersey = player.jersey_number;
-    const games = player.total?.games_played;
-    text('abbr', option.detail);
-    text('jersey', jersey ?? '');
-    text(
-      'info',
-      [
+    f.abbr.textContent = option.detail;
+    if (switched) {
+      const jersey = player.jersey_number,
+        games = player.total?.games_played;
+      f.jersey.textContent = jersey ?? '';
+      f.info.textContent = [
         player.primary_position || player.position,
         jersey != null && jersey !== '' ? '#' + jersey : '',
-        Number.isFinite(games) ? games + (games === 1 ? ' game' : ' games') : '',
+        num(games) ? games + (games === 1 ? ' game' : ' games') : '',
       ]
         .filter(Boolean)
-        .join(' · ')
-    );
-    if (previousPlayer !== player) {
-      const [first, ...rest] = option.name.trim().split(/\s+/);
-      const given = document.createElement('span'),
+        .join(' · ');
+      const [first, ...rest] = option.name.trim().split(/\s+/),
+        given = document.createElement('span'),
         family = document.createElement('span');
       given.textContent = first;
       family.textContent = rest.join(' ');
@@ -358,63 +690,70 @@ export function createPredictions(root, seasonControls) {
       fitName();
       pop(name);
       stopPortrait?.();
-      stopPortrait = portrait(fields.portrait, player, option.name);
+      stopPortrait = portrait(
+        f.portrait,
+        player,
+        option.name,
+        data.teams.find((t) => player.records.has(t.id))
+      );
       previousPlayer = player;
     }
-    update();
+    source = prepare(player, history);
+    render();
+    if (!data.pending && !controller) loadHistory();
   }
-  opp.onchange = () => chooseOpponent(opp.value);
-  for (const key of ['scoring', 'other'])
-    fields[key].onclick = () => {
-      other = key === 'other';
-      table();
-      pop(rows);
-    };
-  return (data) => {
-    if (season !== data.label) heading(data.label, data.archive);
-    pending = data.pending;
-    pool = data.pool;
-    content.hidden = !pool.size;
-    status.replaceChildren();
-    if (!pool.size) {
+  new MutationObserver(() => {
+    if (!root.classList.contains('active')) {
+      controller?.abort();
+      controller = null;
       stopPortrait?.();
+      dialog.close();
+      hideTip();
+    }
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  return (next) => {
+    data = next;
+    if (season !== data.label) {
+      const selects = seasonControls().querySelectorAll('select');
+      root.querySelectorAll('.eyebrow label').forEach((item, i) => {
+        const select = selects[i];
+        item.replaceChildren(select.selectedOptions[0].textContent, select);
+      });
+      season = data.label;
+    }
+    content.hidden = !data.pool.size;
+    status.replaceChildren();
+    if (!data.pool.size) {
+      controller?.abort();
+      controller = null;
       previousPlayer = null;
-      if (pending) status.append(loader('Loading predictions…'));
+      stopPortrait?.();
+      dialog.close();
+      if (data.pending) status.append(loader('Loading predictions…'));
       else status.textContent = 'Player data unavailable. Try another season or check back later.';
       return;
     }
-    if (data.failed && !pending)
+    if (data.failed && !data.pending)
       status.textContent = 'Some team feeds are unavailable. The player list may be incomplete.';
-    league = matchupData(data.teams, data.feeds, data.standings);
+    league = leagueProfile(data);
     options = data.items.map(([id, name]) => ({
       id,
       name,
-      detail: data.badges(pool.get(id)),
+      detail: data.badges(data.pool.get(id)),
       avatar: () => {
-        const avatar = NBAIdentity.avatar(pool.get(id));
-        const local = portraits.get(id);
-        const image = avatar.querySelector('img');
+        const avatar = NBAIdentity.avatar(data.pool.get(id)),
+          local = portraits.get(id),
+          image = avatar.querySelector('img');
         if (local && image) image.src = local.heroImage;
         return avatar;
       },
     }));
     if (
-      opp.options.length !== league.opponents.length ||
-      league.opponents.some((t, i) => opp.options[i].value !== t.id)
+      f.opp.options.length !== league.opponents.length ||
+      league.opponents.some((t, i) => f.opp.options[i].value !== t.id)
     )
-      opp.replaceChildren(...league.opponents.map((t) => new Option(t.name, t.id)));
-    chart();
-    text(
-      'method',
-      'Source: ' +
-        stageLabel +
-        ' · ' +
-        (data.archive ? 'Project NBA archive' : 'Sportradar NBA') +
-        '. We divide the opponent’s points allowed per game by the average across all teams and limit the multiplier to 0.85–1.15. We apply it to points and made shots. Other stats stay at season averages. Select a bar to change the opponent. Bars show points allowed above a ' +
-        league.baseline +
-        '-point baseline. Values are rounded for display. This estimate has not been validated and does not account for injuries, minutes or lineup changes.'
-    );
-    const initial = pool.has(featuredPlayers.LAL.id) ? featuredPlayers.LAL.id : options[0].id;
-    selectPlayer(pool.has(playerId) ? playerId : initial);
+      f.opp.replaceChildren(...league.opponents.map((t) => new Option(t.name, t.id)));
+    const initial = data.pool.has(featuredPlayers.LAL.id) ? featuredPlayers.LAL.id : options[0].id;
+    selectPlayer(data.pool.has(playerId) ? playerId : initial);
   };
 }

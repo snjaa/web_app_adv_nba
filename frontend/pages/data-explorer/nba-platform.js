@@ -1193,6 +1193,7 @@ import { accountStore } from '../../js/core/account.js';
   function renderPredict() {
     predictions ??= createPredictions(sections.predict, seasonControls);
     predictions({
+      schedule: () => api('season-schedule', {}, true),
       label: label(),
       archive: usesArchive,
       pending: directoryPending() || waiting('standings'),
