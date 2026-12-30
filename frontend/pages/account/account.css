@@ -76,27 +76,6 @@
   display: flex;
   flex-direction: column;
 }
-#account .fan-identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 24px 0;
-}
-#account .fan-initials {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  aspect-ratio: 1;
-  flex: none;
-  color: white;
-  background: var(--fan-primary);
-  border-radius: 50%;
-  font: 900 25px/1 var(--display);
-  box-shadow:
-    inset 0 0 0 4px var(--surface),
-    0 0 0 2px var(--fan-primary);
-}
-#account .fan-identity label,
 #account .fan-line > :is(div, span) {
   display: grid;
   gap: 5px;
@@ -106,7 +85,6 @@
   font-size: 13px;
   font-weight: 600;
 }
-#account .fan-identity input,
 #account .fan-line select {
   width: 100%;
   min-width: 0;
@@ -116,16 +94,6 @@
   border-radius: 8px;
   border: 1px solid var(--line);
   padding: 11px;
-}
-#account .fan-identity input:read-only {
-  background: transparent;
-  font-weight: 800;
-  font-size: 22px;
-  line-height: 1.3;
-  border: none;
-  padding: 0;
-  border-radius: 0;
-  text-overflow: ellipsis;
 }
 #account .fan-edit {
   padding: 10px;
@@ -293,7 +261,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-#account .fan-plan input {
+#account :is(.fan-plan, .profile-look) input {
   appearance: none;
   flex: none;
   box-sizing: border-box;
@@ -308,17 +276,17 @@
   cursor: pointer;
   margin: 0;
 }
-#account .fan-plan input::after {
+#account :is(.fan-plan, .profile-look) input::after {
   content: '';
   width: 20px;
   height: 20px;
   background: white;
   border-radius: 50%;
 }
-#account .fan-plan input:checked {
+#account :is(.fan-plan, .profile-look) input:checked {
   background: var(--fan-primary);
 }
-[data-theme='dark'] #account .fan-plan input:checked {
+[data-theme='dark'] #account :is(.fan-plan, .profile-look) input:checked {
   box-shadow: 0 0 0 1px var(--team-accent, var(--violet));
 }
 #account .fan-plan .fan-feedback:not(:empty) {
@@ -359,9 +327,6 @@
   font-weight: 700;
   width: max-content;
   max-width: 90vw;
-}
-#account .fan-identity input:not(:read-only) {
-  border-color: var(--focus);
 }
 #account .fan-select {
   display: grid;
@@ -427,7 +392,7 @@
     margin-left: auto;
   }
 }
-#account .fan-plan input:checked::after {
+#account :is(.fan-plan, .profile-look) input:checked::after {
   transform: translateX(18px);
 }
 #account .fan-error {
@@ -517,16 +482,6 @@
   #account .fan-heading {
     gap: 8px;
   }
-  #account .fan-initials {
-    width: 48px;
-    font-size: 19px;
-  }
-  #account .fan-identity {
-    gap: 11px;
-  }
-  #account .fan-identity input:read-only {
-    font-size: 18px;
-  }
   #account .fan-btn {
     font-size: 13px;
     padding-inline: 13px;
@@ -571,8 +526,7 @@
   #account.active .fan-page {
     animation: fan-enter 0.28s ease-out;
   }
-  #account
-    :is(.fan-panel, .fan-ticket, .fan-btn, .fan-initials, .fan-plan input, .fan-identity input) {
+  #account :is(.fan-panel, .fan-ticket, .fan-btn, .fan-plan input) {
     transition:
       background-color 0.27s,
       color 0.22s,
@@ -580,7 +534,7 @@
       box-shadow 0.22s,
       transform 0.2s;
   }
-  #account .fan-plan input::after {
+  #account :is(.fan-plan, .profile-look) input::after {
     transition: transform 0.2s ease-out;
   }
   #account .fan-ball {
@@ -592,9 +546,6 @@
   }
   #account .fan-ball circle {
     transition: fill 0.28s;
-  }
-  #account .fan-identity input:not(:read-only) {
-    animation: fan-edit 0.2s ease-out;
   }
   #account .fan-btn:active:enabled,
   #account [data-delete].holding {
@@ -614,11 +565,5 @@
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-}
-@keyframes fan-edit {
-  from {
-    opacity: 0.55;
-    transform: translateX(-4px);
   }
 }

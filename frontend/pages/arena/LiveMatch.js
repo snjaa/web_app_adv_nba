@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from '../../js/core/runtime.js';
 import { portrait } from './portrait.js';
-import { h, div, field, btn, rivals, title, muted, tag, left } from './ui.js';
+import { h, initials, div, field, btn, rivals, title, muted, tag, left } from './ui.js';
 import { offenses, defenses, clamp } from './model.js';
 import { Broadcast, Score, period } from './Broadcast.js';
 import { Stats, Result, totals, describe } from './MatchStats.js';
@@ -40,7 +40,7 @@ function Intro({ c, r }) {
         h(
           'article',
           { style: { '--kit': colors[i] } },
-          tag('@' + t.user.username),
+          div('a-line', initials(t.user), tag('@' + t.user.username)),
           title(t.kit.name),
           t.roster.slice(0, 5).map((p) => h(Starter, { p, key: p.id })),
           muted(

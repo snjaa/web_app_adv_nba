@@ -129,6 +129,32 @@ test('Social graph, request races, blocks, public profile and spectator policy',
   await s.social('a', 'b', 'decline');
   assert.equal(await s.relation('a', 'b'), 'none');
 });
+test('renames and avatars follow the same coach across requests, friends, search and ranking', async (t) => {
+  const { store } = fixture(t);
+  const avatar = '/avatars/default/bolt.svg';
+  await store.run(
+    'INSERT INTO arena_profiles(id,avatar_path,entered_arena) VALUES(?,?,0)',
+    'a',
+    avatar
+  );
+  assert.equal((await store.board('b', 'Global', 0, 10)).rows.length, 0);
+  await store.run('UPDATE arena_profiles SET entered_arena=1 WHERE id=?', 'a');
+  await store.social('a', 'b', 'add');
+  assert.equal((await store.contacts('b'))[0].avatar, avatar);
+  await store.social('b', 'a', 'accept');
+  await store.run('UPDATE users SET username_key=? WHERE id=?', 'renamed', 'a');
+  for (const u of [
+    (await store.profile('b', 'a')).user,
+    (await store.contacts('b'))[0],
+    (await store.search('b', 'renamed', true))[0],
+    (await store.board('b', 'Friends', 0, 10)).rows[0],
+  ]) {
+    assert.equal(u.id, 'a');
+    assert.equal(u.username, 'renamed');
+    assert.equal(u.avatar, avatar);
+  }
+  assert.equal(await store.relation('a', 'b'), 'friend');
+});
 test('Two authenticated peers, invitation, ready, draft timeout, snapshot recovery and spectator controls', async (t) => {
   const { store, io } = fixture(t);
   let room;

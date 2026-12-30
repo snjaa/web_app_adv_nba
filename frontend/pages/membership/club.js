@@ -1,4 +1,6 @@
 import { icon } from '../../js/components/NavigationIcon.js';
+import { Avatar } from '../../js/components/Avatar.js';
+import { artwork } from '../account/art.js';
 import { beginLoading, busyButton } from '../../js/components/LoadingIndicator.js';
 import { accountStore } from '../../js/core/account.js';
 import { h, createRoot } from '../../js/core/runtime.js';
@@ -9,6 +11,75 @@ import { showDeletionNotice } from '../account/delete-account.js';
   'use strict';
   const $ = (id) => document.getElementById(id);
   let settings;
+  const trigger = $('iq-user'),
+    menu = $('iq-user-panel');
+  const iconRoot = createRoot(trigger),
+    menuRoot = createRoot(menu);
+  function profileAction(id) {
+    if (!id) return go('account');
+    if (document.body.dataset.page === 'account') return document.getElementById(id)?.click();
+    go('account');
+    const show = () => document.getElementById(id)?.click();
+    if (loading) loading.then(show, () => {});
+    else show();
+  }
+  function navbar() {
+    const signed = !!account?.user;
+    document.querySelector('.join-link').hidden = signed;
+    document.querySelector('.login-link').hidden = signed;
+    trigger.hidden = !signed;
+    if (!signed) {
+      iconRoot.render(null);
+      menuRoot.render(null);
+      menu.hidden = true;
+      return;
+    }
+    const u = { ...account.user, ...account.identity },
+      name = u.username || 'My account';
+    const picture = () => h(Avatar, { u, frame: u.frame !== false });
+    const entry = (icon, label, func, cls = '') =>
+      h('button', { type: 'button', onClick: func, className: cls }, artwork(icon), label);
+    iconRoot.render(
+      h(
+        'span',
+        { className: 'profile-trigger' },
+        picture(),
+        h('strong', null, name),
+        icon('down')
+      )
+    );
+    menuRoot.render(
+      h(
+        'div',
+        null,
+        h(
+          'div',
+          { className: 'profile-summary' },
+          picture(),
+          h('strong', null, u.username ? '@' + name : name)
+        ),
+        entry('user', 'My Account', () => profileAction()),
+        entry('camera', 'Change photo', () => profileAction('choose-photo')),
+        entry('exit', 'Sign out', null, 'sign-out')
+      )
+    );
+  }
+  function publish() {
+    const current = accountStore.get();
+    if (account?.user && current.user?.email === account.user.email) {
+      Object.assign(current, {
+        identity: account.identity,
+        user: account.user,
+        profile: account.profile,
+      });
+      navbar();
+    }
+  }
+  function photo(owner, patch) {
+    if (owner !== account) return;
+    Object.assign(owner.identity, patch);
+    publish();
+  }
   let account = null,
     loading = null;
   function go(id) {
@@ -64,6 +135,7 @@ import { showDeletionNotice } from '../account/delete-account.js';
         data = await r.json();
         if (!r.ok) throw Error(data.error || 'Account connection temporarily unavailable.');
       }
+      if (data.user) data.identity ??= { avatar: null, frame: true };
       account = data;
       for (const id of ['login', 'signup']) {
         const root = $(id),
@@ -80,16 +152,7 @@ import { showDeletionNotice } from '../account/delete-account.js';
         }
         root.querySelector('.club-status').textContent = '';
       }
-      if (data.user) {
-        const b = document.querySelector('.join-link');
-        const label = document.createElement('span');
-        label.textContent = 'My account';
-        b.dataset.nav = 'account';
-        b.replaceChildren(icon('account'), label);
-        if (document.body.dataset.page === 'account') b.setAttribute('aria-current', 'page');
-        b.onclick = () => go('account');
-        document.querySelector('.login-link').hidden = true;
-      }
+      navbar();
       renderAccount();
       return data;
     })();
@@ -122,8 +185,11 @@ import { showDeletionNotice } from '../account/delete-account.js';
         const profile = { ...owner.profile, ...changes };
         const result = await request('/api/account', profile);
         if (result?.ok !== true) throw Error('Unable to save.');
+        if (owner !== account) return;
         owner.profile = { favoriteTeam: profile.favoriteTeam, proInterest: profile.proInterest };
         if (typeof result.username === 'string') owner.user.username = result.username;
+        if (result.displayName) owner.identity.displayName = result.displayName;
+        publish();
         if (changes.proInterest !== undefined) {
           try {
             sessionStorage.removeItem('court-pro-intent');
@@ -146,7 +212,7 @@ import { showDeletionNotice } from '../account/delete-account.js';
     }
     root.replaceChildren();
     settings = createRoot(root);
-    settings.render(h(AccountPage, { account, save, go }));
+    settings.render(h(AccountPage, { account, save, go, photo }));
   }
   const original = window.navigate;
   window.navigate = (id) => {

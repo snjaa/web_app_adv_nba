@@ -2,6 +2,7 @@ import {
   div,
   h,
   initials,
+  matchupFaces,
   tag,
   text,
   title,
@@ -148,6 +149,7 @@ export function historyList(rows, c) {
           'a-line',
           div(
             'a-grow',
+            matchupFaces(m),
             h('strong', null, m.names.join('  vs  ')),
             muted(when(m.finished) + ' · ' + m.format + (m.ranked ? ' · Ranked' : ''))
           ),

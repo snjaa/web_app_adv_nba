@@ -20,6 +20,9 @@ export function useFriendSearch(c, visible) {
       set(empty);
     } else if (visible && value && result.phase === 'idle') search(value);
   }, [visible]);
+  useEffect(() => {
+    if (visible && value && result.phase === 'done') search(value, result.exact);
+  }, [c.identityVersion]);
   function search(raw, exact = false) {
     stop();
     const term = normalize(raw);

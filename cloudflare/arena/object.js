@@ -91,7 +91,7 @@ export class ArenaObject {
       return new Response(null);
     }
     if (url.pathname === '/refresh') {
-      await actor.run((a) => a.refresh());
+      await actor.run((a) => a.refresh(undefined, url.searchParams.has('profile')));
       return new Response(null);
     }
     const auth = new Request('https://arena.internal/', {

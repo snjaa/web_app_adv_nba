@@ -1,4 +1,4 @@
-import { Store, check, gameSettings } from './store.js';
+import { matchSQL, Store, check, gameSettings } from './store.js';
 import { validateTeam, resolvePreset } from './ratings.js';
 
 export class Hub {
@@ -26,7 +26,7 @@ export class Hub {
   }
   async connect(client) {
     await this.db.run(
-      'INSERT OR IGNORE INTO arena_profiles(id) SELECT id FROM users WHERE id=?',
+      'INSERT INTO arena_profiles(id) SELECT id FROM users WHERE id=? ON CONFLICT(id) DO UPDATE SET entered_arena=1 WHERE entered_arena=0',
       client.id
     );
     await this.changed(client.id);
@@ -46,13 +46,11 @@ export class Hub {
       await this.changed(id);
     }
   }
-  async refresh(only) {
+  async refresh(only, profileChange = false) {
     const db = this.db;
     const clients = this.io.clients().filter((c) => !only || only.has(c.id));
     if (!clients.length) return;
-    const rooms = await db.all(
-      'SELECT m.*,u.username_key first_name,v.username_key second_name FROM arena_matches m JOIN users u ON m.a=u.id JOIN users v ON m.b=v.id WHERE m.finished IS NULL'
-    );
+    const rooms = await db.all(matchSQL + ' WHERE m.finished IS NULL');
     const active = new Map(
       rooms.flatMap((m) => [
         [m.a, m],
@@ -97,6 +95,7 @@ export class Hub {
         : [];
       const msg = {
         type: 'home',
+        profileChange,
         time: Date.now(),
         me,
         people,
@@ -106,6 +105,7 @@ export class Hub {
         place,
         live,
         room: active.get(id)?.id,
+        matchup: active.has(id) ? db.summary(active.get(id), false) : undefined,
         queue: this.queue.get(id)?.format,
       };
       for (const c of clients) if (c.id === id) c.send(msg);
@@ -223,6 +223,12 @@ export class Hub {
       check(row?.replay && (await db.visible(row, id)), 'Replay unavailable.');
       const archive = await this.io.read(row.replay);
       check(archive, 'Replay unavailable.');
+      archive.teams.forEach((team, i) =>
+        Object.assign(team.user, {
+          username: i ? row.second_name : row.first_name,
+          avatar: i ? row.second_avatar : row.first_avatar,
+        })
+      );
       return c.send({ type: 'replay', room: archive, side: [row.a, row.b].indexOf(id) });
     } else if (action === 'watching') {
       if (m.id) {

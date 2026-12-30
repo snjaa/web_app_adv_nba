@@ -112,6 +112,7 @@ try {
     const finish = busyButton(button, 'Signing out…');
     try {
       await auth.signOut();
+      accountStore.set({ user: null });
       history.replaceState(null, '', '/#dashboard');
       location.reload();
     } catch (error) {

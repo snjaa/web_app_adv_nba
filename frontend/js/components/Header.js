@@ -62,7 +62,15 @@ export function Header() {
       nav(['membership', 'Free + Pro'], 'club-link'),
       trigger('iq-customize', 'Customize appearance', icon('customize')),
       nav(['login', 'Log in'], 'login-link'),
-      nav(['signup', 'Sign up'], 'join-link')
+      nav(['signup', 'Sign up'], 'join-link'),
+      h('button', {
+        id: 'iq-user',
+        type: 'button',
+        'aria-label': 'Account menu',
+        'aria-controls': 'iq-user-panel',
+        'aria-expanded': false,
+        hidden: true,
+      })
     ),
     h(
       'div',
@@ -76,6 +84,13 @@ export function Header() {
       ...extra.map((item) => nav(item)),
       h('button', { className: 'guide-open' }, icon('glossary'), 'Glossary')
     ),
+    h('div', {
+      id: 'iq-user-panel',
+      role: 'group',
+      'aria-label': 'Account',
+      className: 'iq-popup',
+      hidden: true,
+    }),
     h(ThemePopover)
   );
 }

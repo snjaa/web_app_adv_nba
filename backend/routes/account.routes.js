@@ -2,9 +2,11 @@ import { syncArenaUsers } from '../arena/local.js';
 import { json, readJsonBody } from '../utils/http.js';
 import { defaultPreferences } from '../validators/preferences.js';
 import { validProfile } from '../validators/profile.js';
-import { tooManyAttempts } from '../middleware/rate-limit.js';
+import { tooManyAttempts, tooManyNBARequests } from '../middleware/rate-limit.js';
 import { revokeUserSessions } from '../services/session.service.js';
-import { deleteUser, saveProfile } from '../services/users.service.js';
+import { discard } from './avatar.routes.js';
+import { validUsername, usernameKey } from '../../frontend/js/core/signup-rules.js';
+import { deleteUser, saveProfile, findByIdentity } from '../services/users.service.js';
 
 // GET /api/account  -> current user + profile (null when signed out)
 // POST /api/account -> update profile
@@ -18,8 +20,21 @@ export async function accountRoutes({ url, req, res, user }) {
       json(res, { error: 'Please sign in.' }, 401);
     } else {
       syncArenaUsers();
+      await discard(user.avatar);
       await revokeUserSessions(user.id, res);
       json(res, { ok: true });
+    }
+    return true;
+  }
+  if (req.method === 'GET' && url.searchParams.has('username')) {
+    const name = url.searchParams.get('username');
+    if (!user) json(res, { error: 'Please sign in.' }, 401);
+    else if (!validUsername(name)) json(res, { error: 'Invalid username.' }, 400);
+    else if (tooManyNBARequests('check-name:' + user.id))
+      json(res, { error: 'Try again in one minute.' }, 429);
+    else {
+      const hit = await findByIdentity({ username: usernameKey(name) });
+      json(res, { available: !hit || hit.id === user.id });
     }
     return true;
   }
@@ -27,6 +42,13 @@ export async function accountRoutes({ url, req, res, user }) {
     json(res, {
       user: user
         ? { username: user.usernameKey ?? null, email: user.email, phone: user.phone ?? null }
+        : null,
+      identity: user
+        ? {
+            avatar: user.avatar ?? null,
+            frame: user.frame !== false,
+            displayName: user.displayName ?? null,
+          }
         : null,
       preferences: user ? user.preferences || defaultPreferences() : null,
       profile: user
@@ -53,7 +75,7 @@ export async function accountRoutes({ url, req, res, user }) {
       return true;
     }
     syncArenaUsers();
-    json(res, { ok: true, username: user.usernameKey ?? null });
+    json(res, { ok: true, username: user.usernameKey ?? null, displayName: user.displayName });
     return true;
   }
   return false;

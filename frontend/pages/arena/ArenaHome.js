@@ -10,6 +10,7 @@ import {
   title,
   text,
   initials,
+  matchupFaces,
   tag,
   record,
   badge,
@@ -151,6 +152,7 @@ function Page({ c }) {
         c.home.live.map((m) =>
           div(
             'a-line',
+            matchupFaces(m),
             h('strong', null, m.names.join(' vs ')),
             tag(m.format),
             btn('Spectate', () => c.watch(m.id), 'solid')
@@ -215,6 +217,18 @@ export function mount(container) {
     resumeQueue,
     recovering = false;
   const draw = () => {
+    // Room state can predate a rename. Use the latest public identities for
+    // the same matchup, keeping seats, scores and the simulation untouched.
+    if (c.room && c.home) {
+      const matchup = [c.home.matchup, ...c.home.live, ...c.home.recent].find(
+        (item) => item?.id === c.room.id
+      );
+      if (matchup?.avatars)
+        c.room.teams.forEach(({ user }, i) => {
+          user.username = matchup.names[i];
+          user.avatar = matchup.avatars[i];
+        });
+    }
     if (alive) root.render(h(Page, { c }));
   };
   const sound = soundDesk();
@@ -333,6 +347,12 @@ export function mount(container) {
       case 'home': {
         const previous = c.home?.room;
         c.home = m;
+        if (m.profileChange) {
+          c.identityVersion = (c.identityVersion || 0) + 1;
+          if (c.tab === 'Leaderboard') c.send('board', { scope: c.scope, page: c.list.page || 0 });
+          if (c.tab === 'Match History') c.send('history', { to: c.owner, page: c.list.page || 0 });
+          if (c.tab === 'Profile' && c.detail) c.send('profile', { to: c.detail.user.id });
+        }
         if (resumeQueue) {
           if (!m.room && !m.queue) c.send('queue', { settings: { format: resumeQueue } });
           resumeQueue = null;

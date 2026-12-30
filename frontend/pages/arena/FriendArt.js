@@ -1,3 +1,4 @@
+import { Avatar as Portrait } from '../../js/components/Avatar.js';
 import { h, useMemo, useEffect } from '../../js/core/runtime.js';
 import { icon } from '../../js/components/NavigationIcon.js';
 import { teams, rgb, contrast, readable, generateTheme } from '../../js/core/theme.js';
@@ -73,41 +74,13 @@ export function HeaderArt() {
   );
 }
 
-function jersey(id) {
-  const art = svg(
-    '0 0 60 60',
-    `
-    <circle r="30" cx="30" cy="30" fill="var(--fr-jersey-bg)"/>
-    <g transform="rotate(-7 30 30)">
-      <path d="M24 10q6 3 12 0v13H24" fill="#152b32"/>
-      <path d="M24 10Q30 23 36 10L43 13Q41 23 47 25L45 48Q30 52 15 48L13 25Q19 23 17 13Z" fill="var(--fr-shirt)"/>
-      <path d="M22 11Q30 27 38 11M19 13Q20 24 13 27M41 13Q40 24 47 27M15 45Q30 49 45 45" fill="none" stroke="var(--fr-trim)" stroke-width="1.6"/>
-      <path d="M14 27l4 2 1 19-4-1ZM46 27l-4 2-1 19 4-1Z" fill="#0d2138" opacity=".17"/>
-      <text x="30" y="41" text-anchor="middle" font-size="22" font-weight="900" fill="var(--fr-trim)"></text>
-    </g>`
-  );
-  let hash = 0;
-  for (const ch of id) hash = (hash * 31 + ch.codePointAt(0)) % 997;
-  art.querySelector('text').textContent = hash % 100;
-  art.dataset.jersey = hash % 4;
-  return art;
-}
 export function Avatar({ u }) {
-  const fallback = useMemo(() => jersey(u.id), [u.id]);
-  const photo = /^\/avatars\/[\w-]+\.(?:webp|png|jpe?g|avif)$/i.test(u.avatar);
-  const online = u.activity && u.activity !== 'Offline';
   return h(
     'span',
     { className: 'fr-avatar' },
-    fallback,
-    photo &&
-      h('img', {
-        key: u.avatar,
-        alt: '',
-        src: u.avatar,
-        loading: 'lazy',
-        onError: (e) => (e.target.hidden = true),
-      }),
-    online && h('i', { title: u.activity, 'aria-label': u.activity, role: 'img' })
+    h(Portrait, { u }),
+    u.activity &&
+      u.activity !== 'Offline' &&
+      h('i', { title: u.activity, 'aria-label': u.activity, role: 'img' })
   );
 }

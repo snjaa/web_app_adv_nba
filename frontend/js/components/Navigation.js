@@ -38,6 +38,7 @@ export function mountNavigation() {
     nav = header.querySelector('.iq-tabs');
   const move = indicator(nav),
     button = header.querySelector('#iq-customize'),
+    user = header.querySelector('#iq-user'),
     more = header.querySelector('#iq-explore');
   const panelOf = (b) => document.getElementById(b.getAttribute('aria-controls'));
   const theme = panelOf(button),
@@ -105,12 +106,12 @@ export function mountNavigation() {
     if (b === button) prepare();
     position();
     const target =
-      b === more
+      b !== button
         ? Array.from(panel.querySelectorAll('button')).at(focusLast ? -1 : 0)
         : panel.querySelector('.iq-dismiss');
     target.focus({ preventScroll: true });
   }
-  for (const b of [button, more]) {
+  for (const b of [button, more, user]) {
     on(b, 'click', () => (trigger === b ? close() : open(b)));
     on(b, 'keydown', (e) => {
       if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
@@ -144,8 +145,8 @@ export function mountNavigation() {
       close();
       return;
     }
-    if (trigger !== more) return;
-    const items = Array.from(menu.querySelectorAll('button')),
+    if (trigger === button) return;
+    const items = Array.from(panelOf(trigger).querySelectorAll('button')),
       i = items.indexOf(document.activeElement);
     const n = {
       ArrowDown: (i + 1) % items.length,
@@ -157,6 +158,9 @@ export function mountNavigation() {
       e.preventDefault();
       items[n].focus();
     }
+  });
+  on(panelOf(user), 'click', (event) => {
+    if (trigger === user && event.target.closest('button')) close(false);
   });
   on(menu, 'click', (e) => {
     if (e.target.closest('button')) close();

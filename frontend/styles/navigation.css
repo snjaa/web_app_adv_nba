@@ -149,11 +149,11 @@ html[data-team-theme='true'] body .app > .side.masthead {
 html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
   color: var(--marker);
 }
-#iq-explore .iq-down {
+:is(#iq-explore, #iq-user) .iq-down {
   width: 15px;
   margin-left: -4px;
 }
-#iq-explore[aria-expanded='true'] .iq-down {
+:is(#iq-explore, #iq-user)[aria-expanded='true'] .iq-down {
   transform: rotate(180deg);
 }
 .iq-actions {
@@ -284,7 +284,8 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     transform: none;
   }
 }
-#iq-explore-panel {
+#iq-explore-panel,
+#iq-user-panel {
   width: min(260px, calc(100vw - 20px));
   padding: 7px;
   & button {
@@ -295,7 +296,7 @@ html:not([data-team-theme='true']) .side.masthead .iq-tabs [aria-current] {
     gap: 13px;
     font-weight: 700;
   }
-  & button .iq-icon {
+  & button:not(.sign-out) > svg {
     color: var(--violet);
   }
   & [aria-current] {

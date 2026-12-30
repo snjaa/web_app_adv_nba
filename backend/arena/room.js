@@ -17,14 +17,14 @@ export class GameRoom {
       const settings = JSON.parse(row.settings),
         teams = [];
       for (const id of [row.a, row.b]) {
-        const { team, id: uid, username, rating } = await this.db.user(id);
+        const { team, id: uid, username, rating, avatar } = await this.db.user(id);
         const { presets, active, ...kit } = team;
         const roster =
           settings.format === 'My Team'
             ? resolvePreset(team, this.io.players, settings.bench)
             : Array(5 + settings.bench).fill(null);
         teams.push({
-          user: { id: uid, username, rating },
+          user: { id: uid, username, rating, avatar },
           kit,
           roster,
           ready: false,

@@ -1,14 +1,12 @@
 import { h, useEffect, useMemo, useRef, useState } from '../../js/core/runtime.js';
 import { preferences, selectedTeam, teams } from '../../js/core/theme.js';
-import { validUsername } from '../../js/core/signup-rules.js';
+import { Banner, Photos, Appearance, usePhoto, glyph as icon } from './Photo.js';
+import { request } from '../../js/services/api.js';
+import { validUsername, usernameKey } from '../../js/core/signup-rules.js';
 import { HoldToDelete } from '../../js/components/HoldToDelete.js';
 import { deleteAccount } from './delete-account.js';
 import { artwork } from './art.js';
 
-function Icon({ name }) {
-  return useMemo(() => artwork(name), [name]);
-}
-const icon = (name) => h(Icon, { name });
 function Feedback({ message, error }) {
   return h(
     'span',
@@ -32,7 +30,7 @@ function TeamSelect({ value, onChange, disabled }) {
       [...teams.values()].map((team) =>
         h(
           'option',
-          { value: team.alias, key: team.alias },
+          { value: team.alias, key: team.alias, style: { '--club': team.primary } },
           CSS.supports('appearance', 'base-select') && logo(team),
           team.name
         )
@@ -62,37 +60,174 @@ function TeamSelect({ value, onChange, disabled }) {
     )
   );
 }
-function Profile({ account, save, busy, setBusy }) {
-  const [username, setUsername] = useState(account.user.username || '');
-  const [team, setTeam] = useState(account.profile?.favoriteTeam || '');
-  const [editing, setEditing] = useState(false);
-  const [feedback, setFeedback] = useState({});
-  const input = useRef();
+
+function EditProfile({ account, save, busy, setBusy, close }) {
+  const dialog = useRef();
+  const old = account.user.username || '',
+    initial = account.identity.displayName || '';
+  const [name, rename] = useState(old),
+    [display, show] = useState(initial);
+  const [check, checkName] = useState(null),
+    [error, report] = useState('');
+  const changed = usernameKey(name) !== old;
+  const valid = validUsername(name),
+    available = check?.name === name && check.available;
+  const full = display.trim() || name;
+  const readable = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'-]{0,59}$/u.test(full);
+  const ready = valid && readable && (changed ? available : full !== initial) && !busy;
   useEffect(() => {
-    if (editing) {
-      input.current.focus();
-      input.current.select();
+    const el = dialog.current;
+    el.showModal();
+    el.querySelector('input').select();
+    return () => el.close();
+  }, []);
+  useEffect(() => {
+    if (!valid || !changed) return;
+    const controller = new AbortController();
+    const id = setTimeout(async () => {
+      try {
+        const result = await request(
+          '/api/account?username=' + encodeURIComponent(name),
+          undefined,
+          { signal: controller.signal }
+        );
+        if (!controller.signal.aborted) checkName({ name, available: result.available });
+      } catch {
+        if (!controller.signal.aborted)
+          checkName({ name, error: 'Unable to check availability. Try again.' });
+      }
+    }, 350);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
+  }, [name, changed, valid]);
+  const status = !valid
+    ? 'Use 1–60 letters or numbers.'
+    : !changed
+      ? 'Current username'
+      : check?.name !== name
+        ? 'Checking availability…'
+        : check.error || (available ? 'Username available' : 'Username already taken');
+  const invalid = !valid || (changed && check?.name === name && !available);
+  async function submit(e) {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy('profile');
+    try {
+      await save({ username: name, displayName: full });
+      close(changed ? 'Username successfully updated.' : 'Profile updated.');
+    } catch (e) {
+      report(e.message);
+    } finally {
+      setBusy('');
     }
-  }, [editing]);
-  function cancelEdit() {
-    setUsername(account.user.username || '');
-    setEditing(false);
-    setFeedback({});
   }
+  return h(
+    'dialog',
+    {
+      ref: dialog,
+      className: 'profile-modal edit-user',
+      'aria-label': 'Edit profile',
+      onCancel: (e) => {
+        e.preventDefault();
+        if (!busy) close();
+      },
+    },
+    h(
+      'form',
+      { onSubmit: submit },
+      h('h2', null, 'Edit profile'),
+      h('p', null, old ? 'Current username @' + old : 'Choose your username'),
+      h(
+        'label',
+        null,
+        'Username',
+        h(
+          'span',
+          null,
+          '@',
+          h('input', {
+            id: 'account-username',
+            autoComplete: 'username',
+            maxLength: 60,
+            value: name,
+            disabled: !!busy,
+            onInput: (e) => {
+              if (usernameKey(display) === usernameKey(name)) show(e.target.value);
+              rename(e.target.value);
+              checkName(null);
+              report('');
+            },
+          }),
+          Array.from(name).length + '/60'
+        )
+      ),
+      h(
+        'small',
+        {
+          className: invalid ? 'fan-error' : changed && available ? 'profile-ok' : '',
+          role: 'status',
+        },
+        invalid ? icon('alert') : changed && available && icon('check'),
+        status
+      ),
+      h(
+        'label',
+        null,
+        'Display name',
+        h(
+          'span',
+          null,
+          h('input', {
+            autoComplete: 'name',
+            maxLength: 60,
+            value: display,
+            placeholder: name,
+            disabled: !!busy,
+            onInput: (e) => {
+              show(e.target.value);
+              report('');
+            },
+          })
+        )
+      ),
+      !readable &&
+        h(
+          'small',
+          { className: 'fan-error' },
+          'Start with a letter or number. Use letters, numbers, spaces, periods, hyphens or apostrophes.'
+        ),
+      error && h('small', { role: 'alert', className: 'fan-error' }, icon('alert'), error),
+      h(
+        'div',
+        { className: 'profile-actions' },
+        h(
+          'button',
+          { type: 'button', className: 'fan-btn', disabled: !!busy, onClick: () => close() },
+          'Cancel'
+        ),
+        h(
+          'button',
+          { type: 'submit', className: 'fan-btn fan-fill', disabled: !ready },
+          icon('save'),
+          busy ? 'Saving…' : 'Save changes'
+        )
+      )
+    )
+  );
+}
+function Profile({ account, save, busy, setBusy, edit }) {
+  const [team, setTeam] = useState(account.profile?.favoriteTeam || '');
+  const [feedback, setFeedback] = useState({});
+  const dirty = team !== (account.profile?.favoriteTeam || '');
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
-    if (editing && !validUsername(username)) {
-      setFeedback({ error: true, message: 'Use 1–60 letters or numbers for your username.' });
-      input.current.focus();
-      return;
-    }
-    setBusy('profile');
+    if (busy || !dirty) return;
+    setBusy('team');
     setFeedback({});
     try {
-      await save({ favoriteTeam: team, ...(editing ? { username } : {}) });
-      setUsername(account.user.username || '');
-      setEditing(false);
+      await save({ favoriteTeam: team });
       setFeedback({ message: 'Changes saved.' });
     } catch (error) {
       setFeedback({ error: true, message: error.message });
@@ -115,40 +250,17 @@ function Profile({ account, save, busy, setBusy }) {
   return h(
     'form',
     { className: 'fan-panel fan-profile', onSubmit: submit },
-    h('h2', null, 'Profile'),
+
+    h('h2', null, 'Profile information'),
     h(
       'div',
-      { className: 'fan-identity' },
+      { className: 'fan-line' },
+      icon('user'),
       h(
-        'span',
-        { className: 'fan-initials', 'aria-hidden': 'true' },
-        Array.from(account.user.username || account.user.email || '?')
-          .slice(0, 2)
-          .join('')
-          .toUpperCase()
-      ),
-      h(
-        'label',
+        'div',
         null,
         'Username',
-        h('input', {
-          ref: input,
-          name: 'username',
-          id: 'account-username',
-          autoComplete: 'username',
-          maxLength: 60,
-          readOnly: !editing,
-          disabled: busy === 'profile',
-          placeholder: 'Not provided',
-          value: username,
-          onInput: (e) => {
-            setUsername(e.target.value);
-            setFeedback({});
-          },
-          onKeyDown: (e) => {
-            if (e.key === 'Escape') cancelEdit();
-          },
-        })
+        h('strong', null, account.user.username ? '@' + account.user.username : 'Not provided')
       ),
       h(
         'button',
@@ -156,23 +268,17 @@ function Profile({ account, save, busy, setBusy }) {
           type: 'button',
           className: 'fan-btn fan-edit',
           disabled: !!busy,
-          'aria-label': editing ? 'Cancel username edit' : 'Edit username',
-          onClick: () => {
-            if (editing) cancelEdit();
-            else {
-              setEditing(true);
-              setFeedback({});
-            }
-          },
+          'aria-label': 'Edit username',
+          onClick: edit,
         },
-        icon(editing ? 'cancel' : 'edit')
+        icon('edit')
       )
     ),
     row('email', 'Email'),
     row('phone', 'Mobile number'),
     h(TeamSelect, {
       value: team,
-      disabled: busy === 'profile',
+      disabled: busy === 'team',
       onChange: (e) => {
         setTeam(e.target.value);
         setFeedback({});
@@ -183,8 +289,9 @@ function Profile({ account, save, busy, setBusy }) {
       { className: 'fan-save' },
       h(
         'button',
-        { className: 'fan-btn fan-fill', type: 'submit', disabled: !!busy },
-        busy === 'profile' ? 'Saving…' : 'Save changes'
+        { className: 'fan-btn fan-fill', type: 'submit', disabled: !!busy || !dirty },
+        icon('save'),
+        busy === 'team' ? 'Saving…' : 'Save changes'
       ),
       h(Feedback, feedback)
     )
@@ -228,7 +335,7 @@ function Basketball() {
   return ball;
 }
 
-function Courtside({ account }) {
+function usePrefs(account) {
   const read = () => window.CourtPersonal?.favorites() || preferences(account.preferences);
   const [prefs, setPrefs] = useState(read);
   useEffect(() => {
@@ -236,6 +343,9 @@ function Courtside({ account }) {
     window.addEventListener('court-preferences', sync);
     return () => window.removeEventListener('court-preferences', sync);
   }, []);
+  return prefs;
+}
+function Courtside({ prefs }) {
   const team = selectedTeam(prefs);
   const theme = team
     ? team.name + ' colors'
@@ -302,7 +412,7 @@ function Membership({ account, go, save, busy, setBusy }) {
     h(
       'div',
       { className: 'fan-between' },
-      h('h2', null, 'Membership'),
+      h('h2', null, icon('crown'), 'Membership'),
       h(
         'button',
         { type: 'button', className: 'fan-link', onClick: () => go('membership') },
@@ -328,9 +438,30 @@ function Membership({ account, go, save, busy, setBusy }) {
   );
 }
 
-export function AccountPage({ account, save, go }) {
+export function AccountPage({ account, save, go, photo }) {
   const [busy, setBusy] = useState('');
-  const props = { account, save, go, busy, setBusy };
+  const [editing, edit] = useState(false),
+    [notice, notify] = useState('');
+  const props = {
+    account,
+    save,
+    go,
+    photo,
+    busy,
+    setBusy,
+    edit: () => {
+      notify('');
+      edit(true);
+    },
+  };
+  const pictures = usePhoto(props),
+    prefs = usePrefs(account);
+  useEffect(() => {
+    if (notice) {
+      const id = setTimeout(() => notify(''), 3500);
+      return () => clearTimeout(id);
+    }
+  }, [notice]);
   const trash = useMemo(() => artwork('trash'), []);
   return h(
     'div',
@@ -346,11 +477,14 @@ export function AccountPage({ account, save, go }) {
         'Sign out'
       )
     ),
+    h(Banner, { ...pictures, prefs, edit: props.edit }),
     h(
       'div',
       { className: 'fan-grid' },
+      h(Photos, pictures),
+      h(Appearance, { ...pictures, prefs }),
       h(Profile, props),
-      h('div', { className: 'fan-right' }, h(Courtside, { account }), h(Membership, props))
+      h('div', { className: 'fan-right' }, h(Courtside, { prefs }), h(Membership, props))
     ),
     h(
       'section',
@@ -362,6 +496,15 @@ export function AccountPage({ account, save, go }) {
         h('p', null, 'Permanently remove your profile, favorites and preferences.')
       ),
       h(HoldToDelete, { icon: trash, onComplete: deleteAccount, disabled: !!busy })
-    )
+    ),
+    notice && h('div', { className: 'photo-saved', role: 'status' }, icon('check'), notice),
+    editing &&
+      h(EditProfile, {
+        ...props,
+        close: (message) => {
+          edit(false);
+          notify(message || '');
+        },
+      })
   );
 }

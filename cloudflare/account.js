@@ -1,3 +1,4 @@
+import { changeAvatar, available, cleanup } from './avatar.js';
 import { signupSMS } from '../backend/services/signup-sms.js';
 import { usernameKey } from '../frontend/js/core/signup-rules.js';
 import { recoverAccount } from '../backend/services/recovery.service.js';
@@ -137,6 +138,9 @@ async function auth(request, url, env, body) {
 }
 
 export async function accountAPI(request, url, env) {
+  if (url.pathname === '/api/avatar') {
+    return changeAvatar(request, url, env, await currentUser(request, env.DB), privateJSON, jsonObject);
+  }
   const isAccount = url.pathname === '/api/account';
   const isAuth = url.pathname === '/api/auth';
   const deleting = isAccount && request.method === 'DELETE';
@@ -158,12 +162,14 @@ export async function accountAPI(request, url, env) {
       if (!token) return privateJSON({ error: 'Please sign in.' }, 401);
       // Resolve the session inside the delete so expiry, logout and duplicate
       // requests cannot race a separate lookup. sessions.user_id cascades.
+      const owner = await currentUser(request, env.DB);
       const result = await env.DB.prepare(`
         DELETE FROM users WHERE id = (
           SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?
         )
       `).bind(tokenHash(token), Date.now()).run();
       if (!result.meta.changes) return privateJSON({ error: 'Please sign in.' }, 401);
+      if (owner) await cleanup(env, owner.id).catch(() => console.error('Avatar cleanup queued'));
       return privateJSON({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
     body = await jsonObject(request);
@@ -173,6 +179,14 @@ export async function accountAPI(request, url, env) {
 
   const user = await currentUser(request, env.DB);
   if (isAccount && request.method === 'GET') {
+    if (url.searchParams.has('username')) {
+      return available(env, user, url.searchParams.get('username'), privateJSON);
+    }
+    const identity = user && await env.DB.prepare(`
+      SELECT u.display_name AS displayName, u.avatar_frame AS frame, p.avatar_path AS avatar
+      FROM users u LEFT JOIN arena_profiles p ON p.id=u.id WHERE u.id=?
+    `).bind(user.id).first();
+    if (identity) identity.frame = !!identity.frame;
     const profile = user && {
       favoriteTeam: user.favorite_team,
       proInterest: Boolean(user.pro_interest),
@@ -180,21 +194,21 @@ export async function accountAPI(request, url, env) {
     return privateJSON({
       user: user && { username: user.username_key, email: user.email, phone: user.phone },
       preferences: user ? (user.preferences ? JSON.parse(user.preferences) : defaultPreferences()) : null,
-      profile, plan: 'free', signIn: '/#login', signOut: '/#account',
+      identity, profile, plan: 'free', signIn: '/#login', signOut: '/#account',
     });
   }
 
   if (!user) return privateJSON({ error: 'Please sign in.' }, 401);
   if (isAccount) {
     if (!validProfile(body)) return privateJSON({ error: 'Invalid profile' }, 400);
-    if (body.username !== undefined) {
-      const key = usernameKey(body.username);
+    if (body.username !== undefined || body.displayName !== undefined) {
+      const key = body.username === undefined ? user.username_key : usernameKey(body.username);
       const update = await env.DB.prepare(`
         UPDATE OR IGNORE users SET username_key = ?, display_name = ?, favorite_team = ?, pro_interest = ?
         WHERE id = ?
-      `).bind(key, body.username, body.favoriteTeam, Number(body.proInterest), user.id).run();
+      `).bind(key, body.displayName ?? body.username, body.favoriteTeam, Number(body.proInterest), user.id).run();
       if (!update.meta.changes) return privateJSON({ error: 'That username is already taken.' }, 409);
-      return privateJSON({ ok: true, username: key });
+      return privateJSON({ ok: true, username: key, displayName: body.displayName ?? body.username });
     }
     const values = [body.favoriteTeam, Number(body.proInterest)];
     await env.DB.prepare(`

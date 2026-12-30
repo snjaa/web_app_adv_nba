@@ -22,14 +22,27 @@ export async function initUsers() {
 
 // Serialize removals with updates. Publish a removal only after the atomic rename
 // succeeds, so a failed write remains retryable and a queued save cannot undo it.
-function persist(remove = null) {
+export async function updatePhoto(user, patch) {
+  return persist(null, { user, patch });
+}
+function persist(remove = null, photo = null) {
   disk = disk
     .catch(() => {})
     .then(async () => {
       if (remove && !users.includes(remove)) return false;
-      const text = JSON.stringify(remove ? users.filter((u) => u !== remove) : users);
+      if (photo && !users.includes(photo.user)) throw Error('Account unavailable.');
+      const text = JSON.stringify(
+        users
+          .filter((u) => u !== remove)
+          .map((u) => (u === photo?.user ? { ...u, ...photo.patch } : u))
+      );
       await writeFile(resolve(dataDir, 'users.tmp'), text, { mode: 0o600 });
       await rename(resolve(dataDir, 'users.tmp'), resolve(dataDir, 'users.json'));
+      if (photo) {
+        const old = photo.user.avatar;
+        Object.assign(photo.user, photo.patch);
+        return old;
+      }
       if (remove) users.splice(users.indexOf(remove), 1);
       return true;
     });
@@ -81,6 +94,7 @@ export async function saveProfile(user, p) {
     user.usernameKey = key;
     user.displayName = p.username;
   }
+  if (p.displayName !== undefined) user.displayName = p.displayName;
   user.profile = { favoriteTeam: p.favoriteTeam, proInterest: p.proInterest };
   await persist();
   return true;
@@ -102,5 +116,6 @@ export const arenaUsers = () =>
     id: u.id,
     username: u.usernameKey ?? null,
     displayName: u.displayName || u.usernameKey || null,
+    avatar: u.avatar ?? null,
     favorite: u.profile?.favoriteTeam || '',
   }));

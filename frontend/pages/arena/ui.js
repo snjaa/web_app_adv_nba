@@ -1,3 +1,4 @@
+import { Avatar } from '../../js/components/Avatar.js';
 import { h } from '../../js/core/runtime.js';
 import { contrast, teams } from '../../js/core/theme.js';
 import { tier, ranks } from './model.js';
@@ -33,8 +34,13 @@ export const input = (name, value, change, type = 'text', maxLength = 30) =>
     name,
     h('input', { type, value, maxLength, onInput: (e) => change(e.target.value) })
   );
-export const initials = (u) =>
-  text('span', Array.from(u.username).slice(0, 2).join('').toUpperCase(), 'a-face');
+export const initials = (u) => h(Avatar, { u, className: 'a-face' });
+export const matchupFaces = (m) =>
+  h(
+    'span',
+    { className: 'match-faces' },
+    m.names.map((username, i) => initials({ username, avatar: m.avatars?.[i] }))
+  );
 export function badge(r) {
   const t = tier(r),
     el = document.createElement('span');

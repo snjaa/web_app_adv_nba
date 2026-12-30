@@ -1,3 +1,4 @@
+import { photo } from './avatar.js';
 export { ArenaObject } from './arena/object.js';
 import { arenaSocket, cleanArchives } from './arena/object.js';
 import { accountAPI, currentUser, privateJSON } from './account.js';
@@ -32,13 +33,25 @@ export default {
     const url = new URL(request.url);
     const image = imagePath.exec(url.pathname);
     try {
+      if (url.pathname.startsWith('/avatars/')) return await photo(request, url.pathname, env);
+      // Versioned photos must always go through the current profile check.
+      if (image?.[1].startsWith('avatars/')) return new Response(null, { status: 404 });
       if (image) return await imageResponse(request, image[1], env.IMAGES);
       switch (url.pathname) {
         case '/api/arena': return await arenaSocket(request, url, env);
         case '/api/auth':
+        case '/api/avatar':
         case '/api/account':
-        case '/api/preferences':
-          return await accountAPI(request, url, env);
+        case '/api/preferences': {
+          const result = await accountAPI(request, url, env);
+          const profile = ['/api/avatar', '/api/account'].includes(url.pathname);
+          if (profile && result.ok && request.method !== 'GET' && env.ARENA) {
+            const hub = env.ARENA.get(env.ARENA.idFromName('hub'));
+            ctx.waitUntil(hub.fetch('https://arena.internal/refresh?profile=1')
+              .catch(() => console.error('Arena profile refresh delayed')));
+          }
+          return result;
+        }
         case '/api/nba': {
           const type = url.searchParams.get('type');
           if (type === 'availability' && request.method === 'GET') {

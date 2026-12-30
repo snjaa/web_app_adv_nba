@@ -12,6 +12,9 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     '0002_nba_snapshot',
     '0003_signup_identity',
     '0004_signup_sms',
+    '0005_arena',
+    '0006_arena_friends',
+    '0007_profile_photos',
   ]) {
     sqlite.exec(await readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), 'utf8'));
   }
@@ -50,7 +53,8 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     size: photo.byteLength,
     writeHttpMetadata: (headers) => headers.set('Content-Type', 'image/png'),
   };
-  const cache = new Map();
+  const cache = new Map(),
+    pictures = new Map();
   const allow = { limit: async () => ({ success: true }) };
   const env = {
     DB: db,
@@ -59,12 +63,15 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
       put: async (key, value) => cache.set(key, value),
     },
     IMAGES: {
-      get: (key, { onlyIf }) =>
-        key === 'anthony-edwards.png'
+      put: async (key, body) => pictures.set(key, { body, httpEtag: '"avatar"' }),
+      delete: async (key) => pictures.delete(key),
+      get: (key, { onlyIf } = {}) =>
+        pictures.get(key) ??
+        (key === 'anthony-edwards.png'
           ? onlyIf.get('if-none-match') === imageMetadata.httpEtag
             ? imageMetadata
             : { ...imageMetadata, body: photo }
-          : null,
+          : null),
       head: (key) => (key === 'anthony-edwards.png' ? imageMetadata : null),
     },
     ASSETS: { fetch: () => new Response('asset') },
@@ -278,6 +285,71 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     (await get('/api/account', asUser).then((r) => r.json())).profile.favoriteTeam,
     'OKC'
   );
+  await t.test(
+    'profile images are versioned, authenticated and independent of user preferences',
+    async () => {
+      const upload = (
+        data,
+        from = origin,
+        cookie = session,
+        type = 'application/x-courtside-rgb'
+      ) =>
+        get('/api/avatar', {
+          method: 'POST',
+          headers: { Origin: from, Cookie: cookie, 'Content-Type': type },
+          body: data,
+        });
+      const pixels = Buffer.alloc(512 * 512 * 3, 140);
+      assert.equal((await upload(pixels, origin, '')).status, 401);
+      assert.equal((await upload(pixels, 'https://other.example')).status, 403);
+      assert.equal((await upload(photo, origin, session, 'image/webp')).status, 400);
+      assert.equal((await upload(Buffer.alloc(512 * 512 * 3 + 1))).status, 413);
+      assert.equal((await post('/api/avatar', { preset: '../not-a-preset' }, session)).status, 400);
+      assert.equal((await post('/api/avatar', { preset: 'player' }, session)).status, 200);
+      const first = (await (await upload(pixels)).json()).avatar;
+      assert.match(first, /^\/avatars\/[\w-]+\/[\w-]+\.png$/);
+      assert.equal((await get(first)).headers.get('content-type'), 'image/png');
+      assert.equal((await get('/assets' + first)).status, 404);
+      assert.equal(
+        sqlite.prepare('SELECT entered_arena FROM arena_profiles WHERE avatar_path=?').get(first)
+          .entered_arena,
+        0
+      );
+      assert.equal((await post('/api/avatar', { frame: false }, session)).status, 200);
+      const info = async () => (await (await get('/api/account', asUser)).json()).identity;
+      assert.equal((await info()).frame, false);
+      assert.equal((await info()).avatar, first);
+      assert.equal((await upload(Buffer.alloc(0))).status, 400);
+      assert.equal((await info()).avatar, first);
+      const originalPut = env.IMAGES.put;
+      const log = t.mock.method(console, 'error', () => {});
+      env.IMAGES.put = async () => {
+        throw Error('Storage unavailable');
+      };
+      try {
+        assert.ok(!(await upload(pixels)).ok);
+        assert.equal((await info()).avatar, first);
+        assert.equal(pictures.size, 1);
+      } finally {
+        env.IMAGES.put = originalPut;
+        log.mock.restore();
+      }
+      const second = (await (await upload(pixels)).json()).avatar;
+      assert.notEqual(first, second);
+      assert.equal((await get(first)).status, 404);
+      assert.equal(pictures.size, 1);
+      await post('/api/avatar', { preset: 'initials' }, session);
+      assert.equal((await info()).avatar, null);
+      assert.equal(pictures.size, 0);
+      await upload(pixels);
+      assert.equal(pictures.size, 1);
+      assert.equal((await get('/api/account?username=OpenName')).status, 401);
+      assert.equal(
+        (await get('/api/account?username=OpenName', asUser).then((r) => r.json())).available,
+        true
+      );
+    }
+  );
   const profileUpdate = { favoriteTeam: 'OKC', proInterest: true };
   assert.equal(
     (await post('/api/account', { ...profileUpdate, username: 'HoopsFan' }, session)).status,
@@ -316,12 +388,22 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   assert.equal((await get('/api/preferences', asUser)).status, 401);
   assert.equal((await post('/api/auth', { action: 'login', ...credentials })).status, 200);
 
+  assert.equal((await get('/api/account?username=meMBer2', asUser)).status, 401);
   const loginAgain = async () =>
     (await post('/api/auth', { action: 'login', ...credentials })).headers
       .get('Set-Cookie')
       .split(';')[0];
   const first = await loginAgain();
   const second = await loginAgain();
+  const again = { headers: { Cookie: first } };
+  assert.equal(
+    (await get('/api/account?username=meMBer2', again).then((r) => r.json())).available,
+    false
+  );
+  assert.equal(
+    (await get('/api/account', again).then((r) => r.json())).identity.avatar,
+    '/' + [...pictures.keys()][0]
+  );
   const remove = (cookie, from = origin) =>
     get('/api/account', {
       method: 'DELETE',
@@ -338,6 +420,7 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
   env.AUTH_LIMIT = allow;
   const responses = await Promise.all([remove(first), remove(second)]);
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 401]);
+  assert.equal(pictures.size, 0);
   assert.match(responses.find((r) => r.ok).headers.get('Set-Cookie'), /court_session=;.*Max-Age=0/);
   assert.equal((await get('/api/preferences', { headers: { Cookie: second } })).status, 401);
   assert.deepEqual(

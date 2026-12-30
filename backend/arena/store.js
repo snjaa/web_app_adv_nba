@@ -33,8 +33,8 @@ const columns =
 const people = ' FROM users u LEFT JOIN arena_profiles p ON u.id=p.id ';
 const allowed =
   ' NOT EXISTS (SELECT 1 FROM arena_blocks WHERE (owner=?1 AND target=u.id) OR (owner=u.id AND target=?1)) ';
-const matchSQL =
-  'SELECT m.*,u.username_key first_name,v.username_key second_name FROM arena_matches m JOIN users u ON m.a=u.id JOIN users v ON m.b=v.id ';
+export const matchSQL =
+  'SELECT m.*,u.username_key first_name,v.username_key second_name,pa.avatar_path first_avatar,pb.avatar_path second_avatar FROM arena_matches m JOIN users u ON m.a=u.id JOIN users v ON m.b=v.id LEFT JOIN arena_profiles pa ON pa.id=m.a LEFT JOIN arena_profiles pb ON pb.id=m.b ';
 export class Store {
   constructor(db) {
     this.db = db;
@@ -55,7 +55,10 @@ export class Store {
     return this.db.batch(entries.map((a) => this.stmt(...a)));
   }
   async user(id) {
-    const u = await this.one('SELECT ' + columns + ',p.team' + people + ' WHERE u.id=?', id);
+    const u = await this.one(
+      'SELECT ' + columns + ',p.team,p.avatar_path avatar' + people + ' WHERE u.id=?',
+      id
+    );
     check(u, 'Coach unavailable.');
     u.team = u.team ? JSON.parse(u.team) : defaultTeam(u);
     return u;
@@ -245,6 +248,7 @@ export class Store {
     const { format, ranked } = JSON.parse(row.settings);
     return {
       id: row.id,
+      avatars: [row.first_avatar, row.second_avatar],
       names: [row.first_name || 'Coach', row.second_name || 'Coach'],
       score: JSON.parse(row.score),
       finished: row.finished,
@@ -283,12 +287,13 @@ export class Store {
     const rows = await this.all(
       'SELECT ' +
         columns +
+        ',p.avatar_path avatar' +
         (since ? ',r.delta' : '') +
         people +
         (since
           ? ' JOIN (SELECT coach,SUM(delta) delta FROM arena_results WHERE at>=?4 GROUP BY coach) r ON r.coach=u.id '
           : '') +
-        ' WHERE p.id IS NOT NULL AND ' +
+        ' WHERE p.entered_arena=1 AND ' +
         allowed +
         group +
         ' ORDER BY ' +
@@ -306,7 +311,7 @@ export class Store {
       1 +
       (
         await this.one(
-          'SELECT count(*) n FROM arena_profiles WHERE rating>?1 OR rating=?1 AND id<?2',
+          'SELECT count(*) n FROM arena_profiles WHERE entered_arena=1 AND (rating>?1 OR rating=?1 AND id<?2)',
           u.rating,
           u.id
         )
