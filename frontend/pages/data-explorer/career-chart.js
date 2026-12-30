@@ -102,26 +102,9 @@ export function trend(rows, series, onPick, format, selected) {
     rows.forEach((r, i) => {
       if (!finite(r[key])) return finish();
       if (r.year && i && r.year !== rows[i - 1].year + 1) finish();
-      if (!path) {
-        start = x(i);
-        path = 'M' + start + ' ' + y(r[key]);
-      } else {
-        const mid = (last + x(i)) / 2;
-        path +=
-          ' C' +
-          mid +
-          ' ' +
-          y(rows[i - 1][key]) +
-          ' ' +
-          mid +
-          ' ' +
-          y(r[key]) +
-          ' ' +
-          x(i) +
-          ' ' +
-          y(r[key]);
-      }
       last = x(i);
+      if (!path) start = last;
+      path += (path ? ' L' : 'M') + last + ' ' + y(r[key]);
     });
     finish();
   }
