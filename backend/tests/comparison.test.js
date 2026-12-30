@@ -17,9 +17,10 @@ test('comparison excludes missing and tied values from leads and rewards fewer t
   assert.equal(Defense[0].winner, 0);
   assert.equal(Shooting, undefined);
   const result = summarize(Overview);
-  assert.equal(result.count, 3);
+  // Opponent points is now shared by Overview and Defense.
+  assert.equal(result.count, 4);
   assert.equal(result.ties, 2);
-  assert.deepEqual(result.leads, [1, 0]);
+  assert.deepEqual(result.leads, [2, 0]);
   assert.equal(result.insights[0].key, 'turnovers');
 });
 
@@ -116,4 +117,101 @@ test('duels use per-game player totals and combine shooting attempts across team
     [50, 56.3]
   );
   assert.equal(summarize(rows.Overview).count, 0);
+});
+
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import {
+  extract,
+  aggregate,
+  schedule,
+  history,
+  zone,
+} from '../../frontend/pages/data-explorer/compare-history.js';
+import { dimensions, zoneStats } from '../../frontend/pages/data-explorer/comparison-charts.js';
+import { variation } from '../../frontend/pages/data-explorer/comparison-more.js';
+
+test('neutral opportunities are not leads, and shooting, lower opponent rates and records use distinct units', () => {
+  const a = teamValues(
+    {
+      own_record: { total: { games_played: 2, field_goals_made: 6, field_goals_att: 15 } },
+      opponents: { total: { field_goals_made: 10, field_goals_att: 25 } },
+    },
+    { records: [{ record_type: 'road', wins: 3, losses: 1 }] }
+  );
+  const b = { ...a, formats: {}, field_goals_att: 25, opp_fg_pct: 0.51, road_pct: 0.5 };
+  const { Overview, Shooting, Defense } = comparisonGroups(a, b);
+  assert.deepEqual(Overview.find((r) => r.key === 'road_pct').display, ['3–1', '50.0%']);
+  assert.equal(Defense[0].winner, 0);
+  assert.equal(Shooting[0].values[0], 40);
+  assert.equal(Shooting.find((r) => r.key === 'field_goals_att').winner, null);
+  assert.deepEqual(summarize(Shooting).leads, [0, 0]);
+  assert.equal(
+    summarize(comparisonGroups({ minutes: 25 }, { minutes: 20 }, 'player').Overview).count,
+    0
+  );
+  assert.equal(
+    teamValues({ own_record: { total: { free_throws_att: 0, free_throws_made: 0 } } })
+      .free_throws_pct,
+    null
+  );
+});
+test('shared percentiles reverse points conceded and center ties, while consistency uses population variance', () => {
+  const values = [
+    { allowed: 87, points: 90 },
+    { allowed: 95, points: 90 },
+  ];
+  const dims = dimensions(values, values, 'team');
+  assert.deepEqual(dims[1].ranks, [0.75, 0.25]);
+  assert.deepEqual(dims[0].ranks, [0.5, 0.5]);
+  assert.deepEqual(dims[2].ranks, [null, null]);
+  assert.equal(variation([1, 3])['Std. deviation'], 1);
+  assert.equal(variation([7])['Std. deviation'], null);
+  assert.equal(variation([1, 2, 4, 9]).Median, 3);
+});
+test('final replay reconciles both overtime periods, rotations, missing appearances, zone counts and pooled rates', async (t) => {
+  const sql = readFileSync(
+    new URL('../../migrations/0002_nba_snapshot.sql', import.meta.url),
+    'utf8'
+  );
+  const chunks = [...sql.matchAll(/VALUES \('games\/[^']+\/pbp.json', \d+, X'([^']+)'/g)].map((m) =>
+    Buffer.from(m[1], 'hex')
+  );
+  const pbp = JSON.parse(gunzipSync(Buffer.concat(chunks)));
+  const game = extract(pbp);
+  assert.throws(() => extract({ ...pbp, status: 'inprogress' }));
+  assert.throws(() => extract({ ...pbp, periods: pbp.periods.slice(0, 4) }));
+  assert.deepEqual(game.scores, [124, 125]);
+  assert.equal(zone({ xy: null }), null);
+  assert.equal(zone({ xy: [5.25, 25], right: false, shot: {} }), 0);
+  assert.equal(zone({ xy: [88.75, 25], right: true, shot: {} }), 0);
+  for (const [k, id] of game.ids.entries()) {
+    const season = aggregate([game], id);
+    assert.equal(aggregate([game], id, [1, 2, 3, 4]).points, 104);
+    assert.equal(season.points, game.scores[k]);
+    assert.equal(aggregate([game], id, [4]).games_played, undefined);
+    assert.equal(season.field_goals_pct, season.field_goals_made / season.field_goals_att);
+    assert.equal(
+      zoneStats(season, season, true).reduce((n, s) => n + s.a, 0),
+      season.attempts
+    );
+    const players = Object.keys(game.entries).filter(
+      (p) => game.entries[p].k === k && !game.entries[p].team
+    );
+    for (const q of [1, 2, 3, 4, 5, 6]) {
+      const minutes = players.reduce((n, p) => n + (aggregate([game], p, [q]).minutes || 0), 0);
+      assert.ok(Math.abs(minutes - (q > 4 ? 25 : 60)) < 0.01);
+    }
+  }
+  assert.deepEqual(aggregate([game], 'absent', [1]), { count: 0, shots: [] });
+  const sides = game.ids.map((id) => ({ ids: [id] }));
+  const games = schedule([pbp, pbp, { ...pbp, id: 'next', status: 'scheduled' }], sides, 5);
+  assert.equal(games.length, 1);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ data: pbp }));
+  const controller = new AbortController();
+  for (let i = 0; i < 2; i++)
+    assert.equal((await history(games, controller.signal, true, () => {})).length, 1);
+  assert.equal(fetch.mock.callCount(), 1);
+  controller.abort();
+  await assert.rejects(history(games, controller.signal, true, () => {}));
 });

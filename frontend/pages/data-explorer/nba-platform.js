@@ -173,7 +173,12 @@ import { accountStore } from '../../js/core/account.js';
     for (const p of data.players || []) {
       let old = pool.get(p.id);
       if (!old) old = { ...p, records: new Map() };
-      old.records.set(data.id, { total: p.total, average: p.average });
+      old.records.set(data.id, {
+        total: p.total,
+        average: p.average,
+        jersey: p.jersey_number,
+        position: p.primary_position || p.position,
+      });
       Object.assign(old, combine([...old.records.values()]));
       pool.set(p.id, old);
       media.register(old);
@@ -583,21 +588,6 @@ import { accountStore } from '../../js/core/account.js';
   let seasonGames = [],
     hierarchyFailed = false;
   const missingTeams = new Set();
-  function comparisonLogo(t) {
-    const logo = media.avatar(t, 'team');
-    const image = logo.querySelector('img') || E('img');
-    const fallback = () => {
-      image.onerror = () => image.remove();
-      image.alt = '';
-      image.src = teamLogoUrl(t.alias);
-    };
-    if (image.parentNode) image.onerror = fallback;
-    else {
-      fallback();
-      logo.append(image);
-    }
-    return logo;
-  }
   function drawTeamComparison() {
     if (teamList.length < 2) {
       comparisonRoot.render(
@@ -638,8 +628,9 @@ import { accountStore } from '../../js/core/account.js';
         alias: t.alias,
         record: details.join(' · '),
         color: /^#[a-f0-9]{6}$/i.test(color) ? color : index ? 'var(--blue)' : 'var(--red)',
-        logo: () => comparisonLogo(t),
-        values: teamValues(teamData.get(id)),
+        ids: [id],
+        reference: t.reference,
+        values: teamValues(teamData.get(id), record),
       };
     });
     matchupColors(sides);
@@ -654,6 +645,7 @@ import { accountStore } from '../../js/core/account.js';
       );
     comparisonRoot.render(
       h(Comparison, {
+        kind: 'team',
         sides,
         options: teamList.map((t) => ({ id: t.id, name: name(t) })),
         status: status.join(' '),
@@ -661,7 +653,23 @@ import { accountStore } from '../../js/core/account.js';
           ? 'Loading ' + pending.map((s) => s.alias).join(' and ') + ' statistics…'
           : '',
         season: label(),
-        meetings: recentMeetings(seasonGames, state.teamA, state.teamB),
+        games: seasonGames,
+        archive: usesArchive,
+        league: teamList.map((t) =>
+          teamValues(
+            teamData.get(t.id),
+            records.find((r) => r.id === t.id)
+          )
+        ),
+        meetings: recentMeetings(
+          seasonGames.map((g) => ({
+            ...g,
+            home_points: g.home_points ?? g.home?.points,
+            away_points: g.away_points ?? g.away?.points,
+          })),
+          state.teamA,
+          state.teamB
+        ),
         onSelect(index, id) {
           if (!team(id) || id === sides[1 - index].id) return;
           state[index ? 'teamB' : 'teamA'] = id;
@@ -1075,19 +1083,6 @@ import { accountStore } from '../../js/core/account.js';
     renderUpcoming();
     window.dispatchEvent(new Event('court-schedule'));
   }
-  function duelPortrait(player) {
-    const portrait = face(player);
-    const image = portrait.querySelector('img');
-    if (image) {
-      image.onload = () => portrait.classList.add('is-loaded');
-      image.loading = 'eager';
-      image.onerror = () => {
-        image.onerror = () => image.remove();
-        image.src = image.src.replace('260x190', '1040x760');
-      };
-    }
-    return portrait;
-  }
   const duelHost = E('div', 'team-comparison player-comparison');
   const duelRoot = createRoot(duelHost);
   function renderDuel() {
@@ -1125,28 +1120,43 @@ import { accountStore } from '../../js/core/account.js';
 
     const sides = state.duel.map((id, index) => {
       const player = pool.get(id);
-      const club = team([...player.records.keys()].at(-1));
-      const color =
-        brands.get(club?.alias)?.primary ||
-        club?.team_colors?.find((c) => c.type === 'primary')?.hex_color;
+      // The season identity for a traded player is the club with the most appearances.
+      const ids = [...player.records.keys()].sort(
+        (a, b) =>
+          (player.records.get(b).total?.games_played || 0) -
+            (player.records.get(a).total?.games_played || 0) || a.localeCompare(b)
+      );
+      const stints = ids.map((teamId) => {
+        const t = team(teamId),
+          r = player.records.get(teamId);
+        const color =
+          brands.get(t?.alias)?.primary ||
+          t?.team_colors?.find((c) => c.type === 'primary')?.hex_color;
+        return {
+          teamId,
+          teamAlias: t?.alias,
+          club: t ? name(t) : badges(player),
+          reference: t?.reference,
+          color: /^#[a-f0-9]{6}$/i.test(color) ? color : index ? 'var(--blue)' : 'var(--red)',
+          record: [
+            r.jersey != null && '#' + r.jersey,
+            r.position || player.primary_position || player.position,
+            Number.isFinite(player.total.games_played) && player.total.games_played + ' GP',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      });
       const fullName = playerName(player);
-      const record = [
-        player.primary_position || player.position,
-        Number.isFinite(player.total.games_played) && player.total.games_played + ' GP',
-      ]
-        .filter(Boolean)
-        .join(' · ');
       return {
         id,
+        ids,
+        stints,
+        ...stints[0],
         name: fullName,
-        shortName: fullName,
         alias: player.last_name || fullName.split(' ').at(-1),
-        teamAlias: club?.alias,
-        club: badges(player),
-        record,
-        values: playerValues(player),
-        color: /^#[a-f0-9]{6}$/i.test(color) ? color : index ? 'var(--blue)' : 'var(--red)',
-        logo: () => duelPortrait(player),
+        portrait: player.reference,
+        values: playerValues(player, teamData),
         onOpen: () => showProfile(id),
       };
     });
@@ -1159,6 +1169,11 @@ import { accountStore } from '../../js/core/account.js';
     duelRoot.render(
       h(Comparison, {
         kind: 'player',
+        games: seasonGames,
+        archive: usesArchive,
+        league: [...pool.values()]
+          .filter((p) => p.total.games_played > 0)
+          .map((p) => playerValues(p, teamData)),
         sides,
         options,
         season: label(),
@@ -1484,7 +1499,7 @@ import { accountStore } from '../../js/core/account.js';
     }
     if (signed && id === 'draft') tasks.push(hierarchy());
     if (signed && ['teams', 'standings', 'predict'].includes(id)) tasks.push(standingsFeed());
-    if (signed && id === 'teams') {
+    if (signed && ['teams', 'duel'].includes(id)) {
       tasks.push(
         once(
           'meetings',

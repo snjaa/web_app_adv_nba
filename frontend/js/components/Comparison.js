@@ -1,347 +1,513 @@
 import { LoadingIndicator } from './LoadingIndicator.js';
-import { h, useState, useMemo } from '../core/runtime.js';
+import { h, useState, useEffect, useMemo } from '../core/runtime.js';
 import { PlayerSearch } from './PlayerSearch.js';
-import { Card } from './ui.js';
+import { icon } from './NavigationIcon.js';
+import { teamLogoUrl, matchupColors } from '../core/theme.js';
 import { comparisonGroups, summarize } from '../../pages/data-explorer/comparison-model.js';
+import { aggregate, history, schedule } from '../../pages/data-explorer/compare-history.js';
+import {
+  Lines,
+  Radar,
+  Shots,
+  num,
+  heading,
+  menu,
+  legend,
+  row,
+  panel,
+  tabs,
+  trends,
+} from '../../pages/data-explorer/comparison-charts.js';
+import { More, extras } from '../../pages/data-explorer/comparison-more.js';
 
-function SideSelector({ side, options, other, onSelect, index, kind }) {
-  const logo = useMemo(() => side.logo(), [side.id]);
+const quarters = ['Full Game', 'Q1', 'Q2', 'Q3', 'Q4'];
+const digits = (id) => /^\d+$/.test(String(id));
+function badge(s, cls) {
+  const code = s.teamAlias || s.alias,
+    alt = teamLogoUrl(code);
+  return h('img', {
+    key: code + cls,
+    className: cls,
+    alt: '',
+    src: digits(s.reference)
+      ? 'https://cdn.nba.com/logos/nba/' + s.reference + '/primary/L/logo.svg'
+      : alt,
+    onError: (e) => {
+      const img = e.currentTarget;
+      if (img.src !== alt) img.src = alt;
+      else img.hidden = true;
+    },
+  });
+}
+function portrait(s) {
+  const path = 'https://cdn.nba.com/headshots/nba/latest/';
+  return h(
+    'button',
+    { className: 'cx-art', onClick: s.onOpen, 'aria-label': 'View ' + s.name + ' profile' },
+    badge(s, 'cx-watermark'),
+    digits(s.portrait) &&
+      h('img', {
+        className: 'cx-cut',
+        alt: '',
+        src: path + '1040x760/' + s.portrait + '.png',
+        onError: (e) => {
+          const img = e.currentTarget;
+          if (img.src.includes('/1040x760/')) img.src = path + '260x190/' + s.portrait + '.png';
+          else img.hidden = true;
+        },
+      })
+  );
+}
+function identity({ sides, options, onSelect, kind }, i, v) {
+  const side = sides[i],
+    other = sides[1 - i].id,
+    player = kind === 'player';
+  const win = side.values.win_pct;
+  const meta = [
+    side.record,
+    !player && Number.isFinite(win) && num(win, true),
+    player && side.ids.length > 1 ? side.note || 'All clubs · most GP shown' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return h(
     'div',
-    { className: 'hc-side' },
+    { className: 'cx-side cx-' + i },
     h(
       'div',
-      { key: side.id, className: 'hc-identity' },
-      side.onOpen
-        ? h(
-            'button',
-            {
-              type: 'button',
-              className: 'hc-portrait',
-              onClick: side.onOpen,
-              'aria-label': 'View ' + side.name + ' profile',
-            },
-            logo
-          )
-        : logo,
-      kind === 'player'
-        ? h(PlayerSearch, { side, options, other, index, onSelect })
+      { key: side.id + (side.teamAlias || ''), className: 'cx-image' },
+      player ? portrait(side) : badge(side, 'cx-logo')
+    ),
+    h(
+      'div',
+      { className: 'cx-identity' },
+      h(
+        'div',
+        { className: 'cx-club' },
+        player && badge(side, 'cx-mini'),
+        player ? side.club : side.alias
+      ),
+      player
+        ? h(PlayerSearch, { side, options, other, index: i, onSelect })
         : h(
-            'div',
-            { className: 'hc-select' },
+            'label',
+            { className: 'cx-name' },
             h('span', null, side.name),
+            h('i', { className: 'duel-lens' }),
             h(
               'select',
               {
-                'aria-label': 'Select ' + kind + ' ' + (index ? 'B' : 'A'),
+                'aria-label': 'Select team ' + (i ? 'B' : 'A'),
                 value: side.id,
                 onChange: (e) => {
                   if (e.target.value === other) e.target.value = side.id;
-                  else onSelect(index, e.target.value);
+                  else onSelect(i, e.target.value);
                 },
               },
-              options.map((option) =>
-                h(
-                  'option',
-                  { key: option.id, value: option.id, disabled: option.id === other },
-                  option.name
-                )
+              options.map((o) =>
+                h('option', { key: o.id, value: o.id, disabled: o.id === other }, o.name)
               )
             )
           ),
+      h('div', { className: 'cx-meta' }, meta),
       h(
         'div',
-        { className: 'hc-record' },
-        h('b', null, side.club || side.alias),
-        side.record && h('span', null, side.record)
+        { className: 'cx-pra' },
+        ['points', 'rebounds', 'assists'].map((k, j) =>
+          h('span', null, ['PTS', 'REB', 'AST'][j], h('b', { key: num(v[k]) }, num(v[k])))
+        )
       )
     )
   );
 }
-
-export function MatchupHeader({ sides, options, season, onSelect, onSwap, kind }) {
-  const selector = (index) =>
-    h(SideSelector, {
-      side: sides[index],
-      other: sides[1 - index].id,
-      index,
-      options,
-      onSelect,
-      kind,
-    });
-  return h(
-    'div',
-    { className: 'hc-header' },
-    selector(0),
+function header(props, values, summary, active) {
+  const { sides, season, onSwap, kind } = props;
+  const [year, stage] = season.split(' · '),
+    { leads, count, ties } = summary;
+  const score = (i) =>
+    h('div', { className: 'cx-' + i }, sides[i].alias, h('strong', { key: leads[i] }, leads[i]));
+  const swap = icon('compare');
+  swap.innerHTML = '<path d="M3 8h17l-5-5M21 16H4l5 5"/>';
+  return panel(
+    'cx-top',
     h(
       'div',
-      { className: 'hc-center' },
-      h('strong', null, 'VS'),
-      h('span', null, season),
+      { className: 'cx-hero cx-' + kind },
+      identity(props, 0, values[0]),
+      h(
+        'div',
+        { className: 'cx-center' },
+        h('strong', null, 'VS'),
+        h(
+          'span',
+          null,
+          year,
+          h('br'),
+          { REG: 'Regular season', PST: 'Playoffs', PRE: 'Preseason', PIT: 'Play-in' }[stage] ||
+            stage
+        ),
+        h(
+          'button',
+          {
+            'aria-label': 'Swap ' + kind + 's',
+            title: 'Swap ' + kind + 's',
+            onClick: (e) => {
+              if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                e.currentTarget.animate(
+                  [{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }],
+                  { duration: 300, easing: 'ease-out' }
+                );
+              onSwap();
+            },
+          },
+          swap
+        )
+      ),
+      identity(props, 1, values[1])
+    ),
+    h(
+      'div',
+      { className: 'cx-score', 'aria-live': 'polite' },
+      row(
+        score(0),
+        h(
+          'div',
+          null,
+          h('b', null, 'Categories Led'),
+          h('small', null, active + ' · ' + count + ' compared · ' + ties + ' tied')
+        ),
+        score(1)
+      ),
+      h(
+        'div',
+        { className: 'cx-track', 'aria-hidden': true },
+        Array.from({ length: count || 1 }, (_, i) =>
+          h('i', {
+            className: i < leads[0] ? 'cx-0' : count && i >= count - leads[1] ? 'cx-1' : '',
+          })
+        )
+      )
+    )
+  );
+}
+function metric(r, sides) {
+  const { winner, diff, lower, percent } = r;
+  const lead = winner !== null ? sides[winner].alias : 'Gap';
+  const gap =
+    diff === null
+      ? 'Unavailable'
+      : !diff
+        ? 'Even'
+        : lead +
+          ' ' +
+          (winner === null ? '' : lower ? '−' : '+') +
+          num(diff) +
+          (percent ? ' pp' : '');
+  const side = (i) =>
+    h(
+      'div',
+      { className: 'cx-value cx-' + i + (winner === i ? ' cx-win' : '') },
+      h('b', { key: r.display[i] }, r.display[i]),
+      h('div', { className: 'cx-rail' }, h('i', { style: { width: r.widths[i] + '%' } }))
+    );
+  return h(
+    'div',
+    { className: 'cx-stat', key: r.key },
+    side(0),
+    h(
+      'div',
+      { className: 'cx-label' },
       h(
         'button',
         {
-          type: 'button',
-          className: 'hc-swap',
-          'aria-label': 'Swap ' + kind + 's',
-          title: 'Swap ' + kind + 's',
-          onClick: (e) => {
-            if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-              e.currentTarget.animate(
-                [{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }],
-                { duration: 280, easing: 'ease-out' }
-              );
-            onSwap();
+          'aria-label': r.label + ' explained',
+          onClick: (e) => e.currentTarget.focus(),
+          onKeyDown: (e) => {
+            if (e.key === 'Escape') e.currentTarget.blur();
           },
         },
-        '⇄'
-      )
-    ),
-    selector(1)
-  );
-}
-
-export function ComparisonSummary({ sides, summary }) {
-  const { leads, ties, count } = summary;
-  if (!count) return null;
-  const score = (i) => h('div', null, h('span', null, sides[i].alias), h('strong', null, leads[i]));
-  return h(
-    'div',
-    { className: 'hc-summary', 'aria-live': 'polite' },
-    h(
-      'div',
-      { className: 'hc-counts' },
-      score(0),
-      h(
-        'span',
-        null,
-        'Categories led · ' + count + ' compared' + (ties ? ' · ' + ties + ' tied' : '')
+        r.label,
+        icon('alert'),
+        h(
+          'span',
+          { role: 'tooltip' },
+          r.help + ' ' + (r.neutral ? 'Neutral.' : lower ? 'Lower is better.' : 'Higher is better.')
+        )
       ),
-      score(1)
+      h('small', { className: 'cx-' + winner }, gap)
     ),
+    side(1)
+  );
+}
+function insights(rows, sides, period, values) {
+  const eligible = rows.filter((r) => r.winner !== null && r.key !== 'streak');
+  const preferred = [
+    'points',
+    'allowed',
+    'assists',
+    'rebounds',
+    'three_points_pct',
+    'true_shooting_pct',
+    'turnovers',
+    'offensive_rating',
+    'defensive_rating',
+    'steals',
+    'blocks',
+  ];
+  const ranked = preferred.map((key) => eligible.find((r) => r.key === key)).filter(Boolean);
+  const top = (ranked.length >= 3 ? ranked : eligible).slice(0, 4);
+  if (!top.length) return null;
+  const small = values.some((v) => (v.count ?? v.games_played ?? 0) < 5);
+  return panel(
+    'cx-insights',
+    heading('predict', 'Key Insights'),
+    small && h('p', null, 'Limited sample · These differences describe the available games only.'),
     h(
       'div',
-      { className: 'hc-segments', 'aria-hidden': true },
-      Array.from({ length: count }, (_, i) =>
-        h('i', { className: i < leads[0] ? 'hc-a' : i >= count - leads[1] ? 'hc-b' : 'hc-tie' })
-      )
-    )
-  );
-}
-
-export function ComparisonTabs({ tabs, active, onChange }) {
-  return h(
-    'div',
-    { className: 'hc-tabs', role: 'tablist', 'aria-label': 'Statistic categories' },
-    tabs.map((tab) =>
-      h(
-        'button',
-        {
-          key: tab,
-          type: 'button',
-          role: 'tab',
-          'aria-selected': active === tab,
-          tabIndex: active === tab ? 0 : -1,
-          onClick: () => onChange(tab),
-        },
-        tab
-      )
-    )
-  );
-}
-
-function StatisticTooltip({ row }) {
-  const direction =
-    row.key === 'pace'
-      ? 'Neither pace is inherently better.'
-      : row.lower
-        ? 'Lower is better.'
-        : 'Higher is better.';
-  const text = row.help + ' ' + direction;
-  return h(
-    'span',
-    { className: 'hc-info' },
-    h(
-      'button',
-      {
-        type: 'button',
-        'aria-label': row.label + '. ' + text,
-        onClick: (e) => e.currentTarget.focus(),
-        onKeyDown: (e) => {
-          if (e.key === 'Escape') e.currentTarget.blur();
-        },
-      },
-      'i'
-    ),
-    h('span', { role: 'tooltip' }, text)
-  );
-}
-
-export function ComparisonMetric({ row, sides }) {
-  const value = (i) =>
-    h(
-      'span',
-      { className: 'hc-number' + (row.winner === i ? ' hc-best' : '') },
-      row.values[i] === null ? '—' : row.values[i].toFixed(1) + (row.percent ? '%' : '')
-    );
-  const bar = (i) =>
-    h(
-      'div',
-      { className: 'hc-track ' + (i ? 'hc-b' : 'hc-a'), 'aria-hidden': true },
-      h('i', { style: { width: row.widths[i] + '%' } })
-    );
-  let gap = 'Unavailable';
-  if (row.diff === 0) gap = 'Even';
-  else if (row.diff !== null) {
-    const lead = row.winner === null ? 'Gap' : sides[row.winner].alias;
-    gap =
-      lead +
-      ' ' +
-      (row.winner === null ? '' : row.lower ? '−' : '+') +
-      row.diff.toFixed(1) +
-      (row.percent ? ' pp' : '');
-  }
-  return h(
-    'div',
-    { className: 'hc-row' },
-    value(0),
-    bar(0),
-    h(
-      'div',
-      { className: 'hc-label' },
-      h('div', null, row.label, h(StatisticTooltip, { row })),
-      h('small', null, gap)
-    ),
-    bar(1),
-    value(1)
-  );
-}
-
-export function ComparisonInsights({ insights, sides }) {
-  if (!insights.length) return null;
-  return h(
-    'section',
-    { className: 'hc-notes' },
-    h('h4', null, 'Key insights'),
-    h(
-      'ul',
       null,
-      insights.map((row) => {
-        const team = sides[row.winner].shortName;
-        const gap = row.diff.toFixed(1);
-        let text;
-        if (row.percent)
-          text =
-            team +
-            ' leads in ' +
-            row.label.replace(' %', ' percentage').toLowerCase() +
-            ' by ' +
-            gap +
-            ' percentage points.';
-        else if (row.key.endsWith('_rating'))
-          text =
-            team +
-            ' has a ' +
-            gap +
-            '-point ' +
-            (row.lower ? 'lower ' : 'higher ') +
-            row.label.toLowerCase() +
-            '.';
-        else if (row.key === 'allowed') text = team + ' allows ' + gap + ' fewer points per game.';
-        else
-          text =
-            team +
-            (row.lower ? ' commits ' : ' averages ') +
-            gap +
-            (row.lower ? ' fewer ' : ' more ') +
-            row.label.toLowerCase() +
-            ' per game.';
-        return h('li', { className: row.winner ? 'hc-b' : 'hc-a' }, text);
+      top.map((r) => {
+        const side = sides[r.winner],
+          what = r.label.toLowerCase().replace(' %', ' percentage');
+        const msg = [
+          'points',
+          'rebounds',
+          'assists',
+          'steals',
+          'blocks',
+          'turnovers',
+          'personal_fouls',
+          'allowed',
+        ].includes(r.key)
+          ? (r.key === 'allowed' ? 'allows ' : r.lower ? 'commits ' : 'averages ') +
+            num(r.diff) +
+            (r.lower ? ' fewer ' : ' more ') +
+            (r.key === 'allowed' ? 'points' : what) +
+            (period ? ' per appearance' : ' per game')
+          : r.percent
+            ? what + ' is ' + num(r.diff) + ' percentage points ' + (r.lower ? 'lower' : 'higher')
+            : what + ' is ' + num(r.diff) + (r.lower ? ' lower' : ' higher');
+        return h(
+          'div',
+          { className: 'cx-' + r.winner },
+          icon('standings'),
+          h(
+            'span',
+            null,
+            h('b', null, side.alias + ' '),
+            msg + (period ? ' in Q' + period : '') + '.'
+          )
+        );
       })
     )
   );
 }
-
-function HeadToHeadHistory({ meetings, sides }) {
-  if (!meetings.length) return null;
-  return h(
-    'section',
-    { className: 'hc-history' },
-    h('h4', null, 'Head-to-head this season'),
-    meetings.map(({ scheduled, scores }) =>
-      h(
-        'div',
-        null,
-        h(
-          'time',
-          { dateTime: scheduled },
-          new Date(scheduled).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        ),
-        sides.map((side, i) =>
-          h(
-            'span',
-            { className: scores[i] > scores[1 - i] ? 'hc-best' : '' },
-            side.logo(),
-            side.alias,
-            ' ',
-            scores[i]
-          )
-        )
-      )
-    )
-  );
+function useHistory(props, limit, meet, revision) {
+  const { kind, games, archive, sides, season } = props;
+  const key =
+    season +
+    sides
+      .map((s) => s.id + s.ids.join())
+      .sort()
+      .join();
+  const list = useMemo(() => schedule(games, sides, limit, meet), [games, key, limit, meet]);
+  const [state, set] = useState({ logs: [] });
+  useEffect(() => {
+    const root = document.getElementById(kind === 'team' ? 'teams' : 'duel');
+    let abort, timer;
+    function sync() {
+      clearTimeout(timer);
+      abort?.abort();
+      if (!root.classList.contains('active')) return;
+      const { signal } = (abort = new AbortController());
+      const allowed = new Set(list.map((g) => g.id));
+      const pending = (logs, failed = 0) =>
+        set((prev) => {
+          const fresh = new Map(logs.map((l) => [l.g.id, l]));
+          if (prev.key === key)
+            for (const l of prev.logs)
+              if (allowed.has(l.g.id) && !fresh.has(l.g.id)) fresh.set(l.g.id, l);
+          return {
+            key,
+            logs: [...fresh.values()].sort(
+              (a, b) => Date.parse(b.g.scheduled) - Date.parse(a.g.scheduled)
+            ),
+            failed,
+            busy: !!list.length,
+          };
+        });
+      pending([]);
+      if (!list.length) return;
+      timer = setTimeout(async () => {
+        let failed = 0;
+        const logs = await history(list, signal, archive, (rows, n) => {
+          failed = n;
+          if (!signal.aborted) pending(rows, n);
+        }).catch(() => []);
+        if (!signal.aborted) set({ key, logs, failed, busy: false });
+      }, 350);
+    }
+    const obs = new MutationObserver(sync);
+    obs.observe(root, { attributes: true, attributeFilter: ['class'] });
+    sync();
+    return () => {
+      clearTimeout(timer);
+      abort?.abort();
+      obs.disconnect();
+    };
+  }, [list, revision, archive]);
+  return state.key === key ? state : { logs: [] };
 }
-
-export function Comparison({
-  sides,
-  options,
-  season,
-  onSelect,
-  onSwap,
-  meetings = [],
-  status,
-  loading,
-  kind = 'team',
-}) {
-  const [tab, setTab] = useState('Overview');
-  const groups = comparisonGroups(sides[0].values, sides[1].values, kind);
-  const tabs = Object.keys(groups);
-  const active = groups[tab] ? tab : tabs[0];
-  const rows = groups[active] || [];
-  const summary = summarize(rows);
-  const matchup = sides.map((s) => s.id).join('-');
+export function Comparison(props) {
+  const { kind, league, status, loading } = props;
+  let sides = props.sides;
+  const [tab, setTab] = useState('Overview'),
+    [period, setPeriod] = useState(0),
+    [metricKey, setMetric] = useState('points');
+  const [open, toggle] = useState(false),
+    [extra, setExtra] = useState(extras[0]),
+    [limit, expand] = useState(3),
+    [revision, retry] = useState(0);
+  const {
+    logs: historyLogs,
+    busy,
+    failed,
+  } = useHistory(
+    props,
+    open ? Math.max(limit, 5) : 3,
+    kind === 'player' && open && extra === extras[5],
+    revision
+  );
+  const pair = sides.map((s) => s.id).join();
+  // Deeper form and head-to-head requests must never change the main sample.
+  const recent = useMemo(
+    () => new Set(schedule(props.games, sides, 3).map((g) => g.id)),
+    [props.games, pair, sides.map((s) => s.ids.join()).join()]
+  );
+  const logs = useMemo(() => historyLogs.filter((l) => recent.has(l.g.id)), [recent, historyLogs]);
+  const series = useMemo(
+    () => sides.map((s) => [1, 2, 3, 4].map((q) => aggregate(logs, s.id, [q]))),
+    [logs, pair]
+  );
+  const samples = period
+    ? series.map((q) => q[period - 1])
+    : sides.map((s) => aggregate(logs, s.id));
+  if (period && kind === 'player' && sides.some((s) => s.ids.length > 1)) {
+    sides = sides.map((s, i) => {
+      const stint = s.stints.find((t) => t.teamId === samples[i].teams?.[0]);
+      return stint ? { ...s, ...stint, note: 'Latest sampled club' } : { ...s };
+    });
+    matchupColors(sides);
+  }
+  const values = period ? samples : sides.map((s) => s.values);
+  const pool = useMemo(
+    () =>
+      period
+        ? [
+            ...new Set(
+              logs.flatMap((l) =>
+                Object.keys(l.entries).filter((id) => !!l.entries[id].team === (kind === 'team'))
+              )
+            ),
+          ].map((id) => aggregate(logs, id, [period]))
+        : league,
+    [logs, period, league]
+  );
+  const groups = comparisonGroups(...values, kind);
+  const active = groups[tab] ? tab : Object.keys(groups)[0] || 'Overview',
+    rows = groups[active] || [],
+    summary = summarize(rows);
+  const all = Object.values(groups)
+    .flat()
+    .filter((r, i, a) => a.findIndex((s) => s.key === r.key) === i);
+  const counts = samples.map((s, i) => sides[i].alias + ' ' + s.count + ' GP').join(' · ');
   return h(
-    Card,
+    'div',
     {
-      className: 'hc',
+      className: 'cx',
       role: 'region',
-      'aria-busy': !!loading,
       'aria-label': 'Compare ' + kind + 's',
       style: { '--left': sides[0].color, '--right': sides[1].color },
     },
-    h(MatchupHeader, { sides, options, season, onSelect, onSwap, kind }),
-    loading && h(LoadingIndicator, { message: loading }),
-    status && h('p', { className: 'hc-status', role: 'status' }, status),
-    rows.length
-      ? h(
-          'div',
-          { className: 'hc-body', key: 'body' },
-          h(ComparisonSummary, { sides, summary }),
-          h(ComparisonTabs, { tabs, active, onChange: setTab }),
-          h(
-            'div',
-            { role: 'tabpanel', 'aria-label': active, key: matchup + active },
-            rows.map((row) => h(ComparisonMetric, { key: row.key, row, sides }))
-          ),
-          h(ComparisonInsights, { insights: summary.insights, sides })
-        )
-      : !status &&
-          !loading &&
-          h('p', { className: 'hc-status' }, 'No statistics available for this selection.'),
-    h(HeadToHeadHistory, { meetings, sides })
+    header({ ...props, sides }, values, summary, active),
+    h(
+      'div',
+      { className: 'cx-period' },
+      tabs('Period', quarters, quarters[period], (q) => setPeriod(quarters.indexOf(q))),
+      h(
+        'div',
+        { className: 'cx-sample' },
+        period ? 'Per quarter played · ' : 'Season averages · Recent splits ',
+        counts
+      )
+    ),
+    h(
+      'div',
+      { role: 'status' },
+      (loading || busy) && h(LoadingIndicator, { message: loading || 'Reading completed games…' }),
+      status && h('p', null, status),
+      !busy &&
+        !!failed &&
+        h(
+          'button',
+          { className: 'cx-retry', onClick: () => retry((n) => n + 1) },
+          'Retry missing game data'
+        ),
+      h(
+        'small',
+        null,
+        samples.some((s) => !s.count)
+          ? 'No verified period data for one or both selections. '
+          : samples.some((s) => s.count < 5)
+            ? 'Small sample. '
+            : '',
+        'Splits use up to three recent completed games per side. Overtime is excluded from Q1–Q4.',
+        kind === 'team' ? ' Period ratings and pace use estimated possessions.' : ''
+      )
+    ),
+    h(
+      'div',
+      { className: 'cx-grid' },
+      panel(
+        'cx-linebox',
+        row(
+          heading('predict', 'Quarter Trends'),
+          menu('Trend metric', trends[kind], metricKey, setMetric)
+        ),
+        legend(sides),
+        h(Lines, {
+          scope: kind,
+          series,
+          sides,
+          metric: metricKey,
+          labels: quarters.slice(1),
+          active: period - 1,
+          choose: (j) => setPeriod(j + 1),
+        })
+      ),
+      h(Radar, { kind, values, pool, sides, period })
+    ),
+    panel(
+      'cx-table',
+      tabs('Statistic categories', Object.keys(groups), active, setTab),
+      row(sides[0].alias, quarters[period], sides[1].alias),
+      rows.length
+        ? rows.map((r) => metric(r, sides))
+        : h('p', null, 'No recorded statistics for this period.')
+    ),
+    insights(all, sides, period, values),
+    h(Shots, { samples, values, sides }),
+    h(More, {
+      ...props,
+      sides,
+      logs: historyLogs,
+      values,
+      period,
+      open,
+      toggle,
+      tab: extra,
+      setTab: setExtra,
+      limit: Math.max(limit, 5),
+      expand,
+    })
   );
 }
