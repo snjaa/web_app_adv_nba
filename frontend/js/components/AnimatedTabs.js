@@ -6,6 +6,7 @@ import { panelMotion } from './panel-motion.js';
 // Explicit opt-in: menus, editable fields and adjacent action buttons stay native.
 // Panel selectors are scoped to the closest owner, never to the entire page.
 const groups = [
+  ['.dv-tabs', 'Profile options', null, null, null],
   ['.hc-tabs', 'Statistic categories', '.hc-body', '[role=tabpanel]'],
   ['.lc-comparison header [role=group]', 'Lineup statistics', '.lc-comparison', '.lc-rows'],
   ['#predict .tabs', 'Projection statistics', 'article', 'table'],
@@ -340,9 +341,9 @@ export function mountAnimatedTabs() {
   const instances = new Map();
   function setup(group) {
     if (instances.has(group) || group.closest('[data-tab-exit]')) return;
-    const [, label, owner, content] = groups.find(([s]) => group.matches(s));
+    const [, label, owner, content, icons] = groups.find(([s]) => group.matches(s));
     const panels = content ? () => group.closest(owner)?.querySelectorAll(content) : null;
-    instances.set(group, animatedTabs(group, { label, panels }));
+    instances.set(group, animatedTabs(group, { label, panels, icons }));
   }
   function discover(node) {
     if (node.matches(selector)) setup(node);

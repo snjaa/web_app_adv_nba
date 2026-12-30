@@ -5,7 +5,7 @@ import { element, h } from '../../js/core/runtime.js';
 import { brand, button, esc, icon, image, options, portrait } from './broadcast.js';
 import { indexGame, period, sides } from './history.js';
 
-import { detail, cache } from './game-feed.js';
+import { detail, cache, takeReplay } from './game-feed.js';
 const dateLabel = (d, opts) =>
   new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
 const name = (t) => t.name || t.alias;
@@ -110,7 +110,8 @@ export function library(root, api) {
     studio.hidden = true;
     lib.hidden = false;
     if (active) {
-      restore?.();
+      if (!loaded) load();
+      else restore?.();
       window.scrollTo({ top: wasY, behavior: 'instant' });
     }
   };
@@ -353,7 +354,14 @@ export function library(root, api) {
       close();
       return;
     }
-    if (resume) watch(resume);
+    const next = takeReplay();
+    if (next) {
+      if (year.value !== next.year || stage.value !== next.stage) loaded = false;
+      year.value = next.year;
+      stage.value = next.stage;
+      resume = next.game;
+      watch(next.game);
+    } else if (resume) watch(resume);
     else if (!loaded) load(true);
     else render();
   }

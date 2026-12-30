@@ -5,8 +5,7 @@
 .directory-menu summary,
 .directory-options button,
 .draft-club,
-.draft-name,
-.career-sort {
+.draft-name {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -117,7 +116,6 @@
 }
 .directory-options button,
 .page-arrow,
-.career-sort,
 .draft-name {
   font: inherit;
   cursor: pointer;
@@ -252,47 +250,15 @@
   padding: 8px;
   font-size: 14px;
 }
-.career-scroll,
 .draft-scroll {
   max-width: 100%;
   overflow: auto;
   overscroll-behavior-x: contain;
 }
-.career-table,
 .draft-table {
   font-variant-numeric: tabular-nums;
   width: 100%;
   border-collapse: collapse;
-}
-.career-table :is(th, td) {
-  white-space: nowrap;
-  text-align: right;
-}
-.career-table .career-sort {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  min-height: 34px;
-}
-.career-sort span {
-  font-size: 16px;
-  opacity: 0.6;
-}
-.career-table th[aria-sort] .career-sort span,
-.career-sort:hover span {
-  opacity: 1;
-}
-.career-table th[aria-sort] {
-  background: color-mix(in srgb, var(--fan-primary) 13%, var(--surface));
-}
-.career-table :is(th, td):first-child {
-  position: sticky;
-  left: 0;
-  background: var(--surface);
-  color: var(--text);
-  z-index: 1;
 }
 .draft-tools > .directory-field:first-child {
   flex-grow: 1;

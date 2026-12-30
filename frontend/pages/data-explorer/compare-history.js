@@ -1,4 +1,5 @@
 import { indexGame, duration } from '../live-replay/history.js';
+import { cache as replayCache } from '../live-replay/game-feed.js';
 import { request } from '../../js/services/api.js';
 import { playerValues, teamValues } from './comparison-model.js';
 
@@ -322,13 +323,16 @@ async function read(g, signal, pace) {
         (!Number.isFinite(points(g, side)) || points(g, side) === r.scores[i])
     );
   if (cached?.expires > Date.now() && valid(cached)) return cached;
-  await pace();
-  signal.throwIfAborted();
-  const { data } = await request(
-    '/api/nba?' + new URLSearchParams({ type: 'pbp', game: g.id }),
-    undefined,
-    { signal }
-  );
+  let data = replayCache.get('pbp' + g.id);
+  if (!data) {
+    await pace();
+    signal.throwIfAborted();
+    ({ data } = await request(
+      '/api/nba?' + new URLSearchParams({ type: 'pbp', game: g.id }),
+      undefined,
+      { signal }
+    ));
+  }
   if (data.id !== g.id) throw Error('Wrong matchup');
   const parsed = extract(data);
   if (!valid(parsed)) throw Error('Inconsistent final score');

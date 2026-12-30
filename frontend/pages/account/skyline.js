@@ -1,6 +1,8 @@
 import { teams } from '../../js/core/theme.js';
 // Adapted from Courtside-Profile. Only fixed SVG shapes and theme tokens.
+let scene = 0;
 export function skyline(alias) {
+  const id = ++scene;
   const sun = 'var(--sky-gold)',
     ink = 'var(--sky-ink)';
   let seed = 731 + [...teams.keys()].indexOf(alias);
@@ -147,5 +149,10 @@ export function skyline(alias) {
     '<svg aria-hidden="true" viewBox="0 0 750 222" preserveAspectRatio="xMaxYMid slice">' +
     art +
     '</svg>';
-  return template.content.firstElementChild;
+  const svg = template.content.firstElementChild;
+  for (const key of ['solar', 'haze']) {
+    svg.querySelector('#' + key).id = key + id;
+    svg.querySelector('[fill="url(#' + key + ')"]').setAttribute('fill', 'url(#' + key + id + ')');
+  }
+  return svg;
 }

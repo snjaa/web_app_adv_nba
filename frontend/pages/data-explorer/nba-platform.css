@@ -170,19 +170,6 @@
 .api-stat-grid strong {
   font-size: 22px;
 }
-.api-profile-hero {
-  position: relative;
-  padding-right: 210px !important;
-  min-height: 180px;
-}
-.api-profile-hero .api-face {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  width: 185px;
-  height: 165px;
-  border-radius: 9px;
-}
 .api-hero {
   padding: 32px;
   background: #172334;
@@ -260,16 +247,6 @@
   }
   .api-stat-grid {
     grid-template-columns: repeat(3, 1fr);
-  }
-  .api-profile-hero {
-    padding-right: 20px !important;
-  }
-  .api-profile-hero .api-face {
-    position: relative;
-    top: 0;
-    right: 0;
-    width: 100%;
-    margin-bottom: 16px;
   }
   .api-hero {
     padding: 24px;
@@ -534,116 +511,5 @@
   }
   .nba-score {
     font-size: 14px;
-  }
-}
-
-.api-detail-body .api-profile-hero {
-  isolation: isolate;
-  overflow: hidden;
-  padding-right: 245px !important;
-}
-.api-detail-body .api-profile-hero .api-face {
-  width: 220px;
-  height: 182px;
-  z-index: 1;
-}
-.api-profile-hero .api-face:has(img) {
-  color: transparent;
-}
-.profile-watermark {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  opacity: 0.09;
-  pointer-events: none;
-  z-index: -1;
-}
-.profile-team-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.career-chart {
-  margin: 18px 0;
-  padding: clamp(16px, 3vw, 28px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--paper, #f6f6f2);
-}
-.career-chart h3 {
-  margin: 0 0 18px;
-  font: 800 26px/1.2 var(--display, sans-serif);
-}
-.career-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.career-controls label {
-  display: grid;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  min-width: 0;
-}
-.career-controls select {
-  max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 7px;
-  font: inherit;
-  color: inherit;
-  background: var(--paper, #fff);
-}
-.career-readout {
-  display: block;
-  margin: 20px 0 2px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.career-chart svg {
-  width: 100%;
-  display: block;
-  overflow: visible;
-}
-.career-chart svg text {
-  fill: currentColor;
-  font: 12px sans-serif;
-}
-.career-grid {
-  stroke: currentColor;
-  opacity: 0.14;
-  stroke-dasharray: 3 5;
-}
-.career-line {
-  stroke: #4479bf;
-  stroke-width: 3;
-}
-.career-dot {
-  fill: #fff;
-  stroke: #4479bf;
-  stroke-width: 2.5;
-}
-.career-point:is(:hover, :focus) .career-dot {
-  fill: #4479bf;
-  stroke-width: 4;
-}
-@media (max-width: 650px) {
-  .api-detail-body .api-profile-hero {
-    padding-right: 16px !important;
-  }
-  .api-detail-body .api-profile-hero .api-face {
-    margin: 0 auto 8px;
-    width: min(220px, 100%);
-  }
-  .career-chart svg {
-    min-width: 470px;
-  }
-  .career-chart > div:last-child {
-    overflow-x: auto;
   }
 }

@@ -1,13 +1,8 @@
 import { createPredictions } from './predictions.js';
-import { playerDirectory, careerTable } from './directory.js';
+import { playerDirectory } from './directory.js';
 import { draftTable, clubLabel } from './draft-table.js';
 import { createDraft } from './draft.js';
-import {
-  LoadingIndicator,
-  loader,
-  beginLoading,
-  watchPortrait,
-} from '../../js/components/LoadingIndicator.js';
+import { LoadingIndicator, loader, beginLoading } from '../../js/components/LoadingIndicator.js';
 import { mountLineup } from './lineup.js';
 import { Comparison } from '../../js/components/Comparison.js';
 import { createRoot, h } from '../../js/core/runtime.js';
@@ -16,7 +11,9 @@ import { formatTipOff, tomorrowGames, tomorrowStart } from '../../js/core/game-t
 import { tiltCard } from '../../js/core/cardTilt.js';
 import { searchKey } from './lineup-model.js';
 import { createPerformances, gameStats } from './performance-cards.js';
-import { careerChart } from './career-chart.js';
+import { playerDetail } from './player-detail.js';
+import { teamDetail } from './team-detail.js';
+import { identity, icon } from './detail-ui.js';
 import { teamLogoUrl, teams as brands, matchupColors } from '../../js/core/theme.js';
 import { featuredPlayers } from '../../js/core/featuredPlayers.js';
 import { NBAIdentity } from '../../shell/nba-identity.js';
@@ -184,27 +181,6 @@ import { accountStore } from '../../js/core/account.js';
       media.register(old);
     }
   }
-  const metrics = [
-    ['points', 'PTS'],
-    ['rebounds', 'REB'],
-    ['assists', 'AST'],
-    ['steals', 'STL'],
-    ['blocks', 'BLK'],
-    ['turnovers', 'TO'],
-    ['personal_fouls', 'PF'],
-    ['three_points_made', '3PM'],
-    ['two_points_made', '2PM'],
-    ['free_throws_made', 'FTM'],
-  ];
-  function statsGrid(p) {
-    return CourtUI.element(CourtUI.StatGrid, {
-      items: metrics.map(([key, l]) => ({
-        key,
-        label: CourtStudio.statLabel(key) + ' · ' + l,
-        value: N(p?.average?.[key]),
-      })),
-    });
-  }
   function playerName(p) {
     return p?.full_name || [p?.first_name, p?.last_name].filter(Boolean).join(' ') || 'Player';
   }
@@ -235,10 +211,6 @@ import { accountStore } from '../../js/core/account.js';
       img.alt = playerName(p);
       img.loading = 'lazy';
       img.onerror = () => img.remove();
-      if (size === '1040x760') {
-        img.loading = 'eager';
-        stopPortrait = watchPortrait(wrap, img);
-      }
       wrap.append(img);
     }
     return wrap;
@@ -264,10 +236,33 @@ import { accountStore } from '../../js/core/account.js';
   let detailOrigin = null,
     closeTimer,
     finishDetail,
-    stopPortrait;
+    parentTeam,
+    detailRequest;
+  function returnToTeam() {
+    if (!parentTeam) return closeDetail();
+    profileToken++;
+    finishDetail?.();
+    detailRequest?.abort();
+    const { children, scroll, focus, request, offsets } = parentTeam;
+    parentTeam = null;
+    detailRequest = request;
+    detailDialog.replaceChildren(...children);
+    // The tab observer reattaches its indicator after this DOM is reinserted.
+    // Restore scroll bounds once its mobile layout is active.
+    const restore = () => {
+      if (request.signal.aborted || request !== detailRequest) return;
+      detailDialog.scrollTop = scroll;
+      for (const [node, left, top] of offsets) node.scrollTo(left, top);
+    };
+    focus?.focus({ preventScroll: true });
+    restore();
+    requestAnimationFrame(restore);
+  }
   function closeDetail() {
     if (!detailDialog.open) return;
-    stopPortrait?.();
+    detailRequest?.abort();
+    parentTeam?.request.abort();
+    parentTeam = null;
     finishDetail?.();
     profileToken++;
     detailDialog.classList.add('is-closing');
@@ -275,6 +270,7 @@ import { accountStore } from '../../js/core/account.js';
     closeTimer = setTimeout(
       () => {
         detailDialog.close();
+        detailDialog.replaceChildren();
         detailDialog.classList.remove('is-closing');
         document.body.classList.remove('api-detail-open');
         if (detailOrigin?.isConnected) detailOrigin.focus({ preventScroll: true });
@@ -282,9 +278,14 @@ import { accountStore } from '../../js/core/account.js';
       matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
     );
   }
+  detailDialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.target.closest('dialog') !== detailDialog) return;
+    event.preventDefault();
+    if (!event.repeat) returnToTeam();
+  });
   detailDialog.addEventListener('cancel', (e) => {
     e.preventDefault();
-    closeDetail();
+    returnToTeam();
   });
   detailDialog.addEventListener('click', (e) => {
     if (e.target === detailDialog) {
@@ -293,28 +294,70 @@ import { accountStore } from '../../js/core/account.js';
         closeDetail();
     }
   });
-  function openDetail(title, id) {
-    stopPortrait?.();
+  function openDetail(title, id, mode, source) {
+    if (source) {
+      const offsets = Array.from(detailDialog.querySelectorAll('.dv-scroll,.dv-tabs'), (node) => [
+        node,
+        node.scrollLeft,
+        node.scrollTop,
+      ]);
+      parentTeam = {
+        offsets,
+        children: [...detailDialog.children],
+        scroll: detailDialog.scrollTop,
+        focus: source,
+        request: detailRequest,
+      };
+    } else {
+      detailRequest?.abort();
+      parentTeam?.request.abort();
+      parentTeam = null;
+    }
+    detailRequest = new AbortController();
     finishDetail?.();
     clearTimeout(closeTimer);
     detailDialog.classList.remove('is-closing');
+    detailDialog.classList.toggle('dv', !!mode);
     if (!detailDialog.open) detailOrigin = document.activeElement;
     const head = E('header', 'api-detail-header'),
       heading = E('h2', '', title);
     heading.id = 'api-detail-title';
-    const close = button('✕', closeDetail, 'api-detail-close');
+    const close = button('', closeDetail, 'api-detail-close');
+    close.append(icon('close'));
     close.setAttribute('aria-label', 'Close details');
     close.autofocus = true;
-    head.append(heading, close);
+    if (mode) {
+      const back = button(
+        source ? 'Back to team' : mode === 'player' ? 'Players' : 'Teams',
+        returnToTeam,
+        'dv-back'
+      );
+      back.prepend(icon('down'));
+      head.append(back);
+      head.append(E('span', 'dv-divider', '/'));
+    }
+    head.append(heading);
+    if (mode) head.append(E('small', 'dv-caption', label()));
+    head.append(close);
     const area = E('div', 'api-detail-body');
     area.id = id;
-    area.setAttribute('aria-live', 'polite');
     detailDialog.replaceChildren(head, area);
     if (!detailDialog.open) detailDialog.showModal();
     document.body.classList.add('api-detail-open');
     detailDialog.scrollTop = 0;
     close.focus({ preventScroll: true });
     return area;
+  }
+  function loadingDetail(area, alias, title) {
+    identity(area, alias);
+    const skeleton = E('div', 'dv-skeleton');
+    area.append(skeleton);
+    return (finishDetail = beginLoading(skeleton, title, { size: 'large' }));
+  }
+  function retryDetail(area, message, retry) {
+    const notice = E('div', 'dv-notice', message);
+    notice.append(button('Retry', retry, 'dv-button'));
+    area.append(notice);
   }
   let updatePlayers;
   const visiblePlayers = new Map();
@@ -347,165 +390,84 @@ import { accountStore } from '../../js/core/account.js';
     }
     updatePlayers.show();
   }
-  async function showProfile(id, game) {
-    if (!accountStore.get().user) {
-      navigate('login');
-      return;
-    }
+  async function showProfile(id, game, from) {
+    if (!accountStore.get().user) return navigate('login');
     const known =
+      from?.player ||
       visiblePlayers.get(id) ||
       pool.get(id) ||
       favoritePlayers.get(id) ||
       leaderStats.get(id)?.player ||
       media.resolve(id);
     const title = playerName(known);
-    const area = openDetail(title === 'Player' ? 'Player profile' : title, 'api-profile'),
-      token = ++profileToken;
-    const finish = (finishDetail = beginLoading(area, 'Loading player profile…', {
-      size: 'large',
-    }));
-    try {
-      const [r] = await Promise.all([api('profile', { player: id }), injuriesFeed()]);
-      if (token !== profileToken || !area.isConnected) return;
-      const p = r.data;
-      media.register(p);
-      document.getElementById('api-detail-title').textContent = playerName(p);
+    const area = openDetail(
+      title === 'Player' ? 'Player profile' : title,
+      'api-profile',
+      'player',
+      from?.source
+    );
+    const clubId =
+      from?.team.id ||
+      known?.team?.id ||
+      (typeof known?.team === 'string' ? known.team : known?.records?.keys().next().value);
+    const hint = from?.team || team(clubId);
+    async function load() {
+      const token = ++profileToken;
       area.replaceChildren();
-      const hero = card(playerName(p));
-      hero.classList.add('api-profile-hero');
-      const portrait = face(p, '1040x760');
-      hero.prepend(portrait);
-      const teamRow = E('div', 'profile-team-row');
-      if (p.team) {
-        const currentTeam = { ...team(p.team.id), ...p.team };
-        teamRow.append(E('span', '', name(currentTeam)));
-        const logo = media.avatar(currentTeam, 'team').querySelector('img');
-        if (logo) {
-          logo.className = 'profile-watermark';
-          hero.prepend(logo);
+      const finish = loadingDetail(area, hint?.alias, 'Loading player profile…');
+      try {
+        const [profile] = await Promise.all([
+          api('profile', { player: id }).catch(() => null),
+          injuriesFeed(),
+        ]);
+        if (token !== profileToken || !area.isConnected) return;
+        const p = { ...known, ...profile?.data };
+        let current = p.team?.id ? { ...team(p.team.id), ...p.team } : hint;
+        if (!profile?.data) {
+          if (clubId && !teamData.has(clubId)) await teamFeed(clubId);
+          if (token !== profileToken || !area.isConnected) return;
+          const entries = from
+            ? [[clubId, from.player]]
+            : [...(pool.get(id)?.records || known?.records || [])];
+          const stints = entries
+            .map(([key, line]) => ({ ...team(key), ...line, id: key }))
+            .filter((r) => r.total || r.average);
+          if (stints.length) p.seasons = [{ type: stage, year, teams: stints }];
+          current ??= team(stints[0]?.id);
         }
+        area.replaceChildren();
+        if (!profile?.data)
+          retryDetail(area, 'Full profile unavailable. Showing available season data.', load);
+        if (!p.id) {
+          if (game?.player) area.append(gameStats(game));
+          return;
+        }
+        media.register(p);
+        document.getElementById('api-detail-title').textContent = playerName(p);
+        playerDetail(area, {
+          p,
+          team: current || p.seasons?.[0]?.teams?.at(-1) || {},
+          year,
+          stage,
+          injuries,
+          game,
+        });
+      } catch (error) {
+        if (token === profileToken && area.isConnected) {
+          area.replaceChildren();
+          retryDetail(area, error.message, load);
+        }
+      } finally {
+        finish();
       }
-      if (window.CourtPersonal) teamRow.append(CourtPersonal.followButton(p, 'players'));
-      hero.append(teamRow);
-      const age = p.birthdate
-        ? Math.floor((Date.now() - Date.parse(p.birthdate)) / 31557600000)
-        : null;
-      note(
-        hero,
-        `${name(p.team)} · ${p.primary_position || p.position || '—'} · Age ${age ?? '—'} · ${p.height ? Math.round(p.height * 2.54) + ' cm' : 'Height unavailable'} · ${p.weight ? Math.round(p.weight * 0.453592) + ' kg' : 'Weight unavailable'}`
-      );
-      note(
-        hero,
-        `Draft: ${p.draft?.year || 'Not supplied'} · Round ${p.draft?.round || '—'}, pick ${p.draft?.pick || '—'} · Rookie year ${p.rookie_year || '—'}`
-      );
-      note(
-        hero,
-        `Current roster status: ${p.status || 'Unavailable'} · Profile updated ${p.updated ? new Date(p.updated).toLocaleDateString('en-US') : 'not supplied'}`
-      );
-      area.append(hero);
-      if (game?.player) area.append(gameStats(game));
-      const season = p.seasons?.find((s) => String(s.year) === year && s.type === stage),
-        st = combine(season?.teams || []);
-      const statcard = card('Season averages · ' + label());
-      statcard.append(statsGrid(st));
-      statcard.append(
-        table(
-          ['FG%', '2PT%', '3PT%', 'FT%', 'Games'],
-          [
-            [
-              pct(st.total.field_goals_pct),
-              pct(st.total.two_points_pct),
-              pct(st.total.three_points_pct),
-              pct(st.total.free_throws_pct),
-              st.total.games_played ?? '—',
-            ],
-          ]
-        )
-      );
-      area.append(statcard, careerChart(p.seasons || [], stage, CourtStudio.statLabel));
-      const injury = card('Current injury report');
-      const entry = injuries?.teams?.flatMap((t) => t.players || []).find((x) => x.id === id);
-      if (entry?.injuries?.length)
-        entry.injuries.forEach((i) =>
-          note(
-            injury,
-            `${i.status || ''} · ${i.desc || ''} · ${i.comment || ''} · Updated ${i.update_date || 'not supplied'}`
-          )
-        );
-      else
-        note(
-          injury,
-          injuries
-            ? 'No injury entry returned. This is not a guarantee of availability.'
-            : 'Injury feed unavailable.'
-        );
-      injury.classList.add('injury-summary');
-      note(
-        injury,
-        'Injury status: Out — will not play; Doubtful — unlikely to play; Questionable — availability uncertain; Day To Day — evaluated daily. Status may change.'
-      );
-      area.append(injury);
-      const career = (p.seasons || [])
-        .filter((s) => s.type === 'REG')
-        .map((s) => ({ year: s.year, teams: s.teams, stat: combine(s.teams || []) }))
-        .sort((a, b) => b.year - a.year);
-      const history = card('Career by season');
-      history.append(careerTable(career, teamLabel));
-      const qualifying = career
-        .filter((s) => s.stat.total.games_played >= 20)
-        .sort((a, b) => b.stat.average.points - a.stat.average.points);
-      if (qualifying.length) {
-        const peak = E('div', 'achievement-tile');
-        peak.append(
-          E('span', 'eyebrow', 'CAREER HIGHLIGHT'),
-          E(
-            'strong',
-            '',
-            qualifying[0].year + ' · ' + N(qualifying[0].stat.average.points) + ' points per game'
-          ),
-          E('p', '', 'Highest scoring average among seasons with at least 20 games.')
-        );
-        history.prepend(peak);
-      }
-      if (qualifying.length)
-        note(
-          history,
-          `Highest / lowest scoring seasons (at least 20 games): ${qualifying[0].year} · ${N(qualifying[0].stat.average.points)} PPG / ${qualifying.at(-1).year} · ${N(qualifying.at(-1).stat.average.points)} PPG. This measures scoring only.`
-        );
-      area.append(history);
-      const extra = card('Contracts, achievements & media');
-      note(
-        extra,
-        p.salary
-          ? `Salary field reported by API: $${Number(p.salary).toLocaleString('en-US')}. The feed does not specify its contract term here.`
-          : 'Salary not supplied by this profile.'
-      );
-      note(
-        extra,
-        'Historical contract terms, awards, shot-zone tracking and highlight videos are not supplied by these connected feeds.'
-      );
-      area.append(extra);
-    } catch (e) {
-      if (token === profileToken && area.isConnected) {
-        area.replaceChildren(E('p', 'api-message', e.message));
-        if (game?.player) area.append(gameStats(game));
-        const records = pool.get(id)?.records || visiblePlayers.get(id)?.records;
-        if (records?.size)
-          area.append(
-            careerChart(
-              [{ type: stage, year: Number(year), teams: [...records.values()] }],
-              stage,
-              CourtStudio.statLabel
-            )
-          );
-      }
-    } finally {
-      finish();
     }
+    return load();
   }
   function standingTeams() {
     return (standings?.conferences || []).flatMap((c) =>
-      (c.divisions || []).flatMap((d) => (d.teams || []).map((t) => ({ ...t, conference: c.name })))
+      (c.divisions || []).flatMap((d) =>
+        (d.teams || []).map((t) => ({ ...t, conference: c.name, division: d.name }))
+      )
     );
   }
   function renderStandings() {
@@ -725,93 +687,81 @@ import { accountStore } from '../../js/core/account.js';
     }
     root.append(grid);
   }
-  async function showTeam(id) {
-    if (!accountStore.get().user) {
-      navigate('login');
-      return;
-    }
-    const area = openDetail(
-        name(team(id) || standingTeams().find((t) => t.id === id)),
-        'api-team-detail'
-      ),
-      token = ++profileToken;
-    const finish = (finishDetail = beginLoading(area, 'Loading current team profile…', {
-      size: 'large',
-    }));
-    try {
-      const [{ data }, schedule] = await Promise.all([
-        api('roster', { team: id }),
-        api('season-schedule', {}, true).catch(() => null),
-      ]);
-      if (token !== profileToken || !area.isConnected) return;
-      area.replaceChildren();
-      media.register(data, 'team');
-      const box = card(name(data));
-      const record = standingTeams().find((t) => t.id === id);
-      if (record) {
-        const achievement = E('div', 'achievement-tile');
-        achievement.append(
-          E('strong', '', `${record.wins ?? '—'} wins · ${record.losses ?? '—'} losses`),
-          E(
-            'p',
-            '',
-            `${label()} · Win percentage ${pct(record.win_pct)}. ${record.rank?.conference ? 'Conference rank ' + record.rank.conference + '.' : ''}`
-          )
-        );
-        box.append(achievement);
+  function meetingsFeed() {
+    return once(
+      'meetings',
+      () => api('season-schedule', {}, true),
+      (data) => {
+        seasonGames = data?.games || [];
       }
-      box.prepend(media.avatar(data, 'team', true));
-      if (window.CourtPersonal) box.append(CourtPersonal.followButton(data, 'teams'));
-      note(
-        box,
-        `Current roster · Venue: ${data.venue?.name || 'Unavailable'} · Coaches: ${(data.coaches || []).map((c) => c.full_name || [c.first_name, c.last_name].join(' ')).join(', ') || 'Unavailable'}`
-      );
-      box.append(
-        table(
-          ['Player', 'Position', '#', 'Status'],
-          (data.players || []).map((p) => [
-            playerLink(p),
-            p.primary_position || p.position,
-            p.jersey_number,
-            p.status,
-          ])
-        )
-      );
-      area.append(box);
-      const recent = (schedule?.data.games || [])
-        .filter(
-          (g) => ['closed', 'complete'].includes(g.status) && (g.home.id === id || g.away.id === id)
-        )
-        .sort((a, b) => Date.parse(b.scheduled) - Date.parse(a.scheduled))
-        .slice(0, 5);
-      const games = card('Last five completed games · ' + label());
-      if (recent.length)
-        games.append(
-          table(
-            ['Date', 'Match', 'Score'],
-            recent.map((g) => [
-              new Date(g.scheduled).toLocaleDateString('en-US'),
-              (() => {
-                const n = E('span', 'nba-match-identities');
-                n.append(
-                  teamLabel(g.away, g.away.alias || g.away.name),
-                  ' @ ',
-                  teamLabel(g.home, g.home.alias || g.home.name)
-                );
-                return n;
-              })(),
-              `${g.away_points ?? '—'} – ${g.home_points ?? '—'}`,
-            ])
-          )
-        );
-      else note(games, 'No completed games returned for the selected season.');
-      area.append(games);
-    } catch (e) {
-      if (token === profileToken && area.isConnected)
-        area.replaceChildren(E('p', 'api-message', e.message));
-    } finally {
-      finish();
+    );
+  }
+  async function showTeam(id) {
+    if (!accountStore.get().user) return navigate('login');
+    const known = team(id) || standingTeams().find((t) => t.id === id);
+    const area = openDetail(name(known), 'api-team-detail', 'team');
+    const { signal } = detailRequest;
+    async function load() {
+      const token = ++profileToken;
+      area.replaceChildren();
+      const finish = loadingDetail(area, known?.alias, 'Loading team profile…');
+      try {
+        const [result] = await Promise.all([
+          api('roster', { team: id }).catch(() => null),
+          teamFeed(id),
+          standingsFeed(),
+          meetingsFeed(),
+          injuriesFeed(),
+        ]);
+        if (token !== profileToken || !area.isConnected) return;
+        const profile = result?.data,
+          stats = teamData.get(id),
+          records = standingTeams(),
+          record = records.find((r) => r.id === id);
+        const current = { ...record, ...stats, ...known, ...profile, id };
+        area.replaceChildren();
+        if (!stats || (!profile && !usesArchive))
+          retryDetail(
+            area,
+            !stats ? 'Team statistics unavailable.' : 'Current roster unavailable.',
+            () => {
+              if (missingTeams.delete(id)) {
+                failed--;
+                completed--;
+                jobs.delete('team:' + id);
+              }
+              load();
+            }
+          );
+        media.register(current, 'team');
+        document.getElementById('api-detail-title').textContent = name(current);
+        teamDetail(area, {
+          team: current,
+          profile,
+          stats,
+          record,
+          standings: records,
+          teamData,
+          year,
+          stage,
+          injuries: injuries?.teams?.find((t) => t.id === id)?.players,
+          schedule: seasonGames,
+          archive: usesArchive,
+          signal,
+          close: closeDetail,
+          openPlayer: (player, source) =>
+            showProfile(player.id, null, { player, source, team: current }),
+        });
+      } catch (error) {
+        if (token === profileToken && area.isConnected) {
+          area.replaceChildren();
+          retryDetail(area, error.message, load);
+        }
+      } finally {
+        finish();
+      }
     }
+    return load();
   }
   let recentGames = [],
     recentStatus = null;
@@ -1500,15 +1450,7 @@ import { accountStore } from '../../js/core/account.js';
     if (signed && id === 'draft') tasks.push(hierarchy());
     if (signed && ['teams', 'standings', 'predict'].includes(id)) tasks.push(standingsFeed());
     if (signed && ['teams', 'duel'].includes(id)) {
-      tasks.push(
-        once(
-          'meetings',
-          () => api('season-schedule', {}, true).catch(() => ({ data: null })),
-          (data) => {
-            seasonGames = data?.games || [];
-          }
-        )
-      );
+      tasks.push(meetingsFeed());
     }
     if (signed && needsDirectory()) ensureDirectory();
     if (id === 'dashboard' && favoritesPending()) window.dispatchEvent(new Event('court-data'));

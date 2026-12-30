@@ -26,3 +26,14 @@ export async function detail(api, type, id, signal) {
   cache.set(key, data);
   return data;
 }
+
+// The replay library is lazy loaded on first navigation.
+let queued;
+export function queueReplay(game, year, stage) {
+  queued = { game, year, stage };
+}
+export function takeReplay() {
+  const next = queued;
+  queued = null;
+  return next;
+}

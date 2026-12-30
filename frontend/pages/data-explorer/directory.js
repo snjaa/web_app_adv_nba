@@ -1,5 +1,4 @@
 import { request } from '../../js/services/api.js';
-import { sortCareer, columns, value } from './directory-model.js';
 import { teamLogoUrl } from '../../js/core/theme.js';
 import { loader } from '../../js/components/LoadingIndicator.js';
 
@@ -267,64 +266,4 @@ export function playerDirectory({ root, filters, playerCard, season, stage, setC
     },
     cancel,
   };
-}
-
-export function careerTable(rows, teamLabel) {
-  const wrap = node('div', 'api-table-scroll career-scroll');
-  const table = node('table', 'standtable career-table');
-  const head = table.createTHead().insertRow(),
-    body = table.createTBody();
-  let key = 'year',
-    desc = true;
-  const headers = [];
-  for (const [title, id] of columns) {
-    const th = node('th'),
-      b = node('button', 'career-sort', title),
-      icon = node('span');
-    th.scope = 'col';
-    icon.setAttribute('aria-hidden', 'true');
-    b.type = 'button';
-    b.append(icon);
-    b.onclick = () => {
-      desc = key === id ? !desc : true;
-      key = id;
-      draw();
-    };
-    th.append(b);
-    head.append(th);
-    headers.push({ th, b, icon, id, title });
-    if (id === 'year') head.append(node('th', '', 'Teams'));
-  }
-  function draw() {
-    for (const { th, b, icon, id, title } of headers) {
-      if (id === key) th.setAttribute('aria-sort', desc ? 'descending' : 'ascending');
-      else th.removeAttribute('aria-sort');
-      b.setAttribute(
-        'aria-label',
-        'Sort ' + title + (id === key && desc ? ' low to high' : ' high to low')
-      );
-      icon.textContent = id === key ? (desc ? '↓' : '↑') : '↕';
-    }
-    body.replaceChildren();
-    for (const s of sortCareer(rows, key, desc)) {
-      const row = body.insertRow();
-      row.insertCell().textContent = s.year + '–' + String(Number(s.year) + 1).slice(-2);
-      const teams = node('span', 'nba-match-identities');
-      for (const t of s.teams || []) teams.append(teamLabel(t, t.alias || t.name));
-      row.insertCell().append(teams);
-      for (const col of columns.slice(1)) {
-        const v = value(s, col);
-        row.insertCell().textContent = !Number.isFinite(v)
-          ? '—'
-          : col[0] === 'GP'
-            ? String(v)
-            : col[0].endsWith('%')
-              ? (v * 100).toFixed(1) + '%'
-              : v.toFixed(1);
-      }
-    }
-  }
-  draw();
-  wrap.append(table);
-  return wrap;
 }
