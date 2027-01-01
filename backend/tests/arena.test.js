@@ -9,7 +9,11 @@ import { snake, randomTeams, select, resolvePreset, pick, playerRating } from '.
 import { roll, prepare, coach, possession, nextQuarter } from '../arena/simulation.js';
 import { defaults, analyze, eligible, sum } from '../../frontend/pages/arena/model.js';
 import { totals } from '../../frontend/pages/arena/MatchStats.js';
-import { timeline, scene } from '../../frontend/pages/arena/motion.js';
+import { arenaGame } from '../../frontend/pages/arena/match-data.js';
+import { reconstruction } from '../../frontend/pages/live-replay/arena3d/motion.js';
+import { uniforms } from '../../frontend/pages/live-replay/arena3d/venue.js';
+import { playerState } from '../../frontend/pages/live-replay/performance.js';
+import { timeline } from '../../frontend/pages/arena/motion.js';
 
 import { cuesBetween } from '../../frontend/pages/arena/sound.js';
 import { rivals, teams } from '../../frontend/pages/arena/ui.js';
@@ -313,19 +317,23 @@ test('Repeatable simulation and replay across 100 full regulation games', () => 
           resets++;
         }
         if (!prev || prev.q !== q || prev.a !== f.a) metrics.trips++;
-        if (seed <= 3)
-          for (const u of [0, 0.2, 0.5, 0.87, 1]) {
-            const { ball, figures } = scene(f, prev, f.duration * u);
-            assert.equal(figures.length, 10);
-            assert.ok(
-              ball.every(Number.isFinite) &&
-                figures.every((a) => a.x >= 0 && a.x <= 94 && a.y >= 0 && a.y <= 50)
-            );
-          }
         frames.push(f);
         prev = f;
         metrics.seconds += f.elapsed;
       }
+    }
+    if (seed <= 3) {
+      const g = arenaGame({ ...r, frames }),
+        draw = reconstruction(g);
+      for (const seg of g.segments)
+        for (const u of [0, 0.2, 0.5, 0.87, 1]) {
+          const { ball, players } = draw(g.at(seg.at(seg.frame.duration * u)));
+          assert.equal(players.length, 10);
+          assert.ok(
+            ball.every(Number.isFinite) &&
+              players.every(({ p: [x, , z] }) => x >= 0 && x <= 94 && z >= -25 && z <= 25)
+          );
+        }
     }
     const replay = totals({ ...r, frames }, frames.length);
     assert.deepEqual(
@@ -483,45 +491,149 @@ test('Sixth foul uses an eligible reserve or an extra penalty with five remainin
   }
 });
 
-test('Flight, separation and movement are reproducible across play boundaries', () => {
-  const r = setupGame(45);
-  let previous,
-    end,
-    shots = 0,
-    fouls = 0;
-  for (let q = 1; q <= 4; q++) {
-    if (q > 1) nextQuarter(r);
+function season(seed, minutes = 12) {
+  const r = setupGame(seed, minutes);
+  r.frames = [];
+  r.id = 'room-' + seed;
+  let now = 1000;
+  do {
+    if (!r.remaining) nextQuarter(r);
     while (r.remaining) {
-      const f = possession(r, 0);
-      r.frame = f;
-      if (f.ft.length) fouls++;
-      if (f.make) {
-        shots++;
-        const contact = scene(f, previous, (f.duration - f.ft.length * 900) * 0.87);
-        assert.ok(Math.abs(contact.ball[2] - 10) < 0.001);
-      }
-      for (let i = 0; i <= 30; i++) {
-        const frame = scene(f, previous, (i * f.duration) / 30);
-        assert.ok(frame.ball[2] > 0.39);
-        if (i === 0 && end && !f.first) {
-          assert.ok(Math.hypot(...end.ball.map((v, j) => v - frame.ball[j])) < 0.1);
+      r.frame = possession(r, now);
+      r.frames.push(r.frame);
+      now += r.frame.duration;
+    }
+  } while (r.q < 4 || r.score[0] === r.score[1]);
+  return r;
+}
+
+test('Flight, separation and movement are reproducible across play boundaries', () => {
+  const r = season(45),
+    g = arenaGame(r),
+    draw = reconstruction(g);
+  let shots = 0,
+    fouls = 0;
+  for (const seg of g.segments) {
+    const f = seg.frame;
+    if (f.ft.length) fouls++;
+    if (f.make) {
+      shots++;
+      const hit = draw(g.at(seg.start + seg.main * 0.87));
+      assert.deepEqual(hit.ball, [f.a ? 5.25 : 88.75, 10, 0]);
+    }
+    for (let i = 0; i <= 30; i++) {
+      const t = seg.at((f.duration * i) / 30);
+      const frame = draw(g.at(t));
+      assert.ok(frame.ball[1] >= 0.39);
+      assert.equal(frame.players.length, 10);
+      for (const [j, p] of frame.players.entries()) {
+        assert.ok([...p.forward, ...p.p, p.air].every(Number.isFinite));
+        for (const other of frame.players.slice(j + 1))
           assert.ok(
-            frame.figures.every(
-              (p, j) => Math.hypot(p.x - end.figures[j].x, p.y - end.figures[j].y) < 0.1
-            )
+            Math.hypot(p.p[0] - other.p[0], p.p[2] - other.p[2]) > 2.7,
+            'separation at ' +
+              t +
+              ' ' +
+              JSON.stringify([j, p.p, other.p, g.at(t).e.type, g.at(t).b.type])
           );
-        }
-        for (const [j, p] of frame.figures.entries()) {
-          assert.ok([p.vx, p.vy, p.x, p.y, p.yaw].every(Number.isFinite));
-          for (const other of frame.figures.slice(j + 1))
-            assert.ok(Math.hypot(p.x - other.x, p.y - other.y) > 2.7);
-        }
-        if (i === 30) end = frame;
       }
-      previous = f;
+      if (i === 0 && t > 0) {
+        const before = draw(g.at(t - 0.00001));
+        assert.ok(
+          Math.hypot(...before.ball.map((x, j) => x - frame.ball[j])) < 0.1,
+          'ball at ' + t
+        );
+        assert.ok(
+          before.players.every(
+            ({ p }, j) =>
+              Math.hypot(p[0] - frame.players[j].p[0], p[2] - frame.players[j].p[2]) < 0.1
+          )
+        );
+      }
     }
   }
   assert.ok(shots > 40 && fouls > 5);
+});
+
+test('Arena Studio respects the room clock, lineups, shot results, and box scores through OT', () => {
+  let ot = false,
+    subs = false;
+  for (let seed = 1; seed <= 32; seed++) {
+    const r = season(seed, seed === 1 ? 12 : seed === 2 ? 6 : seed === 3 ? 3 : 1);
+    const g = arenaGame(r);
+    const end = g.at(g.total);
+    if (r.q > 4) ot = true;
+    assert.equal(g.periods.length, r.q);
+    assert.deepEqual(end.e.score, r.score);
+    assert.ok(end.e.verified);
+    for (const [k, team] of r.teams.entries()) {
+      for (const [i, box] of team.box.entries()) {
+        const row = end.rows.get(k + '-' + i);
+        for (const key of Object.keys(box))
+          assert.equal(
+            Math.round(row[{ sec: 'min', off: 'oreb', tpa: 'ta' }[key] || key]),
+            box[key],
+            key
+          );
+      }
+    }
+    for (const seg of g.segments) {
+      const f = seg.frame;
+      const first = g.at(seg.start);
+      const last = g.at(seg.end);
+      assert.equal(last.e.q, f.q);
+      assert.equal(last.left, f.end);
+      assert.equal(last.e.segment.frame.seq, f.seq);
+      if (f.subs.some(Boolean)) subs = true;
+      assert.equal(first.e.pos, f.a);
+      assert.deepEqual(
+        first.e.line,
+        f.on.flatMap((ids, k) => ids.map((i) => k + '-' + i))
+      );
+      assert.equal(new Set(first.e.line).size, 10);
+      assert.equal(first.left, f.start);
+      assert.equal(first.e.shot_clock, f.shot);
+      for (const u of [0, 0.33, 0.8, 0.9, 1]) {
+        const s = g.at(seg.at(f.duration * u)),
+          old = timeline(f, f.duration * u);
+        assert.deepEqual(s.e.score, old.score);
+        if (u !== 1) assert.ok(Math.abs(Math.ceil(s.left - 1e-8) - old.clock) <= 1);
+      }
+    }
+    assert.ok([...g.at(0).rows.values()].every((x) => !x.pts && !x.min && !x.since));
+  }
+  assert.ok(subs && ot);
+});
+
+test('Arena duplicate and reordered frames, shared draft picks, colliding uniforms and local rewind', () => {
+  const r = season(9, 3);
+  r.teams[1].roster[0] = r.teams[0].roster[0];
+  r.teams[1].kit = { ...r.teams[0].kit, abbr: 'BOS' };
+  const a = arenaGame(r),
+    b = arenaGame({ ...r, frames: [...r.frames, r.frames[0]].reverse() });
+  const kits = uniforms(a.clubs);
+  assert.ok(contrast(kits[0].shirt, kits[1].shirt) > 2.3);
+  assert.notEqual(a.clubs[0].tone, a.clubs[1].tone);
+  assert.equal(a.people.size, 16);
+  assert.equal(a.total, b.total);
+  const left = reconstruction(a),
+    right = reconstruction(b);
+  for (const t of [a.total, 0.51 * a.total, 0, 21, 2]) {
+    assert.deepEqual(left(a.at(t)).players, right(b.at(t)).players);
+    assert.deepEqual(left(a.at(t)).ball, right(b.at(t)).ball);
+  }
+  assert.ok(a.fx.points < 28);
+  const final = a.at(a.total),
+    hot = [...a.people.keys()].find((id) => playerState(final, id).active.length);
+  assert.ok(hot);
+  assert.equal(playerState(a.at(0), hot).active.length, 0);
+  for (const seg of a.segments.slice(0, 8)) {
+    const frame = seg.frame,
+      next = arenaGame({ ...r, frames: r.frames.filter((x) => x.seq <= frame.seq) });
+    const time = next.edge(frame.t0 + frame.duration * 0.6);
+    assert.deepEqual(next.at(time).e.score, a.at(time).e.score);
+    assert.deepEqual(reconstruction(next)(next.at(time)).players, left(a.at(time)).players);
+  }
 });
 
 test('Replay privacy follows blocks and deletion schedules just the saved replay', async (t) => {

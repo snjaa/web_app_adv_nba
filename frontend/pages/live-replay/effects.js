@@ -1,4 +1,4 @@
-import { states, playerState } from './performance.js';
+import { states, playerState, effectGuide } from './performance.js';
 import { esc, icon } from './broadcast.js';
 // Illustrated paths adapted from the supplied Courtside Player Focus reference.
 const art = {
@@ -83,7 +83,7 @@ export function fxControls(root, g, ui, select, refresh) {
           '<div><b>' +
           f.name +
           '</b><br>' +
-          f.guide +
+          effectGuide(f, g.fx) +
           '</div></section>'
       )
       .join('');
@@ -154,7 +154,7 @@ export function fxControls(root, g, ui, select, refresh) {
               ' · ' +
               (lit ? 'Active' : 'Inactive') +
               ' · ' +
-              f.guide +
+              effectGuide(f, g.fx) +
               '" style="--ink:' +
               f.color +
               '">' +

@@ -138,7 +138,8 @@ export function arena(root, g, ui, select, replay, invalidate, signal) {
   const camera = rig(),
     labels = overlay(hud, g, ui),
     logo = new Image(),
-    kits = uniforms(g.clubs);
+    kits = uniforms(g.clubs),
+    matchup = g.arena ? g.clubs : null;
   let lastEffects,
     gl,
     draw,
@@ -173,8 +174,8 @@ export function arena(root, g, ui, select, replay, invalidate, signal) {
         navigator.hardwareConcurrency <= 4 || matchMedia('(max-width:650px)').matches ? 1 : 2;
       level = presets.includes(ui.quality) ? presets.indexOf(ui.quality) : auto;
       draw = renderer(gl, level);
-      homeFloor(draw, g.clubs[1], logo);
-      baskets = venue(draw, g.clubs[1], ui);
+      homeFloor(draw, g.clubs[1], logo, matchup);
+      baskets = venue(draw, g.clubs[1], ui, matchup);
       scene ??= reconstruction(g);
       stage.classList.remove('av-flat');
       q('[data-camera="1"]').hidden = false;
@@ -206,11 +207,11 @@ export function arena(root, g, ui, select, replay, invalidate, signal) {
   logo.crossOrigin = 'anonymous';
   logo.onload = () => {
     if (draw) {
-      homeFloor(draw, g.clubs[1], logo);
+      homeFloor(draw, g.clubs[1], logo, matchup);
       invalidate();
     }
   };
-  if (gl && g.clubs[1].logo) logo.src = g.clubs[1].logo;
+  if (gl && !matchup && g.clubs[1].logo) logo.src = g.clubs[1].logo;
   const resize = new ResizeObserver(invalidate);
   resize.observe(stage);
   function syncSettings() {
@@ -413,7 +414,13 @@ export function arena(root, g, ui, select, replay, invalidate, signal) {
           [p.p[0], 0.05, p.p[2]],
           1.38,
           0.095,
-          id === ui.focus ? accent : id === hover ? 'ffffff' : g.clubs[side].primary,
+          matchup && id !== hover
+            ? g.clubs[side].tone
+            : id === ui.focus
+              ? accent
+              : id === hover
+                ? 'ffffff'
+                : g.clubs[side].primary,
           X,
           Z,
           5
@@ -445,7 +452,8 @@ export function arena(root, g, ui, select, replay, invalidate, signal) {
     update() {
       scene = draw ? reconstruction(g) : null;
       fallback?.update();
-      atlas = null;
+      // Arena seats have fixed jerseys. The line comparison in render detects substitutions.
+      if (!g.arena) atlas = null;
     },
     destroy() {
       dead = true;

@@ -3,7 +3,7 @@ body[data-page='live'] #main-content {
   margin: auto;
   padding: 10px clamp(10px, 2.2vw, 38px) 18px;
 }
-#live {
+:is(#live, .a-broadcast) {
   --choice: var(--team-accent, var(--violet));
   & .lg-head,
   & .lg-day,
@@ -468,141 +468,141 @@ body[data-page='live'] #main-content {
   }
 }
 @media (max-width: 950px) {
-  #live .rs-layout:not(.wide) {
+  :is(#live, .a-broadcast) .rs-layout:not(.wide) {
     grid-template-columns: minmax(0, 1fr);
   }
-  #live .rs-studio:not(.immersive) .rs-stage {
+  :is(#live, .a-broadcast) .rs-studio:not(.immersive) .rs-stage {
     height: 50cqw;
   }
-  #live .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
+  :is(#live, .a-broadcast) .rs-studio:not(.immersive) .rs-stage :is(canvas, .pf-layer) {
     width: 100%;
   }
 }
 @media (max-width: 650px) {
-  #live .lg-head {
+  :is(#live, .a-broadcast) .lg-head {
     gap: 4px;
     flex-wrap: wrap;
   }
-  #live .lg-head h2 {
+  :is(#live, .a-broadcast) .lg-head h2 {
     font-size: 23px;
     margin-right: auto;
   }
-  #live .lg-head [data-act='games'] {
+  :is(#live, .a-broadcast) .lg-head [data-act='games'] {
     font-size: 11px;
     padding: 8px;
   }
-  #live .lg-day label {
+  :is(#live, .a-broadcast) .lg-day label {
     font-size: 11px;
   }
-  #live .lg-day button {
+  :is(#live, .a-broadcast) .lg-day button {
     padding: 4px;
   }
-  #live .lg-day label svg,
-  #live .lg-head [data-act='games'] svg {
+  :is(#live, .a-broadcast) .lg-day label svg,
+  :is(#live, .a-broadcast) .lg-head [data-act='games'] svg {
     display: none;
   }
-  #live .lg-head small:not(:empty) {
+  :is(#live, .a-broadcast) .lg-head small:not(:empty) {
     order: 3;
     width: 100%;
   }
-  #live .lg-strip button {
+  :is(#live, .a-broadcast) .lg-strip button {
     padding: 6px 10px;
     flex-basis: 209px;
   }
-  #live .lg-dialog {
+  :is(#live, .a-broadcast) .lg-dialog {
     padding: 13px;
   }
-  #live .lg-fields {
+  :is(#live, .a-broadcast) .lg-fields {
     gap: 10px;
   }
-  #live .lg-fields :is(select, summary) {
+  :is(#live, .a-broadcast) .lg-fields :is(select, summary) {
     padding: 0 5px;
     font-size: 11px;
   }
 }
 @container (max-width:570px) {
-  #live .rs-studio:not(.immersive) .rs-stage {
+  :is(#live, .a-broadcast) .rs-studio:not(.immersive) .rs-stage {
     height: calc(50cqw + 36px);
   }
-  #live .rs-studio:not(.immersive) .rs-score {
+  :is(#live, .a-broadcast) .rs-studio:not(.immersive) .rs-score {
     min-height: 62px;
     grid-template-columns: 1fr 78px 1fr;
   }
-  #live .rs-score .rs-clock span {
+  :is(#live, .a-broadcast) .rs-score .rs-clock span {
     letter-spacing: 0;
     font-size: 10px;
   }
-  #live .rs-deck {
+  :is(#live, .a-broadcast) .rs-deck {
     padding: 6px;
   }
-  #live .rs-transport {
+  :is(#live, .a-broadcast) .rs-transport {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 2px;
     justify-content: space-between;
   }
-  #live .rs-transport select {
+  :is(#live, .a-broadcast) .rs-transport select {
     grid-column: span 2;
     order: 3;
   }
-  #live .rs-transport button {
+  :is(#live, .a-broadcast) .rs-transport button {
     grid-column: span 2;
   }
-  #live .rs-transport [data-act='panel'],
-  #live .rs-transport [data-act='settings'],
-  #live .rs-transport [data-act='full'] {
+  :is(#live, .a-broadcast) .rs-transport [data-act='panel'],
+  :is(#live, .a-broadcast) .rs-transport [data-act='settings'],
+  :is(#live, .a-broadcast) .rs-transport [data-act='full'] {
     order: 3;
     grid-column: span 1;
     width: 100%;
   }
-  #live .rs-transport [data-act='edge'] {
+  :is(#live, .a-broadcast) .rs-transport [data-act='edge'] {
     order: 2;
     min-width: 0;
     grid-column: span 3;
     font-size: 10px;
   }
 
-  #live .rs-transport span {
+  :is(#live, .a-broadcast) .rs-transport span {
     display: block;
     order: 1;
     grid-column: span 4;
     font-size: 10px;
   }
-  #live .rs-transport button {
+  :is(#live, .a-broadcast) .rs-transport button {
     width: 100%;
     padding: 2px;
   }
 
-  #live .rs-studio:not(.immersive) .pf-bar {
+  :is(#live, .a-broadcast) .rs-studio:not(.immersive) .pf-bar {
     display: flex;
     flex-direction: row;
   }
-  #live .rs-studio .pf-signals button {
+  :is(#live, .a-broadcast) .rs-studio .pf-signals button {
     flex-basis: 139px;
   }
-  #live .rs-studio .pf-signals small {
+  :is(#live, .a-broadcast) .rs-studio .pf-signals small {
     font-size: 10px;
   }
 }
 @media (max-width: 365px) {
-  #live .lg-head h2 {
+  :is(#live, .a-broadcast) .lg-head h2 {
     font-size: 20px;
   }
-  #live .lg-head [data-act='games'] {
+  :is(#live, .a-broadcast) .lg-head [data-act='games'] {
     padding: 6px 4px;
   }
-  #live .lg-day label {
+  :is(#live, .a-broadcast) .lg-day label {
     font-size: 10px;
   }
-  #live .lg-day button {
+  :is(#live, .a-broadcast) .lg-day button {
     padding: 2px;
   }
-  #live .lg-head {
+  :is(#live, .a-broadcast) .lg-head {
     gap: 1px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #live *,
-  #live *:before {
+  :is(#live, .a-broadcast) *,
+  :is(#live, .a-broadcast) *:before {
     transition: none !important;
     animation: none !important;
   }

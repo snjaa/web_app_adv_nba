@@ -28,7 +28,11 @@ export function arc(from, to, duration, t) {
 }
 export function shotPath(e, start, duration, t) {
   const end = impact(e);
-  if (e.shot.made && /bank|off glass/.test(e.tags) && duration > 0.42) {
+  if (
+    e.shot.made &&
+    (/bank|off glass/.test(e.tags) || (e.segment && e.shot.shot_type === 'Layup')) &&
+    duration > 0.42
+  ) {
     const glass = [e.right ? 89.55 : 4.45, 11.06, 0.38],
       hit = duration - 0.17;
     return t <= hit ? arc(start, glass, hit, t) : arc(glass, end, 0.17, t - hit);

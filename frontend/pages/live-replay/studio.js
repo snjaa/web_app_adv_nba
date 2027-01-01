@@ -67,6 +67,10 @@ function layout(g) {
 }
 export function mount(root, g, hide, close, live = null) {
   decorate(g);
+  // Arena receives the full next possession ahead of its presentation. A local
+  // transport can review the published prefix, never advance the server.
+  const limit = () => (live?.edge && ui.live.state !== 'Final' ? live.edge(g) : g.total);
+  const reviewing = !!live?.replay;
   root.innerHTML = layout(g);
   const ui = {
     live: live ? { state: stateOf(live) } : null,
@@ -112,10 +116,44 @@ export function mount(root, g, hide, close, live = null) {
     dialog.querySelector('section p').textContent =
       'Player positions and ball movement are reconstructed from recorded plays, not optical tracking. The clock follows reported events. Shot maps show recorded locations. Game days use Eastern time. Tip-off times are local.';
   }
+  if (g.arena) {
+    ui.limit = limit;
+    root.addEventListener(
+      'error',
+      (e) => {
+        if (e.target.tagName !== 'IMG') return;
+        if (e.target.src.includes('/1040x760/'))
+          e.target.src = e.target.src.replace('/1040x760/', '/260x190/');
+        else e.target.hidden = true;
+      },
+      { capture: true, signal }
+    );
+    act('clutch').insertAdjacentHTML(
+      'afterend',
+      button('highlight', 'Next highlight', icon('highlight') + '<b>Next highlight</b>')
+    );
+    act('highlight').onclick = () => {
+      const next = nextHighlight();
+      if (next) playerAction('replay', next.t);
+    };
+    for (const [id, label] of [
+      ['before', 'Previous possession'],
+      ['after', 'Next possession'],
+    ]) {
+      act(id).title = label;
+      act(id).setAttribute('aria-label', label);
+    }
+    act('edge').hidden = reviewing;
+    dialog.querySelector('section p').textContent =
+      'The room controls the score and game clock. Playback and cameras are private to this screen. Movement is reconstructed from recorded possessions. Coach commands always affect the live game.';
+    q('.av-hint').textContent = 'Courtside Arena · 5v5';
+    q('.av-hint').title = 'Drag to orbit. Pinch or scroll to zoom. Select a player to track.';
+  }
   const fx = fxControls(root, g, ui, select, refresh);
-  let paint = 0;
+  let paint = 0,
+    roomFrame = 0;
   function invalidate() {
-    if (playing || catchUp || paint || signal.aborted || document.hidden) return;
+    if (playing || catchUp || roomFrame || paint || signal.aborted || document.hidden) return;
     paint = requestAnimationFrame(() => {
       paint = 0;
       if (!playing && !catchUp && !signal.aborted) drawCourt.draw(g.at(time));
@@ -133,8 +171,14 @@ export function mount(root, g, hide, close, live = null) {
   const session = g.events[0].id;
   const panel = analysis(q('aside'), g, ui, seek, select, refresh, playerAction),
     track = timeline(q('.rs-timeline'), g, ui, seek);
-  let time = live ? g.total : Math.min(g.total, positions.get(session) || 0),
-    following = !!live,
+  let time = live?.resume
+      ? Math.min(limit(), live.resume.time)
+      : reviewing
+        ? 0
+        : live
+          ? limit()
+          : Math.min(g.total, positions.get(session) || 0),
+    following = !!live && !reviewing && !live.resume,
     catchUp = 0,
     frame,
     playing = false,
@@ -150,13 +194,14 @@ export function mount(root, g, hide, close, live = null) {
   function filter() {
     ui.list = g.events.filter(
       (e) =>
+        !e.hiddenPlay &&
         matches(e, ui.filter) &&
         (!ui.focus || e.ids.includes(ui.focus)) &&
         (ui.team === '' ||
           e.k === +ui.team ||
           e.statistics.some((s) => s.team?.id === g.clubs[+ui.team].id))
     );
-    nav = ui.list;
+    nav = g.arena ? g.events.filter((e) => e.possessionStart) : ui.list;
     segments = clips(
       ui.high && !ui.filter && !ui.focus && ui.team === ''
         ? ui.list.filter((e) => e.points || /block|steal/.test(e.tags))
@@ -241,6 +286,10 @@ export function mount(root, g, hide, close, live = null) {
       play(true);
     }
   }
+  function nextHighlight() {
+    const end = limit();
+    return g.events.find((e) => e.highlight && e.t > time + 0.1 && e.t <= end);
+  }
   function announce(s) {
     const { e } = s;
     const scorer = s.rows.get(e.actor);
@@ -250,26 +299,27 @@ export function mount(root, g, hide, close, live = null) {
         ? 'Final · ' + e.score.join(' – ')
         : e.i < 0
           ? ''
-          : e.subs.length
-            ? 'Substitution · ' + g.people.get(e.subs[0][1]).full_name
-            : e.type === 'startperiod'
-              ? period(e.q) + ' begins'
-              : e.type === 'endperiod'
-                ? 'End of ' + period(e.q)
-                : e.points
-                  ? e.left <= 1
-                    ? 'Buzzer beater'
-                    : scorer &&
-                        Math.floor(scorer.pts / 10) > Math.floor((scorer.pts - e.points) / 10)
-                      ? g.people.get(e.actor).full_name + ' · ' + scorer.pts + ' PTS'
-                      : run >= 8
-                        ? run + '–0 run'
-                        : '+' + e.points + ' · ' + (g.clubs[e.k]?.alias || '')
-                  : e.tags?.includes('block')
-                    ? 'Block'
-                    : e.tags?.includes('steal')
-                      ? 'Steal'
-                      : '';
+          : e.highlight ||
+            (e.subs.length
+              ? 'Substitution · ' + g.people.get(e.subs[0][1]).full_name
+              : e.type === 'startperiod'
+                ? period(e.q) + ' begins'
+                : e.type === 'endperiod'
+                  ? 'End of ' + period(e.q)
+                  : e.points
+                    ? e.left <= 1
+                      ? 'Buzzer beater'
+                      : scorer &&
+                          Math.floor(scorer.pts / 10) > Math.floor((scorer.pts - e.points) / 10)
+                        ? g.people.get(e.actor).full_name + ' · ' + scorer.pts + ' PTS'
+                        : run >= 8
+                          ? run + '–0 run'
+                          : '+' + e.points + ' · ' + (g.clubs[e.k]?.alias || '')
+                    : e.tags?.includes('block')
+                      ? 'Block'
+                      : e.tags?.includes('steal')
+                        ? 'Steal'
+                        : '');
     clearTimeout(scoreTimer);
     moment.hidden = !msg;
     moment.textContent = msg;
@@ -279,7 +329,8 @@ export function mount(root, g, hide, close, live = null) {
   function render(force = false) {
     const s = g.at(time),
       { e } = s;
-    const edge = time >= g.total,
+    const available = limit();
+    const edge = time >= available,
       final = edge && (!live || ui.live.state === 'Final');
     const changed = e.i !== prev,
       second = Math.ceil(s.left);
@@ -291,7 +342,8 @@ export function mount(root, g, hide, close, live = null) {
       stage.classList.toggle('clutch', !!e.clutch);
       clubs.forEach((node, k) => {
         const n = node.lastElementChild;
-        const value = live && final && scores(live)[k] !== '–' ? scores(live)[k] : e.score[k];
+        const value =
+          live && !g.arena && final && scores(live)[k] !== '–' ? scores(live)[k] : e.score[k];
         const delta = value - Number(n.firstChild.nodeValue);
         if (
           (playing || following) &&
@@ -332,6 +384,7 @@ export function mount(root, g, hide, close, live = null) {
           e.pos === k && !final && !(edge && ui.live?.state === 'Halftime')
         );
         const timeout =
+          (following ? live?.timeouts?.[k] : null) ??
           e[sidesKey(k) + '_timeouts_remaining'] ??
           e[sidesKey(k)]?.remaining_timeouts ??
           (time >= g.total ? g.clubs[k].remaining_timeouts : null);
@@ -341,19 +394,31 @@ export function mount(root, g, hide, close, live = null) {
           (e.bonus[k] ? ' · Bonus' : '') +
           (timeout != null ? ' · ' + timeout + ' TO' : '');
       });
-      q('.rs-pos').textContent = final
-        ? 'Final'
-        : edge && ui.live?.state === 'Halftime'
-          ? 'Halftime'
-          : e.pos >= 0
-            ? '●  ' + g.clubs[e.pos].alias + ' possession'
-            : '';
-      q('.rs-key span:last-child').textContent = e.verified ? 'Sportradar NBA' : 'Inferred lineup';
+      q('.rs-pos').textContent =
+        (following && live?.intermission) ||
+        (final
+          ? 'Final'
+          : edge && ui.live?.state === 'Halftime'
+            ? 'Halftime'
+            : e.pos >= 0
+              ? '●  ' + g.clubs[e.pos].alias + ' possession'
+              : '');
+      q('.rs-key span:last-child').textContent = g.arena
+        ? g.clubs[0].alias + ' win probability · ' + e.winProbability + '%'
+        : e.verified
+          ? 'Sportradar NBA'
+          : 'Inferred lineup';
       const state = final ? 'Final' : following ? ui.live.state : playing ? 'Replay' : 'Paused';
       act('shot').disabled = !g.events.some((a) => a.shot && a.i <= e.i);
       clock.firstElementChild.textContent = state.toUpperCase();
       clock.firstElementChild.dataset.state = state;
-      if (changed && prev >= 0 && e.i === prev + 1 && (playing || following)) announce(s);
+      if (
+        changed &&
+        prev >= 0 &&
+        (e.i === prev + 1 || (g.arena && e.i > prev && e.t - time > -0.4)) &&
+        (playing || following)
+      )
+        announce(s);
       else if (changed) moment.hidden = true;
       prev = e.i;
     }
@@ -366,6 +431,15 @@ export function mount(root, g, hide, close, live = null) {
           const min = s.rows.get(id).min;
           nextBoundary = Math.min(nextBoundary, Math.floor(min + s.elapsed) + 1 - min);
         }
+      if (
+        g.arena &&
+        changed &&
+        prev >= 0 &&
+        !reduced.matches &&
+        clock.dataset.period !== String(e.q)
+      )
+        clock.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 360 });
+      clock.dataset.period = e.q;
       clock.children[1].textContent =
         live && edge && following && live.clock
           ? String(live.clock).replace(/^(\d):/, '0$1:')
@@ -391,11 +465,17 @@ export function mount(root, g, hide, close, live = null) {
       if (!q('aside').hidden) panel(s, force);
       lastSecond = second;
     }
-    const label = live
-      ? following
-        ? ''
-        : stamp(Math.ceil(g.total - time)) + ' behind'
-      : stamp(time) + ' / ' + stamp(g.total);
+    if (g.arena) {
+      if (changed || force) act('highlight').disabled = !nextHighlight();
+      live.present?.(s, following, playing, final);
+    }
+    const label = reviewing
+      ? stamp(time) + ' / ' + stamp(g.total)
+      : live
+        ? following
+          ? ''
+          : stamp(Math.ceil(available - time)) + ' behind'
+        : stamp(time) + ' / ' + stamp(g.total);
     if (live && (changed || force)) {
       const end = act('edge'),
         finished = ui.live.state === 'Final';
@@ -404,7 +484,7 @@ export function mount(root, g, hide, close, live = null) {
       end.title = finished ? 'To Final' : 'Go Live';
       end.setAttribute('aria-label', end.title);
       end.disabled = following;
-      speed.disabled = following && !finished;
+      speed.disabled = !g.arena && following && !finished;
       act('forward').disabled = act('after').disabled = following || edge;
       act('before').disabled = act('rewind').disabled = time <= 0;
       const pause = playing || (following && active(ui.live.state));
@@ -429,15 +509,28 @@ export function mount(root, g, hide, close, live = null) {
     ui.high = ui.skip = false;
     speed.value = '1';
     following = true;
-    time = g.total;
+    time = limit();
     render(true);
+    followRoom();
+  }
+
+  function followRoom() {
+    if (!g.arena || roomFrame || !following || document.hidden || signal.aborted || time >= g.total)
+      return;
+    roomFrame = requestAnimationFrame(() => {
+      roomFrame = 0;
+      if (!following || signal.aborted) return;
+      time = limit();
+      render();
+      followRoom();
+    });
   }
   function seek(t) {
     if (live) {
       following = false;
       if (catchUp) play(false);
     }
-    time = clamp(t, 0, g.total);
+    time = clamp(t, 0, limit());
     last = performance.now();
     if (time >= g.total) play(false);
     render(true);
@@ -445,7 +538,7 @@ export function mount(root, g, hide, close, live = null) {
   function tick(now) {
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
-    time = Math.min(g.total, time + dt * (catchUp || +speed.value));
+    time = Math.min(limit(), time + dt * (catchUp || +speed.value));
     if (ui.high && !following) {
       const clip = segments.find((a) => a[1] >= time);
       if (!clip) {
@@ -458,8 +551,9 @@ export function mount(root, g, hide, close, live = null) {
       const { b } = g.at(time);
       if (b.dead && b.t - time > 0.2) time = b.t - 0.2;
     }
+    time = Math.min(time, limit());
     render();
-    if (time >= g.total) {
+    if (time >= limit()) {
       if (live) goEdge();
       else play(false);
     } else frame = requestAnimationFrame(tick);
@@ -488,7 +582,7 @@ export function mount(root, g, hide, close, live = null) {
   function jump(dir) {
     const next =
       dir > 0 ? nav.find((e) => e.t > time + 0.1) : nav.findLast((e) => e.t < time - 0.1);
-    if (next) seek(next.t);
+    if (next && next.t <= limit()) seek(next.t);
   }
   function wake() {
     root.classList.remove('idle');
@@ -544,7 +638,8 @@ export function mount(root, g, hide, close, live = null) {
       if (document.hidden) {
         if (live && following) goEdge();
         else play(false);
-      } else render(true);
+      } else if (g.arena && following) goEdge();
+      else render(true);
     },
     { signal }
   );
@@ -586,6 +681,10 @@ export function mount(root, g, hide, close, live = null) {
   };
   for (const [key, fn] of Object.entries(actions)) act(key).onclick = fn;
   speed.value = '1';
+  if (g.arena)
+    speed.onchange = () => {
+      if (following && active(ui.live.state)) play(true);
+    };
   all('[data-camera]').forEach((b, i) => (b.onclick = () => camera(i)));
   all('.rs-map select').forEach(
     (b, i) =>
@@ -656,13 +755,29 @@ export function mount(root, g, hide, close, live = null) {
     },
     { signal }
   );
+  // A paused viewer still receives the growing seekable range.
+  const edgeTimer =
+    g.arena &&
+    !reviewing &&
+    setInterval(() => {
+      if (following || playing || document.hidden || ui.live.state === 'Final') return;
+      const end = limit();
+      act('highlight').disabled = !nextHighlight();
+      act('forward').disabled = act('after').disabled = time >= end;
+      runtime.textContent = stamp(Math.ceil(end - time)) + ' behind';
+      track(g.at(time));
+    }, 400);
   filter();
   camera(ui.camera);
+  if (live?.resume ? live.resume.playing : reviewing) play(true);
+  else followRoom();
   function destroy() {
     if (!live && session) {
       positions.set(session, time);
       if (positions.size > 24) positions.delete(positions.keys().next().value);
     }
+    clearInterval(edgeTimer);
+    cancelAnimationFrame(roomFrame);
     cancelAnimationFrame(paint);
     controller.abort();
     q('.pf-guide')?.close();
@@ -696,8 +811,14 @@ export function mount(root, g, hide, close, live = null) {
       for (const v of new Set(g.events.map((e) => e.shot?.shot_type).filter(Boolean)))
         add(fields[2], v, v);
       for (const p of g.people.values()) if (!p.unknown) add(fields[4], p.id, p.full_name);
-      time = restoreTime(old, g);
+      time = g.arena ? Math.min(time, limit()) : restoreTime(old, g);
       filter();
+    }
+    if (g.arena && following) {
+      time = limit();
+      render(true);
+      followRoom();
+      return;
     }
     if (following) {
       const gap = g.total - time;
@@ -723,5 +844,5 @@ export function mount(root, g, hide, close, live = null) {
     }
     render(true);
   }
-  return live ? { destroy, update } : destroy;
+  return live ? { destroy, update, select } : destroy;
 }

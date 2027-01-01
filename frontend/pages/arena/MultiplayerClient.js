@@ -77,6 +77,9 @@ export function connect(room, receive, status) {
         signal?.addEventListener('abort', abort, { once: true });
       });
     },
+    resync() {
+      if (!closed) socket.close();
+    },
     close() {
       disconnect();
       closed = true;

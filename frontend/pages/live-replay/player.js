@@ -40,7 +40,7 @@ function identity(c, p, a) {
  <div class="pf-body">
  <div class="pf-badges"></div>
  <div class="pf-stats">${['pts', 'reb', 'ast', 'min'].map((k) => '<div>' + k.toUpperCase() + '<b data-stat="' + k + '"></b></div>').join('')}</div>
- <div class="pf-small">${Object.entries(secondary)
+ <div class="pf-small">${Object.entries(c.arena ? { ...secondary, energy: 'Energy' } : secondary)
    .map(([k, v]) => '<span>' + v + ' <b data-stat="' + k + '"></b></span>')
    .join('')}</div>
  <div class="pf-head">Shooting <small></small></div>
@@ -53,6 +53,7 @@ function identity(c, p, a) {
    )
    .join('')}
  <div class="pf-head">Recent shots <small>Last 6 attempts</small></div><div class="pf-log"></div>
+ ${c.arena ? '<div class="pf-recent"></div>' : ''}
  <div class="pf-actions">${control('map', 'Shot Map', icon('map') + ' Shot Map')}${control('plays', 'View Plays', icon('play') + ' View Plays')}</div>
  <div class="pf-more">${control('follow', 'Follow')}${control('high', 'Possessions')}${control('clear', 'Clear')}</div></div>`;
 }
@@ -166,12 +167,22 @@ export function playerPanel(host, g, ui, select, action) {
     const values = {
       ...a,
       min: official?.minutes ?? (min == null ? '—' : stamp(min)),
-      pm: pm == null ? '—' : (official?.pls_min == null ? '~' : '') + (pm > 0 ? '+' : '') + pm,
+      pm:
+        pm == null
+          ? '—'
+          : (official?.pls_min == null && !g.arena ? '~' : '') + (pm > 0 ? '+' : '') + pm,
     };
     if (p.unknown) {
       for (const k of Object.keys(values)) values[k] = '—';
     }
     if (a.oreb + a.dreb !== a.reb) values.oreb = values.dreb = '—';
+    if (g.arena) {
+      const frame = s.e.segment.frame,
+        j = p.seat;
+      const u = 1 - (s.left - frame.end) / frame.elapsed;
+      values.energy =
+        Math.round(frame.startEnergy[p.k][j] * (1 - u) + frame.energy[p.k][j] * u) + '%';
+    }
     stats.forEach((n) => update(n, values[n.dataset.stat], n.dataset.stat !== 'min'));
     update(q('.pf-head small'), period(s.e.q) + ' · ' + stamp(Math.ceil(s.left)));
     const map = q('[data-pf=map]');
@@ -191,6 +202,42 @@ export function playerPanel(host, g, ui, select, action) {
       update(n.querySelector('b'), pct == null ? '—' : pct.toFixed(1) + '%');
       n.querySelector('i').style.transform = 'scaleX(' + Math.min(1, pct / 100) + ')';
     });
+    if (g.arena) {
+      const events = [];
+      for (let i = s.e.i; i >= 0 && events.length < 3; i--) {
+        const e = g.events[i],
+          stat = e.statistics.find((v) => v.player?.id === p.id);
+        if (!stat) continue;
+        const label =
+          stat === e.shot
+            ? e.description
+            : {
+                personalfoul: 'Personal foul',
+                fouldrawn: 'Foul drawn',
+                assist: 'Assist',
+                steal: 'Steal',
+                turnover: 'Turnover',
+                block: 'Block',
+                rebound: 'Rebound',
+              }[stat.type];
+        events.push(
+          '<button data-replay="' +
+            e.t +
+            '"><b>' +
+            period(e.q) +
+            ' · ' +
+            esc(e.clock) +
+            '</b>' +
+            esc(label || e.description) +
+            icon('play') +
+            '</button>'
+        );
+      }
+      const recent = q('.pf-recent');
+      recent.innerHTML = events.length
+        ? '<div class="pf-head">Recent actions</div>' + events.join('')
+        : '';
+    }
     const shots = [];
     for (let i = s.e.i; i >= 0 && shots.length < 6; i--) {
       const e = g.events[i];

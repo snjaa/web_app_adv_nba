@@ -1,4 +1,4 @@
-import { esc, image } from './broadcast.js';
+import { esc, image, icon } from './broadcast.js';
 import { stamp } from './history.js';
 import { quarter } from './live-model.js';
 function row(g, e, limit) {
@@ -53,6 +53,19 @@ function row(g, e, limit) {
     '<span><em class="' +
     (e.points ? 'made' : e.shot ? 'miss' : '') +
     '">' +
+    (g.arena && badge
+      ? icon(
+          e.highlight
+            ? 'highlight'
+            : e.shot
+              ? 'shot'
+              : e.subs.length
+                ? 'restart'
+                : e.type.includes('period')
+                  ? 'clock'
+                  : 'tactics'
+        )
+      : '') +
     badge +
     '</em><b>' +
     e.score.join('–') +
@@ -88,6 +101,7 @@ export function liveFeed(feed, g, ui) {
         let item = rows.get(id);
         if (!item) {
           const node = document.createElement('button');
+          if (g.arena && e.k >= 0) node.style.setProperty('--tone', g.clubs[e.k].tone);
           item = { node };
           rows.set(id, item);
           if (!reset && refreshed && top >= 0 && e.i > top) node.classList.add('lg-new');

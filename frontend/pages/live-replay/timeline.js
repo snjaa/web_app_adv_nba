@@ -33,7 +33,8 @@ export function timeline(root, g, ui, seek) {
     const end = g.events.at(-1),
       count = Math.max(4, end.q);
     const finished = ui.live.state === 'Final';
-    const future = finished ? 0 : end.left + Math.max(0, 4 - end.q) * 720;
+    const length = g.periodLength || 720;
+    const future = finished ? 0 : end.left + Math.max(0, 4 - end.q) * length;
     const width = Math.max(0.07, total / (total + future));
     root.style.setProperty('--played', width * 100 + '%');
     const buttons = strip.querySelectorAll('button');
@@ -45,7 +46,7 @@ export function timeline(root, g, ui, seek) {
       const span = p ? (g.periods[g.periods.indexOf(p) + 1]?.t ?? total) - p.t : 0;
       b.style.flex = finished
         ? String(span || 1)
-        : String(i + 1 === end.q ? span + end.left : span || 720);
+        : String(i + 1 === end.q ? span + end.left : span || length);
       if (p) b.onclick = () => seek(i ? g.events[p.i].t : 0);
       if (!buttons[i]) strip.append(b);
     }
@@ -56,7 +57,8 @@ export function timeline(root, g, ui, seek) {
   }
   if (ui.live) periods();
   slider.oninput = () => seek(+slider.value);
-  let markers = [],
+  let edgeIndex,
+    markers = [],
     last = 0,
     drag = false,
     list,
@@ -66,14 +68,14 @@ export function timeline(root, g, ui, seek) {
     return clamp((e.clientX - r.left) / r.width) * total;
   };
   function preview(e) {
-    const time = timeAt(e),
+    const time = Math.min(timeAt(e), ui.limit?.() ?? total),
       t = ui.hide ? Math.min(time, last) : time;
     const nearest = markers.reduce(
       (a, p) => (Math.abs(p.t - time) < Math.abs((a?.t ?? Infinity) - time) ? p : a),
       null
     );
     const near =
-      (!ui.hide || time <= last) &&
+      (g.arena || !ui.hide || time <= last) &&
       nearest &&
       (Math.abs(nearest.t - time) * graph.clientWidth) / total < 5;
     const event = near ? nearest : g.at(t).e;
@@ -83,7 +85,13 @@ export function timeline(root, g, ui, seek) {
       : clamp(time / total, 0.24, 0.76) * 100 + '%';
     tip.textContent =
       ui.hide && time > last
-        ? stamp(time)
+        ? near && g.arena
+          ? period(event.q) +
+            ' · ' +
+            event.clock +
+            ' · ' +
+            (event.highlight ? 'Highlight' : event.type)
+          : stamp(time)
         : (ui.live ? quarter(event.q) : period(event.q)) +
           ' · ' +
           (event.clock || stamp(event.left)) +
@@ -120,14 +128,14 @@ export function timeline(root, g, ui, seek) {
         h = (a.diff / max) * 48;
       c.fillStyle = g.clubs[a.diff > 0 ? 0 : 1].tone;
       c.fillRect(start, 52, w, -h);
-      if (a.change || (a.points && a.analytics.run.some((v) => v >= 8))) {
+      if (a.highlight || a.change || (a.points && a.analytics.run.some((v) => v >= 8))) {
         c.fillStyle = 'white';
         c.fillRect(start, 49 - h, 5, 6);
       }
     }
     markers = list.filter(
       (e) =>
-        (!ui.hide || e.i <= s.e.i) &&
+        (g.arena ? e.i <= edgeIndex : !ui.hide || e.i <= s.e.i) &&
         (ui.focus ||
           ui.filter ||
           e.shot ||
@@ -137,6 +145,11 @@ export function timeline(root, g, ui, seek) {
     );
     for (const e of markers) {
       c.fillStyle = e.k < 0 ? '#aaa' : g.clubs[e.k].tone;
+      if (e.highlight) {
+        c.beginPath();
+        c.arc(x(e.t), 85, 6, 0, Math.PI * 2);
+        c.fill();
+      }
       c.fillRect(x(e.t), e.points === 3 ? 96 : 102, ui.focus || ui.filter ? 6 : 3, 10);
     }
   }
@@ -153,6 +166,15 @@ export function timeline(root, g, ui, seek) {
     }
     last = s.time;
     progress.style.left = (last / total) * 100 + '%';
+    if (ui.limit) {
+      const edge = ui.limit();
+      const available = g.at(edge).e.i;
+      if (available !== edgeIndex) list = null;
+      edgeIndex = available;
+      graph.style.setProperty('--edge', (edge / total) * 100 + '%');
+      if (slider.max !== String(edge)) slider.max = edge;
+      slider.style.width = 'calc(var(--played,100%) * ' + edge / total + ')';
+    }
     slider.value = last;
     if (list !== ui.list || index !== s.e.i) {
       const repaint = list !== ui.list || ui.hide;

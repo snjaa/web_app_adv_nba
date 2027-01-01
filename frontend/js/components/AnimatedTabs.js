@@ -92,7 +92,7 @@ export function animatedTabs(
   const active = marker('at-indicator'),
     hover = marker('at-hover');
   const motion = panelMotion(panels);
-  const arena = group.closest('#arena');
+  const arena = !group.closest('.rs-studio') && group.closest('#arena');
   const controlled = activeIndex !== undefined;
   group.setAttribute('data-tabs', '');
   if (!group.hasAttribute('role')) group.setAttribute('role', 'group');

@@ -1,5 +1,5 @@
 import { crest } from './ui.js';
-// Procedurally painted texture, shared by the GPU court and overhead fallback.
+// Backdrop for the team introductions.
 export function hardwood(teams, colors) {
   const texture = document.createElement('canvas');
   texture.width = 2240;
@@ -121,22 +121,4 @@ export function hardwood(teams, colors) {
   g.font = 'bold 1.4px sans-serif';
   g.fillText('C O U R T S I D E    A R E N A', 47, 52);
   return texture;
-}
-export function overhead(g, texture, colors, players, ball, project) {
-  const [x, y] = project(-9, -14, 0),
-    [x1, y1] = project(103, 60, 0);
-  g.drawImage(texture, x, y, x1 - x, y1 - y);
-  const dot = (x, y, r, c) => {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = c;
-    g.fill();
-    g.lineWidth = 1.4;
-    g.strokeStyle = '#11152f';
-    g.stroke();
-  };
-  const scale = (x1 - x) / 112;
-  for (const x of [5.25, 88.75]) dot(...project(x, 25, 0), 0.8 * scale, '#ff6c31');
-  for (const a of players) dot(...project(a.x, a.y, 0), scale * 1.7, colors[a.team]);
-  dot(...project(...ball), scale * 0.67, '#ff791d');
 }

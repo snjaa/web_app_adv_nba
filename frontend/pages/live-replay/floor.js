@@ -17,7 +17,7 @@ export function text(c, s, x, y, size, color = 'white') {
   c.font = '800 ' + size + 'px "Roboto Condensed",sans-serif';
   c.fillText(s, x, y);
 }
-export function floor(home, mode, logo) {
+export function floor(home, mode, logo, matchup) {
   const canvas = document.createElement('canvas'),
     c = canvas.getContext('2d');
   canvas.width = 2400;
@@ -101,7 +101,7 @@ export function floor(home, mode, logo) {
         i % 2 ? '#d6ff79' : 'white'
       );
   }
-  rect(-4, -3, 102, 56, main, '#ffffff52');
+  rect(-4, -3, 102, 56, matchup && !map ? '#0a1529' : main, '#ffffff52');
   const wood = c.createLinearGradient(0, 95, 0, 540);
   for (const [k, v] of [
     [0, '#ba8149'],
@@ -176,8 +176,9 @@ export function floor(home, mode, logo) {
       );
     const angle = Math.asin(22 / 23.75);
     line([[0, 3], ...arc(5.25, 25, 23.75, -angle, angle), [0, 47]]);
-    rect(X(0), 17, mirror ? -19 : 19, 16, main, ink);
-    rect(X(0), 19, mirror ? -19 : 19, 12, trim, ink);
+    const club = !map && matchup?.[Number(mirror)];
+    rect(X(0), 17, mirror ? -19 : 19, 16, club?.primary || main, ink);
+    rect(X(0), 19, mirror ? -19 : 19, 12, club?.secondary || trim, ink);
     line(arc(19, 25, 6, -Math.PI / 2, Math.PI / 2));
     c.setLineDash([6, 5]);
     line(arc(19, 25, 6, Math.PI / 2, 1.5 * Math.PI), '#ffffffad');
@@ -193,7 +194,7 @@ export function floor(home, mode, logo) {
       c.save();
       c.translate(...pos([X(-2), 25]));
       c.rotate((mirror ? 1 : -1) * (flat ? 1.57 : 1.31));
-      text(c, (mirror ? home.club : home.city).toUpperCase(), 0, 0, 22);
+      text(c, (club?.name || (mirror ? home.club : home.city)).toUpperCase(), 0, 0, 22);
       c.restore();
     }
     const [cx, cy] = pos([X(5.25), 25, flat ? 0 : 10]);
@@ -244,7 +245,12 @@ export function floor(home, mode, logo) {
   rect(0, 0, 94, 50, null, ink, 2.5);
   if (!map) {
     const [x, y] = pos([47, 25]);
-    if (logo.naturalWidth) c.drawImage(logo, x - 79, y - (flat ? 79 : 61), 158, flat ? 158 : 122);
+    if (matchup) {
+      dot(c, x, y, 78, '#0a1529', flat ? 78 : 60);
+      matchup.forEach((team, k) => text(c, team.alias, x + (k ? 35 : -35), y - 5, 20, team.tone));
+      text(c, 'ARENA', x, y + 21, 14);
+    } else if (logo.naturalWidth)
+      c.drawImage(logo, x - 79, y - (flat ? 79 : 61), 158, flat ? 158 : 122);
     else text(c, home.alias, x, y, 34, main);
     for (const a of [
       [29, 44],

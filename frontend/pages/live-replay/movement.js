@@ -66,7 +66,10 @@ export function planMotion(game) {
       if ((board || (e.shot && !e.shot.made)) && j !== target % 5 && j > 1)
         a[0] = mix(a[0], rim(e)[0], 0.62);
       dest[j + team * 5] = a;
-      dest[j + (1 - team) * 5] = [a[0] + dir * (j === target % 5 ? 4 : 5), mix(a[1], 25, 0.21)];
+      dest[(e.segment?.frame.assign[j] ?? j) + (1 - team) * 5] = [
+        a[0] + dir * (j === target % 5 ? 4 : 5),
+        mix(a[1], 25, 0.21),
+      ];
     });
     if (board && target >= 0) dest[target] = e.xy?.slice() || [rim(e)[0] - dir * 4, 23];
     // Short intervals permit local rotations, not full-court resets.
@@ -125,7 +128,7 @@ export function motion({ e, b, time, u }) {
     })
   );
   const owner = b.receiver,
-    assist = e.line.indexOf(b.assist?.id);
+    assist = e.line.indexOf(b.handler ?? b.assist?.id);
   const carrier =
     b.dead || b.type === 'rebound' || shot?.type === 'freethrow'
       ? owner

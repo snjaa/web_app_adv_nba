@@ -11,7 +11,7 @@ export const image = (url, cls = '') =>
   (cls === 'rs-face' ? 'eager' : 'lazy') +
   '" >';
 export function portrait(p) {
-  const local = Object.values(featuredPlayers).find((entry) => entry.id === p?.id);
+  const local = Object.values(featuredPlayers).find((entry) => entry.id === (p?.nbaId ?? p?.id));
   if (local) return image(local.heroImage, 'rs-face');
   return /^\d+$/.test(p?.reference)
     ? image('https://cdn.nba.com/headshots/nba/latest/1040x760/' + p.reference + '.png', 'rs-face')
@@ -36,6 +36,7 @@ export function brand(c, k) {
   };
 }
 export function decorate(g) {
+  if (g.arena) return;
   g.clubs = g.clubs.map(brand);
   const pair = g.clubs.map((c) => ({ ...c, color: c.primary }));
   if (pair.every((c) => c.id)) matchupColors(pair);
@@ -58,6 +59,7 @@ export const options = (values, first) =>
     )
     .join('');
 const shapes = {
+  highlight: 'M13 2 4 14h7l-1 8 10-13h-8Z',
   plus: 'M5 12h14M12 5v14',
   minus: 'M5 12h14',
   baseline: 'M3 4h18v12H3ZM9 15V9h6v6m-9 1h12m-10 0 2 5h4l2-5',

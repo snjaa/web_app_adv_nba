@@ -51,7 +51,8 @@ function coordinate(l) {
     return [l.coord_x / 12, 0, l.coord_y / 12 - 25];
 }
 function space(ps, pinned) {
-  for (let pass = 0; pass < 3; pass++)
+  for (let pass = 0; pass < 12; pass++) {
+    let adjusted = false;
     for (let i = 0; i < 10; i++) {
       const p = ps[i];
       for (let j = 0; j < i; j++) {
@@ -60,9 +61,34 @@ function space(ps, pinned) {
           z = p[2] - q[2],
           d = Math.hypot(x, z);
         if (d >= 2.85 || (pinned[i] && pinned[j])) continue;
+        adjusted ||= d < 2.83;
         const shift = (2.85 - d) / (pinned[i] || pinned[j] ? 1 : 2);
         const dx = d ? (x * shift) / d : shift,
           dz = d ? (z * shift) / d : 0;
+        // At a boundary, slide the free player tangentially so clamping
+        // cannot push them back through the ball handler.
+        if (pinned[i] !== pinned[j]) {
+          const free = pinned[i] ? q : p,
+            fixed = pinned[i] ? p : q;
+          const x = free[0] - fixed[0],
+            z = free[2] - fixed[2];
+          const nx = fixed[0] + (x * 2.85) / (d || 1),
+            nz = fixed[2] + (z * 2.85) / (d || 1);
+          if (nx < 1 || nx > 93) {
+            free[0] = clamp(nx, 1, 93);
+            free[2] =
+              fixed[2] +
+              (Math.sign(z) || 1) * Math.sqrt(Math.max(0, 2.85 ** 2 - (free[0] - fixed[0]) ** 2));
+            continue;
+          }
+          if (nz < -24 || nz > 24) {
+            free[2] = clamp(nz, -24, 24);
+            free[0] =
+              fixed[0] +
+              (Math.sign(x) || 1) * Math.sqrt(Math.max(0, 2.85 ** 2 - (free[2] - fixed[2]) ** 2));
+            continue;
+          }
+        }
         if (!pinned[i]) {
           p[0] += dx;
           p[2] += dz;
@@ -73,13 +99,17 @@ function space(ps, pinned) {
         }
       }
       if (!pinned[i]) {
+        adjusted ||= p[0] < 1 || p[0] > 93 || Math.abs(p[2]) > 24;
         p[0] = clamp(p[0], 1, 93);
         p[2] = clamp(p[2], -24, 24);
       }
     }
+    if (!adjusted) break;
+  }
   return ps;
 }
 function anchor(e, prior) {
+  if (e.possessionStart && prior) return prior;
   const pinned = Array(10).fill(false),
     dir = e.right ? 1 : -1,
     idx = e.line.indexOf(e.statistics.find((s) => s.type === 'fouldrawn')?.player?.id || e.actor);
@@ -120,7 +150,13 @@ function anchor(e, prior) {
     return [e.shape[i][0], 0, e.shape[i][1] - 25];
   });
   space(ps, pinned);
-  const owner = e.dead && prior ? prior.owner : idx >= 0 ? idx : (e.receiver ?? 0);
+  let owner = e.dead && prior ? prior.owner : idx >= 0 ? idx : (e.receiver ?? 0);
+  if (e.segment && e.dead && prior && e.pos >= 0) {
+    const group = Array.from({ length: 5 }, (_, i) => e.pos * 5 + i);
+    owner = group.reduce((a, b) =>
+      len(sub(ps[a], prior.ball)) < len(sub(ps[b], prior.ball)) ? a : b
+    );
+  }
   const rim = (e.type === 'rebound' || e.dead) && prior ? prior.rim : hoop(e);
   const team = e.offense < 0 ? 0 : e.offense;
   const facing = ps.map((p, i) => {
@@ -136,7 +172,7 @@ export function reconstruction(g) {
   planMotion(g);
   const frames = new Map();
   let prev;
-  for (const e of [g.at(0).e, ...g.events]) {
+  for (const e of g.events[0].t === 0 ? g.events : [g.at(0).e, ...g.events]) {
     const a = anchor(e, prev);
     if (e.type === 'rebound' && g.events[e.i - 1]?.shot) {
       a.settled = Math.max(0, e.t - g.events[e.i - 1].t - 0.92);
@@ -168,7 +204,7 @@ function plan(e, b, A, B, g) {
     lay = !!shot && b.tags.includes('layup');
   const flight = shot ? Math.min(span * 0.71, flightTime(b, B.ps[owner])) : 0;
   const ready = span - flight,
-    passer = e.line.indexOf(b.assist?.id);
+    passer = e.line.indexOf(b.handler ?? b.assist?.id);
   const carrier =
     board || b.dead || ft || ready < 1
       ? owner
@@ -183,17 +219,19 @@ function plan(e, b, A, B, g) {
     : Math.min(ready * 0.6, Math.max(0.25, len(sub(A.ball, A.ps[carrier])) / 39));
   // A long delay between the miss and the whistle is not extra time in the air.
   const reboundAt = board && fromShot ? collect : ready;
-  const alley = b.tags.includes('alley');
+  const alley = b.pass === 'Alley-oop' || b.tags.includes('alley');
   const gap = len(sub(B.ps[owner], B.ps[carrier]));
-  const kind = alley
-    ? 'alley'
-    : gap > 31
-      ? 'lob'
-      : b.i % 4 === 0
-        ? 'bounce'
-        : b.i % 4 === 1
-          ? 'overhead'
-          : 'chest';
+  const kind =
+    { Bounce: 'bounce', Lob: 'lob', Direct: 'chest' }[b.pass] ||
+    (alley
+      ? 'alley'
+      : gap > 31
+        ? 'lob'
+        : b.i % 4 === 0
+          ? 'bounce'
+          : b.i % 4 === 1
+            ? 'overhead'
+            : 'chest');
   const receive = ready - Math.min(alley ? 0.08 : shot ? 0.51 : 0.37, (ready - collect) * 0.35);
   const duration =
     owner === carrier
@@ -201,7 +239,8 @@ function plan(e, b, A, B, g) {
       : Math.min((receive - collect) * 0.77, clamp(gap / 47, 0.33, 0.87) + (alley ? 0.42 : 0));
   const send = receive - duration;
   const end = shot ? add(B.ps[owner], mul(B.facing[owner], dunk ? 1.47 : 1.05)) : null;
-  const heights = e.line.map((id) => stature(g.people.get(id)));
+  const roster = e.line.map((id) => g.people.get(id));
+  const heights = roster.map(stature);
   if (shot) {
     if (dunk) {
       end[0] = B.rim[0] - B.facing[owner][0] * 0.21;
@@ -223,8 +262,11 @@ function plan(e, b, A, B, g) {
       const p = lerp(a, goal, ease(u));
       if (b.dead || !wave || travel[i] < 0.1) return p;
       if (!off && shot && !ft && span > 2 && !B.pinned[i]) {
-        const matchup = j === owner % 5;
-        const help = wave * (matchup ? 0.63 : 0.18);
+        const frame = b.segment?.frame;
+        const matchup = frame ? frame.assign[owner % 5] === j : j === owner % 5;
+        const help =
+          wave *
+          (matchup ? 0.63 : frame?.double && j === (frame.assign[owner % 5] + 1) % 5 ? 0.7 : 0.18);
         const goal = B.ps[owner],
           guard = lerp(goal, flat(B.rim), 0.15);
         p[0] = mix(p[0], guard[0], help);
@@ -257,6 +299,7 @@ function plan(e, b, A, B, g) {
   const block = e.line.indexOf(b.statistics.find((x) => x.type === 'block')?.player?.id);
   const steal = e.line.indexOf(b.statistics.find((x) => x.type === 'steal')?.player?.id);
   const strides = travel.map((d) => Math.max(1, Math.round(d / 6.2)));
+  const afterBoard = e.type === 'rebound' || (e.possessionStart && A.settled != null);
   const jumpFinish = !!e.shot && e.tags.includes('dunk');
   const dribbleRate = travel.map((d) => 1.53 + clamp(d / span / 20) * 0.78);
   function frame(time) {
@@ -293,8 +336,7 @@ function plan(e, b, A, B, g) {
         shooter || contest ? ease((shooting + 0.53) / 0.51) * ease((0.73 - shooting) / 0.48) : 0;
       const jump =
         actor && board ? ease((t - reboundAt + 0.41) / 0.38) * ease(1 - (t - reboundAt) / 0.4) : 0;
-      const landing =
-        i === A.owner && e.type === 'rebound' ? ease(1 - (t + (A.settled || 0)) / 0.4) : 0;
+      const landing = i === A.owner && afterBoard ? ease(1 - (t + (A.settled || 0)) / 0.4) : 0;
       const hang = i === A.owner && jumpFinish ? ease(1 - t / 0.37) : 0;
       const dunkHeight = 10.62 - 7.27 * heights[i];
       const air =
@@ -306,8 +348,26 @@ function plan(e, b, A, B, g) {
           (sin(pi * clamp((shooting + 0.6) / 0.42)) ** 2 +
             0.53 * sin(pi * clamp((shooting - 0.29) / 0.36)) ** 2)
         : 0;
-      const celebrate = e.points && i === A.owner ? sin(pi * clamp((t - 0.2) / 1.05)) ** 2 : 0;
-      const reach = Math.max(hang, follow, jump, landing, celebrate * 0.82);
+      const reaction = sin(pi * clamp((t - 0.08) / Math.min(1.05, span))) ** 2;
+      const scorer = i === A.owner;
+      const stopped = e.statistics.some((v) => v.type === 'block' && v.player?.id === e.line[i]);
+      const celebrate =
+        e.points && scorer
+          ? reaction
+          : g.arena && (stopped || (e.points && Math.floor(i / 5) === e.k))
+            ? reaction * 0.65
+            : 0;
+      const periodEnd = g.arena && b.type === 'endperiod';
+      const winning = periodEnd && b.q >= 4 && b.diff && b.diff > 0 === i < 5;
+      const reactionEnd = periodEnd ? ease(1 - remaining / 0.65) : 0;
+      const reach = Math.max(
+        hang,
+        follow,
+        jump,
+        landing,
+        celebrate * 0.82,
+        winning ? reactionEnd : 0
+      );
       // Feet move opposite the pelvis during stance. Lock the planted foot in world space.
       const feet = [-1, 1].map((sign) => {
         const angle = step + (sign < 0 ? pi : 0),
@@ -329,11 +389,15 @@ function plan(e, b, A, B, g) {
         def,
         pass,
         receive: receivePose,
-        dip,
+        dip:
+          dip +
+          (winning ? 0 : reactionEnd * 0.12) +
+          (g.arena && e.shot && !e.shot.made && scorer ? reaction * 0.15 : 0),
         reach,
         steal: i === steal ? ease(1 - remaining / 0.4) : 0,
         shoot: !!shooter,
         height: heights[i],
+        appearance: roster[i].appearance,
         wrist: ease(shooting / 0.16) * follow,
       };
     });
@@ -341,7 +405,7 @@ function plan(e, b, A, B, g) {
       path = [],
       type = 'held',
       held = handler;
-    if (b === e) {
+    if (b === e || b.possessionStart) {
       ball = A.ball;
       held = e.shot ? -1 : A.owner;
     } else if (shot && t >= ready) {

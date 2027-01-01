@@ -4,6 +4,13 @@ import { contrast } from '../../../js/core/theme.js';
 const white = 'f4f8ff';
 export function uniforms(clubs) {
   return clubs.map((c, i) => {
+    if (c.arena)
+      return {
+        shirt: c.marker,
+        ink: c.number,
+        trim: [c.secondary, c.primary, c.number].find((v) => contrast(v, c.marker) > 1.6),
+        team: c.alias,
+      };
     const preferred =
       c.uniform?.type === 'alternate' || c.uniform === 'alternate' ? c.secondary : c.primary;
     const shirt = i
@@ -57,10 +64,10 @@ export function numbers({ texture, level }, line, people, kits) {
     });
   });
 }
-export function homeFloor({ texture, level }, home, logo) {
+export function homeFloor({ texture, level }, home, logo, matchup) {
   const blue = home.primary,
     gold = home.secondary,
-    name = (home.city + ' ' + home.club).trim().toUpperCase();
+    name = matchup ? 'COURTSIDE ARENA' : (home.city + ' ' + home.club).trim().toUpperCase();
   const w = [1536, 2048, 3072, 4096][level];
   texture(0, 'floorTex', w, Math.floor((w * 62) / 108), (c, w, h) => {
     let r = rng(360);
@@ -71,6 +78,11 @@ export function homeFloor({ texture, level }, home, logo) {
       c.fillRect(x, y, a, b);
     };
     fill(-7, -31, 108, 62, blue);
+    if (matchup) {
+      fill(-7, -31, 54, 62, matchup[0].primary);
+      fill(-7, -31, 108, 6, '#09142d');
+      fill(-7, 25, 108, 6, '#09142d');
+    }
     fill(0, -25, 94, 50, '#e8bd88');
     c.save();
     c.beginPath();
@@ -121,6 +133,9 @@ export function homeFloor({ texture, level }, home, logo) {
         c.translate(94, 0);
         c.rotate(pi);
       }
+      const club = matchup?.[k],
+        blue = club?.primary || home.primary,
+        gold = club?.secondary || home.secondary;
       fill(0, -8, 19, 16, gold);
       fill(0, -6, 19, 12, blue);
       c.lineWidth = 0.16;
@@ -160,7 +175,13 @@ export function homeFloor({ texture, level }, home, logo) {
       }
       txt('COURTSIDE IQ', 32, -18, 1.9, '#162440');
       c.rotate(-pi / 2);
-      txt(name, 0, -2.1, 3.85, contrast(blue, gold) > 2.5 ? gold : '#fff');
+      txt(
+        club?.name.toUpperCase() || name,
+        0,
+        -2.1,
+        3.85,
+        contrast(blue, gold) > 2.5 ? gold : contrast(blue, '#fff') > 3 ? '#fff' : '#09142d'
+      );
       c.restore();
     }
     c.strokeStyle = '#121c36';
@@ -178,10 +199,41 @@ export function homeFloor({ texture, level }, home, logo) {
     arc(47, 0, 7.45);
     c.fillStyle = '#faf7ec';
     c.fill();
-    if (logo?.naturalWidth) c.drawImage(logo, 39.75, -7.25, 14.5, 14.5);
+    if (matchup) {
+      arc(47, 0, 7.55, 0, ta, '#0b1730');
+      c.fillStyle = '#0b1730';
+      c.fill();
+      for (const [k, club] of matchup.entries()) {
+        const d = k ? 1 : -1;
+        arc(47, 0, 7.85, (k - 0.5) * pi, (k + 0.5) * pi, matchup[1 - k].tone, 0.6);
+        c.fillStyle = club.tone;
+        c.font = '900 2px Arial,sans-serif';
+        c.fillText(club.alias, 47 + 3.2 * d, 0.68, 4.8);
+      }
+      ln(
+        [
+          [47, -1.18],
+          [47, 1.18],
+        ],
+        '#ffffff88',
+        0.15
+      );
+      arc(47, -3.45, 1.28, 0, ta, '#e7eefb', 0.11);
+      ln(
+        [
+          [45.72, -3.45],
+          [48.28, -3.45],
+        ],
+        '#e7eefb',
+        0.09
+      );
+      for (const d of [-1, 1])
+        arc(47 + 1.58 * d, -3.45, 1.28, d > 0 ? 2.2 : -0.94, d > 0 ? 4.08 : 0.94, '#e7eefb', 0.1);
+      txt('A R E N A', 47, 3.7, 1.45, '#fff');
+    } else if (logo?.naturalWidth) c.drawImage(logo, 39.75, -7.25, 14.5, 14.5);
     else txt(home.alias, 47, 1.75, 5, blue);
-    arc(47, 0, 6, 0, ta, '#10244548', 0.12);
-    txt(name, 47, 29.4, 3.5, contrast(blue, gold) > 2.5 ? gold : '#fff');
+    if (!matchup) arc(47, 0, 6, 0, ta, '#10244548', 0.12);
+    txt(name, 47, 29.4, 3.5, !matchup && contrast(blue, gold) > 2.5 ? gold : '#fff');
     c.save();
     c.translate(47, -28);
     c.rotate(pi);
@@ -189,7 +241,7 @@ export function homeFloor({ texture, level }, home, logo) {
     c.restore();
   });
 }
-export function venue(draw, home, opt) {
+export function venue(draw, home, opt, matchup) {
   const { box, ball, rod, ring, put, park, stands, stickers, glass, texture, level } = draw;
   const blue = home.primary,
     gold = home.secondary;
@@ -259,7 +311,14 @@ export function venue(draw, home, opt) {
       c.fillStyle = j % 2 ? (contrast(blue, gold) > 2.5 ? gold : '#96cbff') : '#e8f0fc';
       c.font = 'italic bold 51px Barlow,sans-serif';
       c.textAlign = 'center';
-      c.fillText(j % 2 ? home.club.toUpperCase() : 'COURTSIDE IQ', 170 + j * 341, 61, 305);
+      const club = matchup?.[j < 3 ? 0 : 1];
+      if (matchup) c.fillStyle = j % 3 === 1 ? club.tone : '#f3f6ff';
+      const label = matchup
+        ? ['COURTSIDE IQ', club.name.toUpperCase(), 'COURTSIDE ARENA'][j % 3]
+        : j % 2
+          ? home.club.toUpperCase()
+          : 'COURTSIDE IQ';
+      c.fillText(label, 170 + j * 341, 61, 305);
     }
   });
   put(park, [47, 0, 0], mul(X, 108), Y, mul(Z, 62), white, 1);
@@ -286,9 +345,17 @@ export function venue(draw, home, opt) {
         z = side * 30.55;
       if (x > 35 && x < 59) continue;
       box([x, 1.55, z], 2.15, 2.7, 0.5, '10192b');
-      if (crowd >= 2) {
+      const bench = side < 0 && matchup && x >= 10 && x <= 84 ? matchup[Number(x > 47)] : null;
+      if (bench || crowd >= 2) {
         const tone = ['7d543a', 'b17758', 'cf9881'][i % 3];
-        ball([x, 2.55, z], 0.79, i % 3 === 1 ? blue : '253656', 1, 0.58);
+        ball([x, 2.55, z], 0.79, bench?.marker || (i % 3 === 1 ? blue : '253656'), 1, 0.58);
+        if (bench) {
+          for (const d of [-0.42, 0.42]) {
+            box([x + d, 1.6, z + 0.65], 0.59, 0.67, 1.6, bench.marker);
+            rod([x + d, 1.6, z + 1.25], [x + d, 0.3, z + 1.3], 0.25, tone);
+            ball([x + d, 0.23, z + 1.54], 0.33, bench.number, 0.23, 0.52);
+          }
+        }
         ball([x, 3.88, z], 0.43, tone, 0.53, 0.45);
         ball([x, 4.15, z], 0.47, '151522', 0.3, 0.46);
       }

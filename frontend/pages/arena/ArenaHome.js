@@ -188,7 +188,7 @@ function Page({ c }) {
           )
         )
       ),
-      c.home.room && btn('Game room', () => c.watch(c.home.room), 'solid'),
+      c.home.room && tab !== 'Room' && btn('Game room', () => c.watch(c.home.room), 'solid'),
       text('small', c.status, 'a-status')
     ),
     invites.length > 0 &&
@@ -282,6 +282,7 @@ export function mount(container) {
     replay(id) {
       c.go('Room');
       c.replaying = true;
+      c.replayId = id;
       c.send('replay', { id });
     },
     go(tab, listing = false) {
@@ -342,7 +343,20 @@ export function mount(container) {
   }
   function receive(m) {
     if (!alive) return;
-    if (m.time) offset = m.time - Date.now();
+    if (m.type === 'sync' || m.type === 'frame') {
+      const seq = m.frame?.seq ?? m.update.seq;
+      if (!channel || c.room?.id !== channel || seq < c.room.seq || (m.frame && seq === c.room.seq))
+        return;
+      // A missed possession cannot be inferred from a score-only update.
+      // Rejoin for the room's complete frame list, keeping the viewer mounted.
+      if (
+        seq > c.room.seq + 1 ||
+        (m.type === 'sync' && m.update.frame?.seq > (c.room.frame?.seq ?? 0))
+      )
+        return match?.resync();
+    }
+    if (m.time && (!channel || ['sync', 'frame', 'state'].includes(m.type)))
+      offset = m.time - Date.now();
     switch (m.type) {
       case 'home': {
         const previous = c.home?.room;
@@ -381,7 +395,7 @@ export function mount(container) {
         c.pool = m.players;
         break;
       case 'replay':
-        if (!c.replaying) return;
+        if (!c.replaying || m.room.id !== c.replayId) return;
         c.replaying = true;
         c.room = m.room;
         c.side = m.side;

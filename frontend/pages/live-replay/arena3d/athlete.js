@@ -40,7 +40,7 @@ export function athlete(draw, sc, slot, kit, detail) {
     feet,
     steal,
   } = sc.players[slot];
-  const i = slot,
+  const i = sc.players[slot].appearance ?? slot,
     r = cross(Y, f),
     skin = skins[i],
     jersey = kit.shirt,

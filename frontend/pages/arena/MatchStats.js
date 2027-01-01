@@ -1,6 +1,6 @@
 import { h, div, title, muted, tag, btn, clock } from './ui.js';
 import { useMemo } from '../../js/core/runtime.js';
-import { period } from './Broadcast.js';
+import { period } from '../live-replay/history.js';
 import { sum } from './model.js';
 export function totals(r, n) {
   const box = r.teams.map((t) =>
@@ -280,7 +280,7 @@ export function describe(f, r) {
 }
 export function Result({ v, data, stats }) {
   const { r, c } = v;
-  const best = data.box
+  const leaders = data.box
     .flatMap((b, i) =>
       b.map((x, j) => ({
         name: r.teams[i].roster[j].name,
@@ -288,7 +288,8 @@ export function Result({ v, data, stats }) {
         value: x.pts + x.reb + x.ast + x.stl + x.blk - x.to - (x.fga - x.fg),
       }))
     )
-    .sort((a, b) => b.value - a.value)[0];
+    .sort((a, b) => b.value - a.value);
+  const best = leaders[0];
   const delta = r.delta[c.side];
   return div(
     'a-result',
@@ -305,9 +306,41 @@ export function Result({ v, data, stats }) {
           ? (delta > 0 ? '+' : '') + delta + ' rating'
           : 'Friendly · Rating unchanged'
       ),
-    muted('Player of the game'),
+    tag(r.teams[Number(r.score[1] > r.score[0])].kit.name + ' wins'),
+    div(
+      'a-tabs',
+      data.quarters.map((scores, i) => tag(period(i + 1) + ' · ' + scores.join('–')))
+    ),
+    muted('Match MVP'),
     title(best.name),
     best.x.pts + ' PTS · ' + best.x.reb + ' REB · ' + best.x.ast + ' AST',
+    muted(
+      leaders
+        .slice(1, 3)
+        .map(({ name, x }) => name + ' · ' + x.pts + ' PTS · ' + x.reb + ' REB · ' + x.ast + ' AST')
+        .join('   /   ')
+    ),
+    div(
+      'a-tabs',
+      data.box.map((team, k) =>
+        tag(
+          r.teams[k].kit.abbr +
+            ' · ' +
+            pc(sum(team, 'fg'), sum(team, 'fga')) +
+            ' FG · ' +
+            sum(team, 'reb') +
+            ' REB · ' +
+            sum(team, 'ast') +
+            ' AST'
+        )
+      )
+    ),
+    r.settings.ranked &&
+      muted(
+        r.teams
+          .map((t, k) => '@' + t.user.username + ' ' + (r.delta[k] > 0 ? '+' : '') + r.delta[k])
+          .join('  /  ')
+      ),
     div(
       'a-tabs',
       c.side >= 0 &&

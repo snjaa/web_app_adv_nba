@@ -289,16 +289,16 @@
   --tab-divider: var(--stroke);
   flex-shrink: 0;
 }
-:root body :is(#live, #replays) .rs-studio [data-tabs] > button {
+:root body :is(#replays, #live, .a-broadcast) .rs-studio [data-tabs] > button {
   padding: 7px 8px;
   min-height: 36px;
   gap: 5px;
   font-size: 12px;
 }
-:root body :is(#live, #replays) .rs-tabs[data-tabs] > button {
+:root body :is(#replays, #live, .a-broadcast) .rs-tabs[data-tabs] > button {
   min-height: 44px;
 }
-:root body :is(#live, #replays) .rs-cameras[data-tabs] > button {
+:root body :is(#replays, #live, .a-broadcast) .rs-cameras[data-tabs] > button {
   min-height: 30px;
   padding: 5px 8px;
   font-size: 11px;
@@ -307,21 +307,21 @@
   width: 16px;
   height: 16px;
 }
-:root body :is(#live, #replays) .rs-analysis [data-tabs] > button {
+:root body :is(#replays, #live, .a-broadcast) .rs-analysis [data-tabs] > button {
   font-size: 13px;
 }
-:root body :is(#live, #replays) .rs-periods[data-tabs] > button {
+:root body :is(#replays, #live, .a-broadcast) .rs-periods[data-tabs] > button {
   padding: 3px;
   min-height: 26px;
   font-size: 11px;
   min-width: 34px;
 }
-:is(#live, #replays) .rs-analysis {
+:is(#replays, #live, .a-broadcast) .rs-analysis {
   container: analysis / inline-size;
   min-width: 0;
 }
 @container analysis (max-width:420px) {
-  :root body :is(#live, #replays) .rs-analysis [data-tabs] > button {
+  :root body :is(#replays, #live, .a-broadcast) .rs-analysis [data-tabs] > button {
     padding-inline: 5px;
     font-size: 12px;
   }
@@ -330,7 +330,7 @@
   }
 }
 @container (max-width:570px) {
-  :is(#live, #replays) .rs-cameras[data-tabs] {
+  :is(#replays, #live, .a-broadcast) .rs-cameras[data-tabs] {
     position: relative;
     top: auto;
     left: auto;
@@ -338,7 +338,7 @@
     max-width: 100%;
     border: 0;
   }
-  :root body :is(#live, #replays) .rs-cameras[data-tabs] > button {
+  :root body :is(#replays, #live, .a-broadcast) .rs-cameras[data-tabs] > button {
     flex: 1 0 auto;
     padding-inline: 5px;
     font-size: 10px;

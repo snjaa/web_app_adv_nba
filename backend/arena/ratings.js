@@ -70,6 +70,7 @@ export function playerRating(p, team, games = []) {
     name: p.full_name,
     number: p.jersey_number || '0',
     reference: p.reference,
+    height: p.height,
     team,
     roles,
     points,

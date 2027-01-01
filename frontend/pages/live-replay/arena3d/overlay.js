@@ -29,11 +29,12 @@ export function overlay(canvas, g, ui) {
     for (const p of pts) ctx.lineTo(p[0], p[1]);
     ctx.stroke();
   }
-  function effect(key, color, p, t, n) {
+  function effect(key, color, p, t, n, fade) {
     const { x, y, r } = p;
     ctx.save();
     ctx.translate(x, y);
     const k = clamp(r / 13, 0.61, 1.6);
+    ctx.globalAlpha = fade;
     ctx.scale(k, k);
     ctx.shadowColor = color;
     ctx.shadowBlur = 6;
@@ -55,7 +56,7 @@ export function overlay(canvas, g, ui) {
       for (let j = 0; j < n; j++) {
         const u = (j / n + t * (key === 'fire' ? 1.7 : 0.86)) % 1,
           a = j * 4.13;
-        ctx.globalAlpha = sin(pi * u);
+        ctx.globalAlpha = fade * sin(pi * u);
         const x = cos(a + u) * 17,
           y = key === 'fire' ? -u * 25 + 6 : 8 + u * 27;
         if (key === 'fire') {
@@ -103,7 +104,7 @@ export function overlay(canvas, g, ui) {
           j % 2 ? '#ffe098' : color
         );
     } else {
-      ctx.globalAlpha = 0.6 + 0.3 * sin(t * 6);
+      ctx.globalAlpha = fade * (0.6 + 0.3 * sin(t * 6));
       ctx.beginPath();
       ctx.ellipse(0, 20, 21, 29, 0, 0, ta);
       ctx.strokeStyle = color;
@@ -141,8 +142,16 @@ export function overlay(canvas, g, ui) {
         dots.push(sample(t));
       }
     if (tactical && ui.assign)
-      for (let i = 0; i < 5; i++)
-        line([screen(sc.players[i].p), screen(sc.players[i + 5].p)], '#182e57ad', 1.5);
+      for (let i = 0; i < 5; i++) {
+        const f = s.e.segment?.frame,
+          off = (f?.a ?? 0) * 5,
+          guard = f?.assign[i] ?? i;
+        line(
+          [screen(sc.players[off + i].p), screen(sc.players[5 - off + guard].p)],
+          '#182e57ad',
+          1.5
+        );
+      }
     if (tactical && ui.space)
       for (const a of sc.players) {
         const p = screen(a.p);
@@ -271,7 +280,9 @@ export function overlay(canvas, g, ui) {
               const u = (j * 0.2 + fxTime) % 1;
               dot(p.x + cos(j * 2 + u) * p.r * 1.6, p.y - u * 32, 1.5, f.color);
             }
-          effect(f.key, f.color, p, fxTime, [4, 6, 8, 13][level]);
+          const since = ui.effects.get(id).times[f.key];
+          const fade = reduced.matches || since == null ? 1 : clamp((s.time - since) / 0.25);
+          effect(f.key, f.color, p, fxTime, [4, 6, 8, 13][level], fade);
         }
     }
     boxes.push({ x: W - 104, y: H - 25, w: 212, h: 50 });
@@ -291,7 +302,7 @@ export function overlay(canvas, g, ui) {
       const player = g.people.get(p.id),
         row = s.rows.get(p.id);
       const label =
-        ((p.priority > 1 || ui.style === 'Name') && player.jersey_number != null
+        ((g.arena || p.priority > 1 || ui.style === 'Name') && player.jersey_number != null
           ? '#' + player.jersey_number + '  '
           : '') + (player.last_name || player.full_name.split(' ').at(-1));
       const detail = p.over ? row.pts + ' PTS   ' + row.reb + ' REB   ' + row.ast + ' AST' : '';
@@ -311,7 +322,7 @@ export function overlay(canvas, g, ui) {
       p.label = { x, y, w, h };
       boxes.push(p.label);
       ctx.fillStyle = p.over || p.focused ? '#fcfdff' : '#071322e3';
-      ctx.strokeStyle = p.priority > 1 ? p.club.tone : '#ffffff50';
+      ctx.strokeStyle = p.priority > 1 || g.arena ? p.club.tone : '#ffffff50';
       ctx.lineWidth = p.priority > 1 ? 1.6 : 0.8;
       ctx.beginPath();
       ctx.roundRect(x - w / 2, y - h / 2, w, h, 5);

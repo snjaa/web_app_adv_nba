@@ -193,14 +193,19 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         .map((p) => {
           const a = s.rows.get(p.id);
           const official = officialStats(p);
-          const pm = esc(official?.pls_min ?? (e.tracked ? '~' + a.pm : '—'));
+          const pm = esc(official?.pls_min ?? (e.tracked ? (g.arena ? '' : '~') + a.pm : '—'));
           return (
-            '<tr class="' +
+            '<tr style="--side:' +
+            g.clubs[k].tone +
+            '" class="' +
             (p.id === ui.focus ? 'chosen' : e.line.includes(p.id) ? 'on' : '') +
             '"><td>' +
             player(p) +
             (ui.live && p.starter != null
-              ? '<small>' + (p.starter ? 'Starter' : 'Bench') + '</small>'
+              ? '<small>' +
+                (p.starter ? 'Starter' : 'Bench') +
+                (g.arena && e.line.includes(p.id) ? ' · On court' : '') +
+                '</small>'
               : '') +
             '</td><td>' +
             esc(official?.minutes || minutes(s, p.id)) +
@@ -258,9 +263,11 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         .join('');
     if (ui.tab === 3)
       return (
-        (e.verified
-          ? '<p>~ Estimated plus/minus</p>'
-          : '<p>Inferred lineup · unconfirmed slots shown on court</p>') +
+        (g.arena
+          ? ''
+          : e.verified
+            ? '<p>~ Estimated plus/minus</p>'
+            : '<p>Inferred lineup · unconfirmed slots shown on court</p>') +
         g.clubs
           .map(
             (c, k) =>
@@ -390,7 +397,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
       compare('Biggest lead', a.lead) +
       compare('Best unanswered run', a.best) +
       compare('Current run', a.run) +
-      compare('Possessions · est.', a.counts) +
+      compare(g.arena ? 'Possessions' : 'Possessions · est.', a.counts) +
       compare(
         'Effective FG',
         totals.map((t) => pct(t.fg + 0.5 * t.three, t.fga))
@@ -404,7 +411,7 @@ export function analysis(root, g, ui, seek, select, refresh, action) {
         totals.map((t) => t.ta)
       ) +
       shooting +
-      (e.i === g.events.length - 1
+      (!g.arena && e.i === g.events.length - 1
         ? '<p>' +
           (!g.summary
             ? 'Official summary unavailable.'

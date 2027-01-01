@@ -19,21 +19,54 @@ export const states = [
   ],
 ].map(([key, name, color, guide]) => ({ key, name, color, guide }));
 
-export function qualifies(a) {
+export function thresholds(minutes) {
+  const scale = minutes / 12;
+  return {
+    points: Math.max(4, Math.ceil(scale * 28)),
+    hot: Math.max(2, Math.ceil(scale * 4)),
+    defense: Math.max(1, Math.ceil(scale * 3)),
+    assists: Math.max(2, Math.ceil(scale * 9)),
+    boards: Math.max(2, Math.ceil(scale * 10)),
+    cold: Math.max(2, Math.ceil(scale * 5)),
+    workload: Math.round(2280 * scale),
+  };
+}
+const nba = thresholds(12);
+export function effectGuide(f, limits) {
+  if (!limits) return f.guide;
+  return (
+    {
+      fire: limits.points + ' points or ' + limits.hot + ' straight field goals.',
+      ice: limits.cold + ' straight missed field goals.',
+      shield:
+        limits.defense === 1
+          ? 'One steal or one block.'
+          : limits.defense + ' steals or ' + limits.defense + ' blocks.',
+      glass: limits.boards + ' rebounds.',
+      bolt: limits.assists + ' assists.',
+      drops:
+        Math.floor(limits.workload / 60) +
+        ':' +
+        String(limits.workload % 60).padStart(2, '0') +
+        ' on court.',
+    }[f.key] || f.guide
+  );
+}
+export function qualifies(a, limits = nba) {
   const { pts, reb, ast, stl, blk, streak } = a;
   return {
     crown: [pts, reb, ast, stl, blk].filter((v) => v >= 10).length >= 3,
-    fire: pts >= 28 || streak >= 4,
-    shield: stl >= 3 || blk >= 3,
-    bolt: ast >= 9,
-    glass: reb >= 10,
-    ice: streak <= -5,
+    fire: pts >= limits.points || streak >= limits.hot,
+    shield: stl >= limits.defense || blk >= limits.defense,
+    bolt: ast >= limits.assists,
+    glass: reb >= limits.boards,
+    ice: streak <= -limits.cold,
   };
 }
 
 // Replace instead of mutating the activation times held by older snapshots.
-export function recordEffects(row, t) {
-  const now = qualifies(row);
+export function recordEffects(row, t, limits) {
+  const now = qualifies(row, limits);
   const since = {};
   for (const key in now) if (now[key]) since[key] = row.since?.[key] ?? t;
   row.since = since;
@@ -45,19 +78,22 @@ export function minutesAt(s, id) {
 export function playerState(s, id) {
   const a = s.rows.get(id),
     min = minutesAt(s, id);
+  const limits = s.fx || nba;
   const since = a.since || {};
-  const active = states.filter(({ key }) => (key === 'drops' ? min >= 2280 : since[key] != null));
+  const active = states.filter(({ key }) =>
+    key === 'drops' ? min >= limits.workload : since[key] != null
+  );
   const times = { ...since };
-  if (min >= 2280)
+  if (min >= limits.workload)
     times.drops =
-      a.workloadAt ?? s.e.t + ((2280 - a.min) * (s.b.t - s.e.t)) / (s.e.left - s.b.left);
+      a.workloadAt ?? s.e.t + ((limits.workload - a.min) * (s.b.t - s.e.t)) / (s.e.left - s.b.left);
   const values = {
     crown: ['pts', 'reb', 'ast', 'stl', 'blk']
       .filter((k) => a[k] >= 10)
       .map((k) => a[k] + ' ' + k.toUpperCase())
       .join(' · '),
-    fire: a.pts >= 28 ? a.pts + ' PTS' : a.streak + ' straight FG',
-    shield: a.stl >= 3 ? a.stl + ' STL' : a.blk + ' BLK',
+    fire: a.pts >= limits.points ? a.pts + ' PTS' : a.streak + ' straight FG',
+    shield: a.stl >= limits.defense ? a.stl + ' STL' : a.blk + ' BLK',
     bolt: a.ast + ' AST',
     glass: a.reb + ' REB',
     ice: -a.streak + ' misses',

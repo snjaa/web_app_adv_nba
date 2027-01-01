@@ -1,4 +1,4 @@
-:is(#live, #replays) .rs-studio {
+:is(#replays, #live, .a-broadcast) .rs-studio {
   --hot: color-mix(in srgb, var(--team-highlight, var(--violet)) 62%, white);
   & .rs-stage.av-enabled :is(.av-world, .av-overlay) {
     width: 100%;
@@ -136,23 +136,28 @@
     pointer-events: none;
   }
 }
-:is(#live, #replays) .rs-studio:not(.immersive) .rs-stage.av-enabled {
+:is(#replays, #live, .a-broadcast) .rs-studio:not(.immersive) .rs-stage.av-enabled {
   height: clamp(305px, min(54cqw, calc(100dvh - 473px)), 830px);
 }
 @container (max-width:780px) {
-  :is(#live, #replays) .rs-studio .rs-transport [data-act='shot'] {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport [data-act='shot'] {
     padding: 4px;
     width: 38px;
   }
-  :is(#live, #replays) .rs-studio .rs-transport [data-act='shot'] b {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport [data-act='shot'] b {
     display: none;
   }
 }
 @container (max-width:570px) {
-  :is(#live, #replays) .rs-studio:not(.immersive) .rs-stage.av-enabled {
+  :is(#replays, #live, .a-broadcast) .rs-studio:not(.immersive) .rs-stage.av-enabled {
     height: clamp(238px, 65cqw, 360px);
   }
-  :root body :is(#live, #replays) .rs-studio .rs-stage.av-enabled .rs-cameras[data-tabs] {
+  :root
+    body
+    :is(#replays, #live, .a-broadcast)
+    .rs-studio
+    .rs-stage.av-enabled
+    .rs-cameras[data-tabs] {
     position: absolute;
     top: 5px;
     left: 5px;
@@ -161,13 +166,13 @@
     border-radius: 8px;
     display: flex;
   }
-  :is(#live, #replays) .rs-studio .rs-stage .rs-cameras button svg {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-stage .rs-cameras button svg {
     display: none;
   }
-  :is(#live, #replays) .rs-studio .av-hint {
+  :is(#replays, #live, .a-broadcast) .rs-studio .av-hint {
     display: none;
   }
-  :is(#live, #replays) .rs-studio .rs-pos {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-pos {
     top: auto;
     right: auto;
     left: 5px;
@@ -175,16 +180,16 @@
     font-size: 9px;
     padding: 5px;
   }
-  :is(#live, #replays) .rs-studio .av-tools {
+  :is(#replays, #live, .a-broadcast) .rs-studio .av-tools {
     bottom: 4px;
     right: 5px;
     padding: 2px;
   }
-  :is(#live, #replays) .rs-studio .av-tools button {
+  :is(#replays, #live, .a-broadcast) .rs-studio .av-tools button {
     width: 30px;
     height: 30px;
   }
-  :is(#live, #replays) .rs-studio .rs-moment {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-moment {
     bottom: 18%;
   }
 }
@@ -199,30 +204,30 @@
   padding: 0;
   background: none;
 }
-:is(#replays, #live) .rs-studio .rs-transport {
+:is(#replays, #live, .a-broadcast) .rs-studio .rs-transport {
   margin: 3px 0;
 }
 @container (max-width:570px) {
-  :is(#replays, #live) .rs-studio .rs-transport {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 2px;
   }
-  :is(#replays, #live) .rs-studio .rs-transport button {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport button {
     grid-column: span 2;
     width: 100%;
     justify-self: center;
   }
-  :is(#replays, #live) .rs-studio .rs-transport span {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport span {
     grid-column: span 3;
     order: 1;
     font-size: 9px;
   }
-  :is(#replays, #live) .rs-studio .rs-transport button[data-act='shot'] {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport button[data-act='shot'] {
     order: 2;
     width: 100%;
   }
-  :is(#replays, #live) .rs-studio .rs-transport select {
+  :is(#replays, #live, .a-broadcast) .rs-studio .rs-transport select {
     grid-column: span 2;
     width: 100%;
   }
@@ -233,23 +238,23 @@
   #replays .rs-studio .rs-transport button:is([data-act='settings'], [data-act='full']) {
     grid-column: span 1;
   }
-  #live .rs-studio .rs-transport button[data-act='shot'] {
+  :is(#live, .a-broadcast) .rs-studio .rs-transport button[data-act='shot'] {
     grid-column: span 1;
   }
-  #live .rs-studio .rs-transport span {
+  :is(#live, .a-broadcast) .rs-studio .rs-transport span {
     grid-column: span 3;
   }
-  #live
+  :is(#live, .a-broadcast)
     .rs-studio
     .rs-transport
     button:is([data-act='settings'], [data-act='full'], [data-act='panel']) {
     grid-column: span 1;
   }
-  #live .rs-studio .rs-transport button[data-act='edge'] {
+  :is(#live, .a-broadcast) .rs-studio .rs-transport button[data-act='edge'] {
     grid-column: span 3;
   }
 }
-:is(#live, #replays) .rs-studio {
+:is(#replays, #live, .a-broadcast) .rs-studio {
   --navy: color-mix(in srgb, var(--team-navigation, var(--surface)) 6%, #101723);
   & .rs-analysis {
     background: var(--navy);
@@ -279,31 +284,31 @@
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  :is(#replays, #live) .rs-studio.immersive .rs-deck {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-deck {
     position: relative;
     padding: 2px 8px;
   }
-  :is(#replays, #live) .rs-studio.immersive .rs-stage.av-enabled {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-stage.av-enabled {
     margin: 0;
   }
-  :is(#replays, #live) .rs-studio.immersive.idle .rs-deck {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive.idle .rs-deck {
     position: absolute;
   }
-  :is(#replays, #live) .rs-studio.immersive .rs-transport {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-transport {
     margin: 0;
   }
-  :is(#replays, #live) .rs-studio.immersive .rs-graph {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-graph {
     height: 15px;
   }
-  :is(#replays, #live) .rs-studio.immersive .rs-periods {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-periods {
     display: none;
   }
-  :is(#replays, #live) .rs-studio.immersive .av-tools {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .av-tools {
     bottom: 5px;
   }
 }
 @media (max-width: 600px) {
-  :is(#replays, #live) .rs-studio.immersive .rs-stage.av-enabled {
+  :is(#replays, #live, .a-broadcast) .rs-studio.immersive .rs-stage.av-enabled {
     min-height: 245px;
   }
 }

@@ -86,7 +86,7 @@ function normalize(data) {
     .filter((e) => !e.deleted && e.overturned !== true)
     .sort((a, b) => a.q - b.q || a.sequence - b.sequence || a.number - b.number);
 }
-export function indexGame(data, summary = {}, game = {}) {
+export function indexGame(data, summary = {}, game = {}, { periodSeconds = duration, fx } = {}) {
   const events = normalize(data);
   if (!events.length) throw Error('No recorded plays are available for this game.');
   const clubs = sides.map((k) => ({ ...game[k], ...data[k] }));
@@ -129,7 +129,7 @@ export function indexGame(data, summary = {}, game = {}) {
       e.statistics.find((s) => ['turnover', 'personalfoul', 'rebound'].includes(s.type)) ||
       e.statistics[0];
     e.k = side(e.shot?.team || e.attribution || e.action?.team);
-    e.actor = e.action?.player?.id;
+    e.actor = e.actorOverride ?? e.action?.player?.id;
     e.ids = e.statistics.map((s) => s.player?.id).filter(Boolean);
     const l = e.location;
     if (
@@ -173,17 +173,18 @@ export function indexGame(data, summary = {}, game = {}) {
     prev;
   const snapshots = [];
   let tracked = true;
+  const workload = fx?.workload ?? 2280;
   for (const [i, e] of events.entries()) {
     const start = prev?.q !== e.q;
     if (start) {
-      last = duration(e.q);
+      last = periodSeconds(e.q);
       fouls = [0, 0];
       bonus = [false, false];
       qs = [...score];
       pos = -1;
       periods.push({ q: e.q, t, i });
     }
-    const clock = seconds(e.clock_decimal || e.clock);
+    const clock = e.secondsLeft ?? seconds(e.clock_decimal || e.clock);
     e.left = Number.isFinite(clock) ? clamp(clock, 0, last) : last;
     const dt = last - e.left;
     last = e.left;
@@ -192,14 +193,14 @@ export function indexGame(data, summary = {}, game = {}) {
     e.dead = /timeout|review|stoppage|lineup|substitution|endperiod|startperiod|ejection/.test(
       e.type
     );
-    t += Math.max(dt, e.dead ? 1 : e.shot ? 1.7 : 0.65);
+    t = e.presentationTime ?? t + Math.max(dt, e.dead ? 1 : e.shot ? 1.7 : 0.65);
     e.t = t;
     // A workload threshold can occur between events, even on a stretched replay clock.
     for (const id of slots.flat()) {
       const row = rows.get(id);
       const startTime = prev?.t ?? 0;
-      if (row.min < 2280 && row.min + dt >= 2280)
-        row.workloadAt = startTime + ((2280 - row.min) * (t - startTime)) / dt;
+      if (row.min < workload && row.min + dt >= workload)
+        row.workloadAt = startTime + ((workload - row.min) * (t - startTime)) / dt;
       row.min += dt;
     }
     e.subs = [];
@@ -253,7 +254,7 @@ export function indexGame(data, summary = {}, game = {}) {
       if (s.type === 'personalfoul' && !e.statistics.some((a) => a.type === 'offensivefoul'))
         fouls[k]++;
     }
-    for (const id of new Set(e.ids)) if (rows.has(id)) recordEffects(rows.get(id), t);
+    for (const id of new Set(e.ids)) if (rows.has(id)) recordEffects(rows.get(id), t, fx);
     if (e.flags.includes('inpenalty') && e.k >= 0) bonus[1 - e.k] = true;
     e.fouls = [...fouls];
     e.bonus = [...bonus];
@@ -291,13 +292,13 @@ export function indexGame(data, summary = {}, game = {}) {
     e.newPossession = nextPos >= 0 && nextPos !== pos;
     if (e.newPossession) counts[nextPos]++;
     pos = e.pos = nextPos;
-    e.right = (directions.get(e.q) ?? e.q <= 2) !== (e.offense === 1);
+    e.right = e.attackingRight ?? (directions.get(e.q) ?? e.q <= 2) !== (e.offense === 1);
     if (e.shot && e.xy && !e.attribution?.team_basket && !directions.has(e.q))
       e.right = e.xy[0] > 47;
     e.tags = [e.type, ...e.statistics.map((s) => s.type), e.shot?.shot_type, e.description]
       .join(' ')
       .toLowerCase();
-    e.clutch = e.q >= 4 && e.left <= 300 && Math.abs(e.diff) <= 5;
+    e.clutch = e.q >= 4 && e.left <= (fx ? 40 : 300) && Math.abs(e.diff) <= 5;
     e.comeback =
       e.points > 0 && e.k >= 0 && lead[1 - e.k] >= 10 && score[e.k] <= score[1 - e.k] + 3;
     e.analytics = { changes, lead: [...lead], run: [...run], best: [...best], counts: [...counts] };
@@ -315,7 +316,7 @@ export function indexGame(data, summary = {}, game = {}) {
       ...first,
       i: -1,
       t: 0,
-      left: duration(first.q),
+      left: periodSeconds(first.q),
       score: [0, 0],
       diff: 0,
       points: 0,
@@ -349,7 +350,7 @@ export function indexGame(data, summary = {}, game = {}) {
       b = events[lo] || e;
     const u = clamp((time - e.t) / (b.t - e.t || 1)),
       elapsed = b.q === e.q ? (e.left - b.left) * u : 0;
-    return { e, b, u, elapsed, time, left: e.left - elapsed, ...(snapshots[lo - 1] || zero) };
+    return { e, b, u, elapsed, time, fx, left: e.left - elapsed, ...(snapshots[lo - 1] || zero) };
   }
   const gaps = [];
   const fields = {

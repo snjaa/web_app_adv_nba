@@ -157,7 +157,7 @@ export function court(canvas, g, ui, select, seek, summary) {
     const { e, time } = s,
       mode = ui.mode;
     c.setTransform(2, 0, 0, 2, 0, 0);
-    const scene = (cache[mode] ??= floor(g.clubs[1], mode, logo));
+    const scene = (cache[mode] ??= floor(g.clubs[1], mode, logo, g.arena ? g.clubs : null));
     if (mode !== lastMode) {
       lastMode = mode;
       fx.mode(mode, !!canvas.closest('.immersive'));
