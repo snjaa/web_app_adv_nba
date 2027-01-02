@@ -37,3 +37,13 @@ export function takeReplay() {
   queued = null;
   return next;
 }
+
+let liveTarget;
+export function queueLive(game, year, stage) {
+  liveTarget = { game, year, stage };
+}
+export function takeLive() {
+  const target = liveTarget;
+  liveTarget = null;
+  return target;
+}

@@ -5,6 +5,8 @@ import { request } from '../../js/services/api.js';
 import { validUsername, usernameKey } from '../../js/core/signup-rules.js';
 import { HoldToDelete } from '../../js/components/HoldToDelete.js';
 import { deleteAccount } from './delete-account.js';
+import { Following } from './Following.js';
+import { manage } from '../home/following-ui.js';
 import { artwork } from './art.js';
 
 function Feedback({ message, error }) {
@@ -352,9 +354,9 @@ function Courtside({ prefs }) {
     : { light: 'Light mode', dark: 'Dark mode', system: 'System appearance' }[prefs.theme];
   const count = (kind, label) =>
     h(
-      'div',
-      null,
-      h('strong', { 'data-count': kind }, prefs[kind].length),
+      'button',
+      { type: 'button', onClick: () => manage(kind) },
+      h('strong', { 'data-count': kind, key: prefs[kind].length }, prefs[kind].length),
       label + (prefs[kind].length === 1 ? '' : 's')
     );
   return h(
@@ -365,15 +367,24 @@ function Courtside({ prefs }) {
     h('p', { className: 'fan-theme' }, theme),
     h('div', { className: 'fan-counts' }, count('players', 'Player'), count('teams', 'Team')),
     h(
-      'button',
-      {
-        type: 'button',
-        className: 'fan-btn',
-        'data-customize': '',
-        onClick: () => window.CourtPersonal.open(),
-      },
-      icon('tune'),
-      'Customize'
+      'div',
+      { className: 'fy-ticket-actions' },
+      h(
+        'button',
+        { type: 'button', className: 'fan-btn', onClick: () => manage() },
+        icon('tune'),
+        'Manage following'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'fan-btn',
+          'data-customize': '',
+          onClick: () => window.CourtPersonal.open(),
+        },
+        'Customize'
+      )
     )
   );
 }
@@ -486,6 +497,7 @@ export function AccountPage({ account, save, go, photo }) {
       h(Profile, props),
       h('div', { className: 'fan-right' }, h(Courtside, { prefs }), h(Membership, props))
     ),
+    h(Following, { prefs }),
     h(
       'section',
       { className: 'fan-danger' },

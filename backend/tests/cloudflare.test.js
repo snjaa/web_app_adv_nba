@@ -277,6 +277,35 @@ test('Cloudflare API contracts, SQLite migrations, R2 image and shared KV cache'
     (await post('/api/preferences', { ...combined, appearance: 'neon' }, session)).status,
     400
   );
+  const legacy = {
+    id: teams[0].id,
+    name: teams[0].name,
+    alias: teams[0].alias || '',
+    reference: '',
+  };
+  assert.equal(
+    (await post('/api/preferences', { ...combined, teams: [legacy] }, session)).status,
+    200
+  );
+  const following = {
+    ...combined,
+    revision: 0,
+    teams: [{ ...legacy, pinned: true, priority: true, createdAt: Date.now() }],
+  };
+  assert.equal(
+    (await post('/api/preferences', { ...following, owner: 'other@example.test' }, session)).status,
+    401
+  );
+  const [one, two] = await Promise.all([
+    post('/api/preferences', following, session),
+    post('/api/preferences', following, session),
+  ]);
+  assert.deepEqual([one.status, two.status].sort(), [200, 409]);
+  const after = { ...following, revision: 1 };
+  assert.deepEqual((await get('/api/account', asUser).then((r) => r.json())).preferences, after);
+  const conflict = await post('/api/preferences', { ...following, teams: [] }, session);
+  assert.equal(conflict.status, 409);
+  assert.deepEqual((await conflict.json()).preferences, after);
   assert.equal(
     (await post('/api/account', { favoriteTeam: 'OKC', proInterest: true }, session)).status,
     200

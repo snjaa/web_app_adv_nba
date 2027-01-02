@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { dataDir } from '../config/index.js';
-import { defaultPreferences } from '../validators/preferences.js';
+import { nextPreferences, defaultPreferences } from '../validators/preferences.js';
 
 import { usernameKey } from '../../frontend/js/core/signup-rules.js';
 
@@ -25,23 +25,28 @@ export async function initUsers() {
 export async function updatePhoto(user, patch) {
   return persist(null, { user, patch });
 }
-function persist(remove = null, photo = null) {
+function persist(remove = null, update = null) {
   disk = disk
     .catch(() => {})
     .then(async () => {
       if (remove && !users.includes(remove)) return false;
-      if (photo && !users.includes(photo.user)) throw Error('Account unavailable.');
+      if (update && !users.includes(update.user)) throw Error('Account unavailable.');
+      if (update?.input) {
+        const preferences = nextPreferences(update.user.preferences, update.input);
+        if (!preferences) return null;
+        update.patch = { preferences };
+      }
       const text = JSON.stringify(
         users
           .filter((u) => u !== remove)
-          .map((u) => (u === photo?.user ? { ...u, ...photo.patch } : u))
+          .map((u) => (u === update?.user ? { ...u, ...update.patch } : u))
       );
       await writeFile(resolve(dataDir, 'users.tmp'), text, { mode: 0o600 });
       await rename(resolve(dataDir, 'users.tmp'), resolve(dataDir, 'users.json'));
-      if (photo) {
-        const old = photo.user.avatar;
-        Object.assign(photo.user, photo.patch);
-        return old;
+      if (update) {
+        const old = update.user.avatar;
+        Object.assign(update.user, update.patch);
+        return update.input ? update.patch.preferences : old;
       }
       if (remove) users.splice(users.indexOf(remove), 1);
       return true;
@@ -101,14 +106,7 @@ export async function saveProfile(user, p) {
 }
 
 export async function savePreferences(user, p) {
-  user.preferences = {
-    players: p.players,
-    teams: p.teams,
-    theme: p.theme,
-    themeTeam: p.themeTeam,
-    appearance: p.appearance,
-  };
-  await persist();
+  return persist(null, { user, input: p });
 }
 
 export const arenaUsers = () =>

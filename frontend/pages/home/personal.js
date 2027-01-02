@@ -1,3 +1,6 @@
+import { mountFollowing } from './for-you.js';
+import { moveFollow, restoreFollow, normalize } from './following-model.js';
+import { icon } from '../../js/components/NavigationIcon.js';
 import { revealTheme, flushTheme } from '../../js/core/transition-manager.js';
 import { loader } from '../../js/components/LoadingIndicator.js';
 import { accountStore } from '../../js/core/account.js';
@@ -45,10 +48,7 @@ const status = modal.querySelector('.personal-status'),
   search = modal.querySelector('.theme-search');
 const grid = modal.querySelector('.theme-grid'),
   followSearch = modal.querySelector('.follow-search input');
-const error = el('p', 'personal-error');
-error.setAttribute('role', 'alert');
-error.hidden = true;
-document.body.append(modal, error);
+document.body.append(modal);
 modal.querySelector('header button').onclick = () => modal.close();
 modal.addEventListener('click', (e) => {
   if (e.target !== modal) return;
@@ -61,7 +61,38 @@ modal.onclose = () => {
   writer.flush();
 };
 
-let saving = false;
+let saving = false,
+  revision = 0;
+const render = mountFollowing();
+const toast = el('div', 'fy-toast');
+toast.setAttribute('role', 'status');
+toast.hidden = true;
+let timer;
+function message(text, action, label = 'Undo') {
+  clearTimeout(timer);
+  toast.replaceChildren(document.createTextNode(text));
+  if (action) {
+    const b = el('button', '', label);
+    b.type = 'button';
+    b.onclick = () => {
+      toast.hidden = true;
+      action();
+    };
+    toast.append(b);
+  }
+  (document.querySelector('dialog[open]') || document.body).append(toast);
+  toast.hidden = false;
+  timer = setTimeout(() => {
+    toast.hidden = true;
+  }, 6500);
+}
+document.addEventListener(
+  'close',
+  (e) => {
+    if (e.target.contains?.(toast) && !toast.hidden) document.body.append(toast);
+  },
+  true
+);
 async function persist(next, owner) {
   if (owner !== account) return;
   if (!signed) return localStorage.setItem('court-guest', JSON.stringify(next));
@@ -73,27 +104,67 @@ async function persist(next, owner) {
       cache: 'no-store',
     }).then((r) => r.json());
     if (owner !== account || !current.user || current.user.email !== owner.user.email)
-      throw Error('Session changed');
-    if (JSON.stringify(preferences(current.preferences)) === JSON.stringify(next)) return;
+      throw Object.assign(Error('Session changed'), { expired: true });
+    if (JSON.stringify(preferences(current.preferences)) === JSON.stringify(next)) {
+      revision = current.preferences?.revision ?? 0;
+      return;
+    }
+    if ((current.preferences?.revision ?? 0) !== revision) throw conflict(current.preferences);
   }
-  const response = await fetch('/api/preferences', {
-    signal: AbortSignal.timeout(30000),
-    method: 'POST',
-    keepalive: true,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(next),
-  });
-  if (!response.ok || !(await response.json()).ok) throw Error('Save failed');
+  let response, result;
+  try {
+    response = await fetch('/api/preferences', {
+      signal: AbortSignal.timeout(30000),
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...next, revision, owner: owner.user.email }),
+    });
+    result = await response.json();
+  } catch (error) {
+    // A dropped response may follow a successful commit. Confirm it once
+    // before rolling the optimistic UI back.
+    const current = await fetch('/api/account', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+      .then((r) => r.json())
+      .catch(() => null);
+    if (owner !== account) return;
+    if (!current) throw error;
+    if (current.user?.email !== owner.user.email) throw Object.assign(error, { expired: true });
+    if (JSON.stringify(preferences(current.preferences)) !== JSON.stringify(next)) {
+      if ((current.preferences?.revision ?? 0) !== revision) throw conflict(current.preferences);
+      throw error;
+    }
+    owner.preferences = current.preferences;
+    revision = current.preferences.revision ?? 0;
+    return;
+  }
+  if (owner !== account) return;
+  if (response.status === 409 && result.preferences) throw conflict(result.preferences);
+  if (response.status === 401) throw Object.assign(Error('Session expired'), { expired: true });
+  if (!response.ok || !result.ok) throw Error('Save failed');
+  revision = result.revision ?? 0;
+  owner.preferences = { ...next, revision };
 }
-let errorTimer;
+function conflict(current) {
+  revision = current.revision ?? 0;
+  account.preferences = current;
+  return Object.assign(Error('Preferences updated elsewhere'), { current: preferences(current) });
+}
+
 function createWriter(owner) {
   return preferenceWriter(
     prefs,
     (next) => persist(next, owner),
-    (next, state) => {
+    (next, state, issue) => {
       if (owner !== account) return;
       saving = state === 'pending';
       const favoritesChanged = next.teams !== prefs.teams || next.players !== prefs.players;
+      const added = ['players', 'teams'].some((k) =>
+        next[k].some((x) => !prefs[k].some((y) => x.id === y.id))
+      );
       const themeChanged =
         next.theme !== prefs.theme ||
         next.themeTeam !== prefs.themeTeam ||
@@ -102,7 +173,11 @@ function createWriter(owner) {
       if (themeChanged || favoritesChanged) window.dispatchEvent(new Event('court-preferences'));
       status.textContent =
         state === 'error'
-          ? 'Could not save your changes. Please try again.'
+          ? issue?.expired
+            ? 'Session expired. Sign in again.'
+            : issue?.current
+              ? 'Your list changed elsewhere. Loaded the saved version. Please retry.'
+              : 'Could not save changes. Restored your saved preferences.'
           : state === 'pending'
             ? ''
             : savedText;
@@ -110,21 +185,26 @@ function createWriter(owner) {
       if (saving)
         status.append(loader('Saving preferences…', { size: 'small', variant: 'inline' }));
       status.classList.toggle('ui-error', state === 'error');
-      error.hidden = true;
-      if (state === 'error' && !modal.open) {
-        error.textContent = status.textContent;
-        error.hidden = false;
-        clearTimeout(errorTimer);
-        errorTimer = setTimeout(() => (error.hidden = true), 5000);
-      }
+      if (state === 'error')
+        message(
+          status.textContent,
+          issue?.expired
+            ? () => {
+                document.querySelector('dialog[open]')?.close();
+                accountStore.set({ user: null });
+                navigate('login');
+              }
+            : null,
+          'Sign in'
+        );
       if (themeChanged) {
         applyTheme(prefs);
         syncTheme();
       }
       if (favoritesChanged) {
-        render();
-        syncTeam();
-        drawOptions();
+        if (added) window.CourtData?.refreshFavorites();
+        render(prefs, signed);
+        if (modal.open) drawOptions();
         syncButtons();
       }
     }
@@ -266,7 +346,49 @@ function record(p) {
       .replace(/\D/g, '')
       .slice(0, 12),
     alias: p.alias || '',
+    pinned: false,
+    priority: false,
+    createdAt: Date.now(),
   };
+}
+function change(kind, list) {
+  if (list.length > 30) return message('You can follow up to 30 ' + kind + '.');
+  writer.update({ ...prefs, [kind]: list }, true);
+}
+function toggle(p, kind) {
+  const list = prefs[kind],
+    i = list.findIndex((x) => x.id === p.id);
+  if (i < 0) {
+    if (list.length >= 30)
+      return message('You can follow up to 30 ' + kind + '. Unfollow one to add another.');
+    change(kind, [...list, record(p)]);
+    return;
+  }
+  const item = list[i],
+    owner = account;
+  change(
+    kind,
+    list.filter((x) => x.id !== item.id)
+  );
+  message('Unfollowed ' + item.name, () => {
+    if (owner !== account) return;
+    if (prefs[kind].length >= 30)
+      return message('Limit reached. Unfollow one to restore ' + item.name + '.');
+    change(kind, restoreFollow(prefs[kind], item, i));
+  });
+}
+function flag(kind, id, field) {
+  change(
+    kind,
+    prefs[kind].map((x) => (x.id === id ? { ...x, [field]: !x[field] } : x))
+  );
+}
+function setButton(b) {
+  const on = prefs[b.dataset.kind].some((x) => x.id === b.dataset.follow);
+  if (b.getAttribute('aria-pressed') === String(on)) return;
+  b.replaceChildren(icon(on ? 'check' : 'plus'), on ? 'Following' : 'Follow');
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', (on ? 'Unfollow ' : 'Follow ') + b.dataset.followName);
 }
 function followButton(p, kind) {
   const b = el('button', 'follow-button');
@@ -274,47 +396,27 @@ function followButton(p, kind) {
   b.dataset.follow = p.id;
   b.dataset.kind = kind;
   b.dataset.followName = name(p);
-  const on = prefs[kind].some((x) => x.id === p.id);
-  b.textContent = on ? '✓ Following' : '+ Follow';
-  b.setAttribute('aria-pressed', String(on));
-  b.setAttribute('aria-label', `${on ? 'Unfollow' : 'Follow'} ${name(p)}`);
+  setButton(b);
   b.onclick = (e) => {
     e.stopPropagation();
-    const exists = prefs[kind].some((x) => x.id === p.id);
-    if (!exists && prefs[kind].length >= 30) {
-      status.textContent = 'You can follow up to 30 per category.';
-      drawOptions();
-      return;
-    }
-    writer.update(
-      {
-        ...prefs,
-        [kind]: exists ? prefs[kind].filter((x) => x.id !== p.id) : [...prefs[kind], record(p)],
-      },
-      true
-    );
+    toggle(p, kind);
   };
   return b;
 }
 function syncButtons() {
-  document.querySelectorAll('[data-follow]').forEach((b) => {
-    const on = prefs[b.dataset.kind].some((x) => x.id === b.dataset.follow);
-    b.textContent = on ? '✓ Following' : '+ Follow';
-    b.setAttribute('aria-pressed', String(on));
-    b.setAttribute('aria-label', (on ? 'Unfollow ' : 'Follow ') + b.dataset.followName);
-  });
+  document.querySelectorAll('[data-follow]').forEach(setButton);
 }
 function drawOptions() {
   const data = window.CourtData?.snapshot();
   modal
     .querySelectorAll('.follow-tabs button')
     .forEach((b) => b.setAttribute('aria-pressed', String(tab === b.dataset.kind)));
-  const query = followSearch.value.toLowerCase(),
+  const query = normalize(followSearch.value),
     items = new Map();
   for (const p of prefs[tab]) items.set(p.id, { ...p, full_name: p.name });
   for (const p of data?.[tab] || []) items.set(p.id, p);
   const rows = [...items.values()]
-    .filter((p) => name(p).toLowerCase().includes(query) || p.alias?.toLowerCase().includes(query))
+    .filter((p) => normalize(name(p) + ' ' + (p.alias || '')).includes(query))
     .sort(
       (a, b) =>
         Number(prefs[tab].some((x) => x.id === b.id)) -
@@ -348,94 +450,19 @@ function drawOptions() {
       )
     );
 }
-const number = (v) => (Number.isFinite(v) ? v.toFixed(1) : '—');
-function render() {
-  const home = document.getElementById('dashboard');
-  const hero = home?.querySelector('.editorial-hero');
-  if (!hero) return;
-  if (!prefs.players.length && !prefs.teams.length) {
-    home.querySelector('.my-courtside')?.remove();
-    return;
-  }
-  const section = home.querySelector('.my-courtside') || el('section', 'my-courtside');
-  if (hero.nextElementSibling !== section) hero.after(section);
-  section.replaceChildren();
-  const data = window.CourtData?.snapshot();
-  section.append(
-    el(
-      'p',
-      'personal-sub',
-      `${data?.season || 'NBA'} · Per-game averages · ${signed ? 'Saved to your account' : 'Saved in this browser'}`
-    )
-  );
-  section.setAttribute('aria-busy', String(!!data?.favoritesPending));
-  if (data?.favoritesPending)
-    section.append(loader('Loading favorites…', { size: 'small', variant: 'inline' }));
-  for (const kind of ['players', 'teams']) {
-    if (!prefs[kind].length) continue;
-    section.append(el('h3', '', kind === 'players' ? 'My players' : 'My teams'));
-    const grid = el('div', 'favorite-grid');
-    for (const saved of prefs[kind]) {
-      const p = data?.[kind].find((x) => x.id === saved.id),
-        item = el('article', 'favorite-card'),
-        identity = p || { ...saved, full_name: saved.name };
-      if (kind === 'teams') item.dataset.teamCard = identity.alias;
-      item.append(NBAIdentity.avatar(identity, kind === 'players' ? 'player' : 'team', true));
-      const link = el('button', 'favorite-name', saved.name);
-      link.onclick = () =>
-        kind === 'players' ? CourtData.showPlayer(saved.id) : CourtData.showTeam(saved.id);
-      item.append(link, followButton(identity, kind));
-      const stats = el('div', 'favorite-stats');
-      if (kind === 'players') {
-        for (const [key, label] of [
-          ['points', 'PTS'],
-          ['rebounds', 'REB'],
-          ['assists', 'AST'],
-          ['steals', 'STL'],
-          ['blocks', 'BLK'],
-          ['three_points_made', '3PM'],
-        ]) {
-          const cell = el('div');
-          cell.append(el('strong', '', number(p?.average?.[key])), el('small', '', label));
-          stats.append(cell);
-        }
-      } else {
-        const d = data?.teamData.get(saved.id),
-          r = data?.standings.find((t) => t.id === saved.id);
-        for (const [label, value] of [
-          ['W', r?.wins ?? '—'],
-          ['L', r?.losses ?? '—'],
-          ['PTS', number(d?.own_record?.average?.points)],
-          ['OPP PTS', number(d?.opponents?.average?.points)],
-        ]) {
-          const cell = el('div');
-          cell.append(el('strong', '', value), el('small', '', label));
-          stats.append(cell);
-        }
-      }
-      const items = [...stats.children].map((cell, i) => ({
-        key: i,
-        label: cell.querySelector('small').textContent,
-        value: cell.querySelector('strong').textContent,
-      }));
-      item.append(CourtUI.element(CourtUI.StatGrid, { items, className: 'favorite-stats' }));
-      if (!data?.favoritesPending && (!p || (kind === 'teams' && !data?.teamData.has(saved.id))))
-        item.append(el('p', 'personal-sub', 'Season data unavailable.'));
-      grid.append(item);
-    }
-    section.append(grid);
-  }
-}
-
 window.CourtPersonal = {
   setAppearance,
   open,
   followButton,
+  toggle,
+  flag,
+  move: (kind, id, to) => change(kind, moveFollow(prefs[kind], id, to)),
+  flush: () => writer.drain(),
   browsingPlayers: () => modal.open && browsing,
   favorites: () => prefs,
 };
 window.addEventListener('court-data', () => {
-  render();
+  render(prefs, signed);
   syncTeam();
   if (modal.open) drawOptions();
 });
@@ -445,6 +472,8 @@ window.addEventListener('court-schedule', () => updateTeamHero(selectedTeam(pref
 function syncAccount() {
   account = accountStore.get();
   signed = !!account.user;
+  toast.hidden = true;
+  revision = account.preferences?.revision ?? 0;
   prefs = initialPreferences(account);
   interrupted = account.pending && preferences(account.pending);
   writer = createWriter(account);
@@ -453,13 +482,13 @@ function syncAccount() {
   status.textContent = savedText;
   status.setAttribute('aria-busy', 'false');
   status.classList.remove('ui-error');
-  error.hidden = true;
   if (interrupted) writer.update(interrupted, true);
   applyTheme(prefs);
   window.dispatchEvent(new Event('court-preferences'));
   syncTheme();
-  render();
+  render(prefs, signed);
   syncButtons();
+  if (modal.open) modal.close();
 }
 accountStore.subscribe(syncAccount);
 syncAccount();

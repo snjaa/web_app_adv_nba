@@ -1,5 +1,12 @@
 // Only static path data is inserted in the SVG namespace.
 const shapes = {
+  tack: '<path d="M14 3l7 7-3 1-4 4-1 5-9-9 5-1 4-4zM8 16l-6 6"/>',
+  bell: '<path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1"/>',
+  tune: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
+  grip: '<path stroke-width="3" d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+  next: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
   inbox: '<path d="m3 13 3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/>',
   userMinus: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m1-7h6"/>',
   userCheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m0-7 2 2 5-5"/>',

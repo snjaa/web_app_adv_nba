@@ -220,7 +220,7 @@ import { accountStore } from '../../js/core/account.js';
       .map((id) => team(id))
       .filter(Boolean)
       .map((t) => teamLabel(t, t.alias));
-    return CourtUI.element(CourtUI.PlayerCard, {
+    const card = CourtUI.element(CourtUI.PlayerCard, {
       player: p,
       name: playerName(p),
       face: face(p),
@@ -229,6 +229,10 @@ import { accountStore } from '../../js/core/account.js';
       format: N,
       onOpen: showProfile,
     });
+    const wrap = E('div', 'fy-directory');
+    wrap.append(card);
+    if (window.CourtPersonal) wrap.append(CourtPersonal.followButton(p, 'players'));
+    return wrap;
   }
   const detailDialog = E('dialog', 'api-detail-dialog');
   detailDialog.setAttribute('aria-labelledby', 'api-detail-title');
@@ -677,16 +681,19 @@ import { accountStore } from '../../js/core/account.js';
       box.setAttribute('aria-label', 'View ' + name(t));
       box.onclick = () => showTeam(t.id);
       box.onkeydown = (e) => {
+        if (e.target !== box) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           showTeam(t.id);
         }
       };
       box.append(E('span', 'api-link', 'View team →'));
+      if (window.CourtPersonal) box.append(CourtPersonal.followButton(t, 'teams'));
       grid.append(tiltCard(box, brands.get(t.alias)?.primary));
     }
     root.append(grid);
   }
+  let scheduleFailed = false;
   function meetingsFeed() {
     return once(
       'meetings',
@@ -1253,6 +1260,7 @@ import { accountStore } from '../../js/core/account.js';
       })
       .catch((error) => {
         if (generation === version) {
+          if (key === 'meetings') scheduleFailed = true;
           if (key === 'hierarchy') hierarchyFailed = true;
           if (key === 'leaders') leaders = null;
           if (key === 'standings') standings = null;
@@ -1301,6 +1309,7 @@ import { accountStore } from '../../js/core/account.js';
     return (
       directoryViews.has(activeView()) ||
       window.CourtPersonal?.browsingPlayers() ||
+      document.querySelector('#account.active .fy-manager') ||
       (usesArchive &&
         activeView() === 'dashboard' &&
         window.CourtPersonal?.favorites().players.length)
@@ -1439,10 +1448,15 @@ import { accountStore } from '../../js/core/account.js';
       if (signed) tasks.push(injuriesFeed());
       if (signed) {
         const favorites = window.CourtPersonal?.favorites();
-        if (favorites?.teams.length)
-          tasks.push(hierarchy(), standingsFeed(), ...favorites.teams.map((t) => teamFeed(t.id)));
+        if (favorites?.teams.length || favorites?.players.length)
+          tasks.push(
+            hierarchy(),
+            standingsFeed(),
+            meetingsFeed(),
+            ...favorites.teams.map((t) => teamFeed(t.id))
+          );
         for (const saved of favorites?.players || []) {
-          if (usesArchive || pool.has(saved.id)) continue;
+          if (usesArchive) continue;
           tasks.push(seasonProfile(saved.id));
         }
       }
@@ -1466,6 +1480,7 @@ import { accountStore } from '../../js/core/account.js';
     settled.clear();
     leaderStats.clear();
     seasonGames = [];
+    scheduleFailed = false;
     missingTeams.clear();
     hierarchyFailed = false;
     version++;
@@ -1484,6 +1499,7 @@ import { accountStore } from '../../js/core/account.js';
     profileToken++;
     closeDetail();
     ready = true;
+    if (document.querySelector('#account.active')) window.CourtData.followingDirectory();
     updatePlayers?.cancel();
     visiblePlayers.clear();
     updatePlayers = null;
@@ -1534,13 +1550,69 @@ import { accountStore } from '../../js/core/account.js';
     showPlayer: showProfile,
     showTeam,
     ensureDirectory,
-    refreshFavorites: () => loadView(activeView()),
+    refreshFavorites: () => activeView() === 'dashboard' && loadView('dashboard'),
+    async followingDirectory() {
+      if (!ready || !accountStore.get().user) return;
+      ensureDirectory();
+      await standingsFeed();
+      window.dispatchEvent(new Event('court-data'));
+    },
+    async opponent(id) {
+      if (!ready || !id || jobs.has('team:' + id)) return;
+      await teamFeed(id);
+      window.dispatchEvent(new Event('court-data'));
+    },
+    followingFeed: api,
+    retryFollowing() {
+      if (scheduleFailed) {
+        jobs.delete('meetings');
+        settled.delete('meetings');
+        scheduleFailed = false;
+      }
+      if (hierarchyFailed) {
+        jobs.delete('hierarchy');
+        hierarchyFailed = false;
+      }
+      for (const id of missingTeams) {
+        jobs.delete('team:' + id);
+        settled.delete('team:' + id);
+        completed--;
+        failed--;
+      }
+      missingTeams.clear();
+      if (!standings) jobs.delete('standings');
+      for (const p of window.CourtPersonal.favorites().players)
+        if (!favoritePlayers.has(p.id)) {
+          const key = 'profile:' + year + ':' + stage + ':' + p.id;
+          jobs.delete(key);
+          settled.delete(key);
+        }
+      if (activeView() === 'dashboard') loadView('dashboard');
+      else window.CourtData.followingDirectory();
+    },
     snapshot: () => ({
       year,
       stage,
       version,
       directoryPending: directoryPending(),
       favoritesPending: favoritesPending(),
+      ready,
+      usesArchive,
+      scheduleFailed,
+      hierarchyFailed,
+      failed,
+      profileFailed:
+        !usesArchive &&
+        window.CourtPersonal?.favorites()?.players.some(
+          (p) =>
+            settled.has('profile:' + year + ':' + stage + ':' + p.id) &&
+            !favoritePlayers.has(p.id) &&
+            !pool.has(p.id)
+        ),
+      games: seasonGames,
+      schedulePending: waiting('meetings'),
+      injuries: injuries?.teams?.flatMap((t) => t.players || []) || [],
+      profiles: favoritePlayers,
       players: [...new Map([...favoritePlayers, ...pool]).values()],
       teams: teamList,
       teamData,

@@ -227,9 +227,8 @@ function priorLoad(log, target, coverage) {
     weekMin: week ? sum(week.map((g) => g.min)) : null,
   };
 }
-export function prepare(player, history) {
-  const base = seasonLine(player),
-    log = history.log;
+export function prepare(player, history, base = seasonLine(player)) {
+  const log = history.log;
   const starter = num(player.total?.games_started)
     ? player.total.games_started * 2 >= player.total.games_played
     : base.min >= 26;

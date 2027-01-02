@@ -5,6 +5,11 @@ export function preferenceWriter(initial, persist, notify, delay = 160) {
     latest = initial,
     timer,
     writing = false;
+  const waiters = new Set();
+  function done() {
+    for (const resolve of waiters) resolve();
+    waiters.clear();
+  }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   async function flush() {
     clearTimeout(timer);
@@ -18,7 +23,12 @@ export function preferenceWriter(initial, persist, notify, delay = 160) {
     try {
       await persist(submitted);
       saved = submitted;
-    } catch {
+    } catch (error) {
+      if (error?.current || error?.expired) {
+        latest = saved = error.current || saved;
+        notify(saved, 'error', error);
+        return;
+      }
       if (same(latest, submitted)) {
         latest = saved;
         notify(saved, 'error');
@@ -27,6 +37,7 @@ export function preferenceWriter(initial, persist, notify, delay = 160) {
       // A later snapshot still includes the unsaved edits. Try it once.
     } finally {
       writing = false;
+      if (same(latest, saved)) done();
     }
     if (same(latest, saved)) notify(saved, 'saved');
     else flush();
@@ -39,7 +50,14 @@ export function preferenceWriter(initial, persist, notify, delay = 160) {
     if (immediate || same(next, saved)) flush();
     else timer = setTimeout(flush, delay);
   }
-  return { update, flush };
+  return {
+    update,
+    flush,
+    async drain() {
+      flush();
+      if (writing) await new Promise((resolve) => waiters.add(resolve));
+    },
+  };
 }
 
 // A reload may read the account before its final keepalive POST reaches D1.

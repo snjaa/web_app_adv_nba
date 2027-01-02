@@ -6,6 +6,7 @@ import { panelMotion } from './panel-motion.js';
 // Explicit opt-in: menus, editable fields and adjacent action buttons stay native.
 // Panel selectors are scoped to the closest owner, never to the entire page.
 const groups = [
+  ['.fy-tabs', 'Following'],
   ['.dv-tabs', 'Profile options', null, null, null],
   ['.hc-tabs', 'Statistic categories', '.hc-body', '[role=tabpanel]'],
   ['.lc-comparison header [role=group]', 'Lineup statistics', '.lc-comparison', '.lc-rows'],

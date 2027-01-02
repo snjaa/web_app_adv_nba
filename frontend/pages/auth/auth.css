@@ -444,7 +444,7 @@ body[data-home-flight] .app {
   & #dashboard > .editorial-hero {
     opacity: var(--enter-hero);
   }
-  & #dashboard > .my-courtside {
+  & #dashboard > .fy-home {
     opacity: var(--enter-favorites);
     translate: 0 calc((1 - var(--enter-favorites)) * 14px);
   }

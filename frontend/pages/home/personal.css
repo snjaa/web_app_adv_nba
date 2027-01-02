@@ -23,69 +23,11 @@ select:focus-visible {
   white-space: nowrap;
   cursor: pointer;
 }
-.my-courtside {
-  margin: 0 0 32px;
-  padding: 28px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 5px solid var(--fan-primary);
-  border-radius: var(--card-radius);
-}
-.my-courtside > header,
 .personal-dialog > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-}
-.my-courtside h2 {
-  font: 800 clamp(24px, 3vw, 38px) var(--display);
-  margin: 8px 0;
-}
-.my-courtside h3 {
-  margin: 28px 0 16px;
-}
-.personal-sub {
-  font-size: 14px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-.favorite-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
-}
-.favorite-card {
-  background: var(--surface-soft);
-  padding: 20px;
-  border-radius: 10px;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 12px;
-}
-.favorite-name {
-  border: 0;
-  background: none;
-  color: var(--text);
-  padding: 0;
-  font-weight: 800;
-  text-align: left;
-  cursor: pointer;
-}
-.favorite-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  width: 100%;
-}
-.favorite-stats strong {
-  display: block;
-  font: 800 28px var(--display);
-}
-.favorite-stats small {
-  font-size: 12px;
-  color: var(--text-muted);
 }
 .follow-button {
   padding: 8px 12px;
@@ -229,17 +171,11 @@ select:focus-visible {
   .personal-launch {
     font-size: 14px;
   }
-  .my-courtside {
-    padding: 18px;
-  }
   .personal-dialog {
     padding: 18px;
   }
   .follow-option {
     flex-wrap: wrap;
-  }
-  .favorite-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -285,17 +221,6 @@ select:focus-visible {
 }
 .personal-status.ui-error {
   color: #b51833;
-}
-.personal-error {
-  position: fixed;
-  z-index: 100;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 12px 20px;
-  background: #861632;
-  color: white;
-  border-radius: 8px;
 }
 .theme-settings {
   padding: 16px 0 12px;

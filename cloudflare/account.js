@@ -5,7 +5,7 @@ import { recoverAccount } from '../backend/services/recovery.service.js';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { AUTH_ACTIONS, credentialError, signupPhone, loginIdentity } from '../backend/validators/auth.js';
-import { defaultPreferences, validPreferences } from '../backend/validators/preferences.js';
+import { nextPreferences, defaultPreferences, validPreferences } from '../backend/validators/preferences.js';
 import { validProfile } from '../backend/validators/profile.js';
 
 const hashPassword = promisify(scrypt);
@@ -36,7 +36,7 @@ export async function currentUser(request, db) {
   `).bind(tokenHash(token), Date.now()).first();
 }
 
-async function jsonObject(request) {
+async function jsonObject(request, limit = 16_384) {
   const reader = request.body?.getReader();
   if (!reader) return null;
   let bytes = 0;
@@ -46,7 +46,7 @@ async function jsonObject(request) {
     const { value, done } = await reader.read();
     if (done) break;
     bytes += value.byteLength;
-    if (bytes > 16_384) {
+    if (bytes > limit) {
       await reader.cancel();
       return null;
     }
@@ -172,7 +172,7 @@ export async function accountAPI(request, url, env) {
       if (owner) await cleanup(env, owner.id).catch(() => console.error('Avatar cleanup queued'));
       return privateJSON({ ok: true }, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
     }
-    body = await jsonObject(request);
+    body = await jsonObject(request, url.pathname === '/api/preferences' ? 49_152 : undefined);
     if (!body) return privateJSON({ error: 'Invalid request body' }, 400);
   }
   if (isAuth) return auth(request, url, env, body);
@@ -219,11 +219,23 @@ export async function accountAPI(request, url, env) {
     return privateJSON(user.preferences ? JSON.parse(user.preferences) : defaultPreferences());
   } else {
     if (!validPreferences(body)) return privateJSON({ error: 'Invalid preferences' }, 400);
-    const { players, teams, theme, themeTeam, appearance } = body;
-    const preferences = JSON.stringify({ players, teams, theme, themeTeam, appearance });
-    await env.DB.prepare(
-      'UPDATE users SET preferences = ?1 WHERE id = ?2 AND preferences IS NOT ?1'
-    ).bind(preferences, user.id).run();
+    if (body.owner !== undefined && body.owner !== user.email)
+      return privateJSON({ error: 'Session changed' }, 401);
+    const previous = user.preferences ? JSON.parse(user.preferences) : defaultPreferences();
+    const next = nextPreferences(previous, body);
+    if (!next) return privateJSON({ error: 'Preferences changed', preferences: previous }, 409);
+    const preferences = JSON.stringify(next);
+    if (preferences !== user.preferences) {
+      const result = await env.DB.prepare(
+        'UPDATE users SET preferences = ?1 WHERE id = ?2 AND preferences IS ?3'
+      ).bind(preferences, user.id, user.preferences ?? null).run();
+      if (!result.meta.changes) {
+        const latest = await currentUser(request, env.DB);
+        if (!latest || latest.id !== user.id) return privateJSON({ error: 'Session changed' }, 401);
+        return privateJSON({ error: 'Preferences changed', preferences: latest.preferences ? JSON.parse(latest.preferences) : defaultPreferences() }, 409);
+      }
+    }
+    return privateJSON({ ok: true, revision: next.revision });
   }
   return privateJSON({ ok: true });
 }

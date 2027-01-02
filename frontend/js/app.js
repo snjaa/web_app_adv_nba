@@ -111,6 +111,7 @@ try {
     if (button.disabled) return;
     const finish = busyButton(button, 'Signing out…');
     try {
+      await window.CourtPersonal?.flush();
       await auth.signOut();
       accountStore.set({ user: null });
       history.replaceState(null, '', '/#dashboard');

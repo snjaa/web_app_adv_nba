@@ -1,6 +1,6 @@
 import { picker } from './live-picker.js';
 import { gameDate, seasonFeed } from './game-picker.js';
-import { pace, detail } from './game-feed.js';
+import { pace, detail, takeLive } from './game-feed.js';
 import { active, playable, tip, scores, stateOf, mergeGame, broadcastGame } from './live-model.js';
 import { esc, decorate } from './broadcast.js';
 import { floor } from './floor.js';
@@ -48,6 +48,7 @@ function session(root, api) {
   const today = gameDate(Date.now()),
     year = +today.slice(0, 4) - (+today.slice(5, 7) < 9 ? 1 : 0);
   const menu = picker(root.firstElementChild, year, load, select);
+  let target = takeLive();
   let generation = 0,
     request,
     game,
@@ -109,6 +110,10 @@ function session(root, api) {
         archive = info?.live === false;
         if (archive && info.archiveSeason) menu.season.value = info.archiveSeason;
       }
+      if (first && target) {
+        menu.season.value = target.year;
+        menu.phase.value = target.stage;
+      }
       const phase = menu.phase.value;
       const history = seasonFeed(
         (params, signal) => pace(signal).then(() => api(params, signal)),
@@ -120,7 +125,7 @@ function session(root, api) {
       const [seasonResult, dayResult] = await Promise.allSettled([history, todayGames]);
       if (current !== generation || signal.aborted) return;
       const latest = dayResult.value || [];
-      const running = first && latest.find((g) => active(stateOf(g)));
+      const running = first && !target && latest.find((g) => active(stateOf(g)));
       if (
         running &&
         ['REG', 'PST', 'PRE'].includes(running.season?.type) &&
@@ -134,8 +139,11 @@ function session(root, api) {
         if (list.has(g.id)) list.set(g.id, mergeGame(list.get(g.id), g));
         else if ((g.season?.type || 'REG') === phase) list.set(g.id, g);
       }
-      if (!list.size && seasonResult.status === 'rejected') throw seasonResult.reason;
-      menu.install([...list.values()]);
+      if (!list.size && !(first && target) && seasonResult.status === 'rejected')
+        throw seasonResult.reason;
+      if (first && target && !list.has(target.game.id)) list.set(target.game.id, target.game);
+      menu.install([...list.values()], first ? target?.game.id : undefined);
+      target = null;
       if (!list.size) empty('No games for this season or phase.');
     } catch {
       if (current === generation && !signal.aborted) {

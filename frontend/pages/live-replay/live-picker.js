@@ -156,7 +156,8 @@ export function picker(root, year, load, onSelect) {
     );
     status.value = old;
     if (status.selectedIndex === -1) status.selectedIndex = 0;
-    days(id ? date.value : '', id);
+    const wanted = id && all.find((g) => g.id === id);
+    days(wanted ? day(wanted) : '', id);
   }
   dialog.addEventListener('click', (e) => {
     if (!team.contains(e.target)) team.open = false;

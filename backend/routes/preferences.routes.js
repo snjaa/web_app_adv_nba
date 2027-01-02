@@ -14,13 +14,23 @@ export async function preferencesRoutes({ url, req, res, user }) {
     return true;
   }
   if (req.method === 'POST') {
-    const p = await readJsonBody(req);
+    const p = await readJsonBody(req, 49152);
+    if (p?.owner !== undefined && p.owner !== user.email) {
+      json(res, { error: 'Session changed' }, 401);
+      return true;
+    }
     if (!validPreferences(p)) {
       json(res, { error: 'Invalid preferences' }, 400);
       return true;
     }
-    await savePreferences(user, p);
-    json(res, { ok: true });
+    const saved = await savePreferences(user, p);
+    if (!saved)
+      json(
+        res,
+        { error: 'Preferences changed', preferences: user.preferences || defaultPreferences() },
+        409
+      );
+    else json(res, { ok: true, revision: saved.revision });
     return true;
   }
   return false;
