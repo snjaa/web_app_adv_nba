@@ -67,7 +67,7 @@ export function watchTransitions(signal) {
         return;
       }
       const header = document.querySelector('.iq-header');
-      if (!contains(header)) return;
+      if (!contains(header) && !contains(header.querySelector('.iq-tabs'))) return;
       const control = Array.from(
         header.querySelectorAll('.brand, .iq-tabs button, .iq-actions button')
       ).find((el) => contains(el) && (!el.closest('.iq-tabs') || contains(el.parentElement)));

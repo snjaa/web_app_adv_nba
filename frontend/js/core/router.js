@@ -18,7 +18,10 @@ export function connectRouter() {
       return;
     }
     changePage(from, next, () => {
-      if (!historyEntry && currentRoute() !== next) history.pushState(null, '', '#' + next);
+      if (!historyEntry && currentRoute() !== next) {
+        if (history.state?.sheetDepth) history.replaceState(null, '', '#' + next);
+        else history.pushState(null, '', '#' + next);
+      }
       previous(next);
       routeStore.set(next);
     });

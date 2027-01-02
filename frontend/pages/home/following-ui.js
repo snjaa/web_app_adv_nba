@@ -65,7 +65,11 @@ export function colors(t) {
   };
 }
 export function logo(t, cls = 'fy-logo') {
-  const src = teams.get(t?.alias)?.logo;
+  const fallback = teams.get(t?.alias)?.logo;
+  const src =
+    cls === 'score-logo' && /^\d+$/.test(t?.reference)
+      ? 'https://cdn.nba.com/logos/nba/' + t.reference + '/primary/L/logo.svg'
+      : fallback;
   return h(
     'span',
     { className: cls, 'aria-hidden': true },
@@ -76,7 +80,11 @@ export function logo(t, cls = 'fy-logo') {
         src,
         alt: '',
         loading: 'lazy',
-        onError: (e) => (e.target.hidden = true),
+        onLoad: cls === 'score-logo' ? (e) => e.target.classList.add('card-loaded') : null,
+        onError: (e) => {
+          if (fallback && e.target.src !== fallback) e.target.src = fallback;
+          else e.target.hidden = true;
+        },
       })
   );
 }

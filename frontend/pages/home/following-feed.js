@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from '../../js/core/runtime.js';
+import { mobile } from '../../js/components/MobileNavigation.js';
 import { routeStore } from '../../js/core/router.js';
 import { gameDate } from '../live-replay/game-picker.js';
 import { stateOf, active, mergeGame } from '../live-replay/live-model.js';
@@ -46,6 +47,16 @@ export function useFollowing(data, prefs, signed, tab) {
       document.removeEventListener('visibilitychange', sync);
     };
   }, []);
+  const [compact, setCompact] = useState(mobile.matches);
+  useEffect(() => {
+    const sync = () => setCompact(mobile.matches);
+    mobile.addEventListener('change', sync);
+    return () => mobile.removeEventListener('change', sync);
+  }, []);
+  const scoreboard = compact && visible && data.ready;
+  useEffect(() => {
+    if (scoreboard) CourtData.scoreboard();
+  }, [scoreboard, data.version]);
   const [updates, update] = useState({}),
     [logs, setLogs] = useState({}),
     [attempt, retry] = useState(0);
@@ -63,12 +74,15 @@ export function useFollowing(data, prefs, signed, tab) {
     .map((x) => x.g.id)
     .sort()
     .join(',');
-  const soon = related.filter((x) => x.state === 'Scheduled').map((x) => Date.parse(x.g.scheduled));
+  const soon = (scoreboard ? games : related.map((x) => x.g))
+    .filter((g) => stateOf(g) === 'Scheduled')
+    .map((g) => Date.parse(g.scheduled));
   const tip = Math.min(...soon);
 
   const clock = new Date();
   const currentYear = clock.getUTCFullYear() - Number(clock.getUTCMonth() < 8);
-  const poll = enabled && !data.usesArchive && +data.year === currentYear;
+  const scoreboardLive = scoreboard && games.some((g) => active(stateOf(g)));
+  const poll = (enabled || scoreboard) && !data.usesArchive && +data.year === currentYear;
   useEffect(() => {
     if (!poll) return;
     let cancel = false,
@@ -97,7 +111,7 @@ export function useFollowing(data, prefs, signed, tab) {
         }));
       }
       const wait =
-        retrySoon || live || tip < Date.now()
+        retrySoon || live || scoreboardLive || tip < Date.now()
           ? 60000
           : Math.max(60000, Math.min(tip - Date.now(), 3600000));
       timer = setTimeout(daily, wait);
@@ -107,7 +121,7 @@ export function useFollowing(data, prefs, signed, tab) {
       cancel = true;
       clearTimeout(timer);
     };
-  }, [poll, data.version, live, tip, attempt]);
+  }, [poll, data.version, live, scoreboardLive, tip, attempt]);
   const focus = tab === 0 ? rows.players.slice(0, 3) : tab === 2 ? [] : rows.players;
   const requested = [
     ...new Map(
@@ -190,6 +204,7 @@ export function useFollowing(data, prefs, signed, tab) {
   }, [enabled, opponents.join(','), data.version, attempt]);
   return {
     ...rows,
+    scoreboard: compact ? games : null,
     loading:
       signed &&
       (!data.ready || data.favoritesPending || data.schedulePending || (poll && !current)),

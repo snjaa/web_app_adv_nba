@@ -1,5 +1,5 @@
-import { h, createRoot, useState, useMemo } from '../../js/core/runtime.js';
-import { active, clockOf, scores } from '../live-replay/live-model.js';
+import { h, createRoot, useState, useMemo, useEffect } from '../../js/core/runtime.js';
+import { active, clockOf, scores, stateOf } from '../live-replay/live-model.js';
 import { mean } from '../data-explorer/projection-stats.js';
 import { useFollowing } from './following-feed.js';
 import { alias, opponent, projections, roundedPeriods } from './following-model.js';
@@ -561,12 +561,53 @@ function Projection({ x }) {
     )
   );
 }
-function Dashboard({ prefs, signed, data }) {
+function Scoreboard({ games, signed }) {
+  const live = [],
+    upcoming = [],
+    final = [];
+  for (const g of games) {
+    const state = stateOf(g);
+    (active(state) ? live : state === 'Scheduled' ? upcoming : final).push(g);
+  }
+  // schedule() is already ordered by tip-off.
+  const list = [...live, ...upcoming.slice(0, 10), ...final.slice(-8).reverse()];
+  if (!list.length) return null;
+  return h(
+    'section',
+    { className: 'fy mobile-scoreboard', 'aria-label': 'Scoreboard' },
+    list.map((g) => {
+      const state = stateOf(g),
+        next = state === 'Scheduled',
+        pair = scores(g);
+      const when = active(state) ? clockOf(g) : date(g, next);
+      const open = () => (!signed && state !== 'Final' ? window.navigate('login') : gameLink(g));
+      return h(
+        'button',
+        { type: 'button', key: g.id, onClick: open, 'data-score': g.id },
+        div('fy-between', status(next ? 'Next' : state), h('small', null, when)),
+        [g.away, g.home].map((t, i) =>
+          h(
+            'div',
+            { className: 'score-side', style: colors(t) },
+            logo(t, 'score-logo'),
+            alias(t),
+            !next && h('b', null, pair[i])
+          )
+        )
+      );
+    })
+  );
+}
+
+function Dashboard({ prefs, signed, data, rail }) {
   const [tab, select] = useState(0),
     [all, expand] = useState(false),
     [count, more] = useState(12);
   const rows = useFollowing(data, prefs, signed, tab);
   const { players, clubs, watch, loading } = rows;
+  useEffect(() => {
+    rail.render(rows.scoreboard ? h(Scoreboard, { games: rows.scoreboard, signed }) : null);
+  }, [rows.scoreboard, signed, rail]);
   const timezone = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local time').replaceAll(
     '_',
     ' '
@@ -715,12 +756,17 @@ function Dashboard({ prefs, signed, data }) {
   );
 }
 export function mountFollowing() {
-  let root, host, previous;
+  let root, host, previous, rail, board;
   return (prefs, signed) => {
     const hero = document.querySelector('#dashboard .editorial-hero');
     if (!hero) return;
     if (!host?.isConnected) {
       root?.unmount();
+      rail?.unmount();
+      board?.remove();
+      board = document.createElement('div');
+      hero.before(board);
+      rail = createRoot(board);
       host = document.createElement('section');
       host.className = 'fy-home';
       host.setAttribute('aria-label', 'For you');
@@ -739,6 +785,7 @@ export function mountFollowing() {
       data.hierarchyFailed,
       data.scheduleFailed,
       data.schedulePending,
+      data.games,
       data.standings.length,
       data.profiles.size,
       data.injuries.length,
@@ -747,6 +794,6 @@ export function mountFollowing() {
     ];
     if (previous?.every((v, i) => v === stamp[i])) return;
     previous = stamp;
-    root.render(h(Dashboard, { prefs, signed, data, key: signed ? 'account' : 'guest' }));
+    root.render(h(Dashboard, { prefs, signed, data, rail, key: signed ? 'account' : 'guest' }));
   };
 }

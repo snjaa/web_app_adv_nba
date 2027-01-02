@@ -1,3 +1,4 @@
+import { mobile, sheet, mountDock } from './MobileNavigation.js';
 import { slideMarker } from './indicator.js';
 import { routeStore } from '../core/router.js';
 import { explore, reduced, settle, watchTransitions } from '../core/transition-manager.js';
@@ -47,6 +48,21 @@ export function mountNavigation() {
     { signal } = controller;
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal });
   watchTransitions(signal);
+  mountDock(nav, signal);
+  const exploreSheet = sheet('Explore');
+  header.append(exploreSheet.dialog);
+  const restoreMenu = () => {
+    menu.hidden = true;
+    if (menu.parentNode === exploreSheet.dialog) header.append(menu);
+    more.setAttribute('aria-expanded', 'false');
+  };
+  on(exploreSheet.dialog, 'close', () => {
+    if (!exploreSheet.dialog.open) restoreMenu();
+  });
+  on(mobile, 'change', () => {
+    if (exploreSheet.dialog.open) exploreSheet.close();
+    else close(false);
+  });
   let trigger, closing, drag;
   function position() {
     if (!trigger) return;
@@ -98,6 +114,13 @@ export function mountNavigation() {
       closing = null;
       theme.hidden = true;
       theme.inert = false;
+    }
+    if (b === more && mobile.matches) {
+      exploreSheet.dialog.append(menu);
+      menu.hidden = false;
+      more.setAttribute('aria-expanded', 'true');
+      exploreSheet.open();
+      return;
     }
     trigger = b;
     const panel = panelOf(b);
@@ -163,7 +186,11 @@ export function mountNavigation() {
     if (trigger === user && event.target.closest('button')) close(false);
   });
   on(menu, 'click', (e) => {
-    if (e.target.closest('button')) close();
+    const target = e.target.closest('button');
+    if (!target) return;
+    // A different route has already closed the sheet in the route subscription.
+    if (exploreSheet.dialog.open) exploreSheet.close();
+    else close();
   });
   on(theme, 'touchstart', (e) => {
     drag = e.target.closest('.iq-pop-head') ? e.touches[0].clientY : null;
@@ -192,11 +219,15 @@ export function mountNavigation() {
     if (!signal.aborted) resize();
   });
   const unsubscribe = routeStore.subscribe(() => {
+    if (exploreSheet.dialog.open) exploreSheet.close(true);
     close(false);
     sync(true);
   });
   sync(false);
   return () => {
+    if (exploreSheet.dialog.open) exploreSheet.close();
+    restoreMenu();
+    exploreSheet.dialog.remove();
     controller.abort();
     observer.disconnect();
     unsubscribe();

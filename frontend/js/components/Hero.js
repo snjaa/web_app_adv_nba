@@ -2,7 +2,7 @@ import { watchPortrait, busyButton } from './LoadingIndicator.js';
 import { formatTipOff } from '../core/game-time.js';
 import { h, createRoot, useEffect } from '../core/runtime.js';
 import { featuredPlayers } from '../core/featuredPlayers.js';
-import { PlayerSpotlight } from './PlayerSpotlight.js';
+import { PlayerSpotlight, statLine } from './PlayerSpotlight.js';
 
 export function Hero({ onNavigate }) {
   return h(
@@ -51,7 +51,18 @@ export function Hero({ onNavigate }) {
         h('b', null, 'ANTHONY', h('br'), 'EDWARDS'),
         h('button', { onClick: () => onNavigate('players') }, 'Explore players')
       ),
-      h('span', { className: 'portrait-stamp' }, 'ALL', h('br'), 'GAME.')
+      h('span', { className: 'portrait-stamp' }, 'ALL', h('br'), 'GAME.'),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'mobile-feature',
+          onClick: () => window.CourtData.showPlayer(featuredPlayers.MIN.id),
+        },
+        h('span', null, '#' + featuredPlayers.MIN.jersey + ' · ' + featuredPlayers.MIN.position),
+        h('span', { className: 'mobile-averages' }),
+        h('strong', null, 'View player →')
+      )
     )
   );
 }
@@ -163,6 +174,14 @@ export function updateTeamHero(team) {
   }
   if (!team) {
     const original = hero.querySelector('.cover-portrait img');
+    const player = featuredPlayers.MIN;
+    const stats = window.CourtData.spotlightData(player);
+    const line = statLine(player, window.CourtData.snapshot().year, stats.average);
+    hero.querySelector('.mobile-averages').textContent =
+      line
+        ?.filter(([, v]) => v !== '—')
+        .map(([label, v]) => v + ' ' + label)
+        .join(' · ') || '';
     if (!original.hasAttribute('src')) original.src = 'assets/anthony-edwards.png';
     if (!original.parentElement.querySelector('.dribble'))
       watchPortrait(original.parentElement, original);

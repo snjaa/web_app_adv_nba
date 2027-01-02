@@ -1,3 +1,4 @@
+import { sheetHistory, swipeDown } from '../../js/components/MobileNavigation.js';
 import { createPredictions } from './predictions.js';
 import { playerDirectory } from './directory.js';
 import { draftTable, clubLabel } from './draft-table.js';
@@ -215,6 +216,20 @@ import { accountStore } from '../../js/core/account.js';
     }
     return wrap;
   }
+  // Leave the initials visible while lazy-loaded photos are pending.
+  function showWhenReady(img) {
+    if (!img) return;
+    const ready = () => img.classList.add('card-loaded');
+    if (img.complete && img.naturalWidth) ready();
+    else img.addEventListener('load', ready, { once: true });
+  }
+  function cardColors(node, alias) {
+    const brand = brands.get(alias);
+    if (!brand) return;
+    node.style.setProperty('--club-a', brand.primary);
+    node.style.setProperty('--club-b', brand.secondary);
+    node.style.setProperty('--club-mark', 'url("' + brand.logo + '")');
+  }
   function playerCard(p) {
     const clubs = [...(p.records?.keys() || [])]
       .map((id) => team(id))
@@ -230,6 +245,8 @@ import { accountStore } from '../../js/core/account.js';
       onOpen: showProfile,
     });
     const wrap = E('div', 'fy-directory');
+    showWhenReady(card.querySelector('.api-face img'));
+    cardColors(wrap, team(p.team)?.alias);
     wrap.append(card);
     if (window.CourtPersonal) wrap.append(CourtPersonal.followButton(p, 'players'));
     return wrap;
@@ -242,8 +259,10 @@ import { accountStore } from '../../js/core/account.js';
     finishDetail,
     parentTeam,
     detailRequest;
-  function returnToTeam() {
-    if (!parentTeam) return closeDetail();
+  const details = sheetHistory(() => returnToTeam(true));
+  function returnToTeam(fromHistory = false) {
+    if (!parentTeam) return closeDetail(fromHistory);
+    if (fromHistory !== true) details.leave(false);
     profileToken++;
     finishDetail?.();
     detailRequest?.abort();
@@ -262,8 +281,9 @@ import { accountStore } from '../../js/core/account.js';
     restore();
     requestAnimationFrame(restore);
   }
-  function closeDetail() {
-    if (!detailDialog.open) return;
+  function closeDetail(fromHistory = false) {
+    if (!detailDialog.open || detailDialog.classList.contains('is-closing')) return;
+    if (fromHistory !== true) details.leave();
     detailRequest?.abort();
     parentTeam?.request.abort();
     parentTeam = null;
@@ -322,6 +342,7 @@ import { accountStore } from '../../js/core/account.js';
     clearTimeout(closeTimer);
     detailDialog.classList.remove('is-closing');
     detailDialog.classList.toggle('dv', !!mode);
+    if (!detailDialog.open || source) details.push();
     if (!detailDialog.open) detailOrigin = document.activeElement;
     const head = E('header', 'api-detail-header'),
       heading = E('h2', '', title);
@@ -343,6 +364,7 @@ import { accountStore } from '../../js/core/account.js';
     head.append(heading);
     if (mode) head.append(E('small', 'dv-caption', label()));
     head.append(close);
+    swipeDown(head, () => returnToTeam());
     const area = E('div', 'api-detail-body');
     area.id = id;
     detailDialog.replaceChildren(head, area);
@@ -658,6 +680,17 @@ import { accountStore } from '../../js/core/account.js';
         'Team Analytics',
         'Team season averages, current rosters and recorded recent results.'
       );
+      const jump = button(
+        'Compare teams',
+        () => {
+          comparisonHost.scrollIntoView({ block: 'start' });
+          comparisonHost.tabIndex = -1;
+          comparisonHost.focus({ preventScroll: true });
+        },
+        'mobile-compare'
+      );
+      jump.append(icon('down'));
+      root.querySelector('.sectionhead').append(jump);
       root.prepend(comparisonHost);
     }
     drawTeamComparison();
@@ -666,7 +699,9 @@ import { accountStore } from '../../js/core/account.js';
       rows = standingTeams();
     for (const t of teamList) {
       const box = card(name(t));
-      box.prepend(media.avatar(t, 'team', true));
+      const badge = media.avatar(t, 'team', true);
+      showWhenReady(badge.querySelector('img'));
+      box.prepend(badge);
       const r = rows.find((s) => s.id === t.id),
         d = teamData.get(t.id);
       note(box, `${t.alias} · ${r ? `${r.wins} wins · ${r.losses} losses` : 'No record'}`);
@@ -676,6 +711,25 @@ import { accountStore } from '../../js/core/account.js';
       );
       box.classList.add('api-team-select');
       box.dataset.teamCard = t.alias;
+      cardColors(box, t.alias);
+      const summary = E('div', 'mobile-record');
+      const rank = r?.rank?.conference;
+      summary.append(
+        E(
+          'b',
+          '',
+          [
+            t.alias,
+            r && r.wins != null && r.losses != null ? r.wins + '–' + r.losses : 'No record',
+            rank ? '#' + rank + ' ' + (r.conference || '').split(' ')[0].replace(/ern$/i, '') : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        ),
+        E('span', '', N(d?.own_record?.average?.points) + ' PPG'),
+        E('span', '', N(d?.opponents?.average?.points) + ' OPP')
+      );
+      box.append(summary);
       box.tabIndex = 0;
       box.setAttribute('role', 'button');
       box.setAttribute('aria-label', 'View ' + name(t));
@@ -1561,6 +1615,11 @@ import { accountStore } from '../../js/core/account.js';
       if (!ready || !id || jobs.has('team:' + id)) return;
       await teamFeed(id);
       window.dispatchEvent(new Event('court-data'));
+    },
+    async scoreboard() {
+      const generation = version;
+      await meetingsFeed();
+      if (generation === version) window.dispatchEvent(new Event('court-data'));
     },
     followingFeed: api,
     retryFollowing() {

@@ -16,6 +16,22 @@ async function api(params, signal) {
 }
 function whenActive(id, load) {
   const root = document.getElementById(id);
+  // Remote portraits or logos may be missing. Keep the adjacent name and score aligned.
+  root.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target;
+      if (img instanceof HTMLImageElement) img.dataset.failed = '';
+    },
+    true
+  );
+  root.addEventListener(
+    'load',
+    (e) => {
+      if (e.target instanceof HTMLImageElement) delete e.target.dataset.failed;
+    },
+    true
+  );
   const init = () => {
     if (!root.classList.contains('active')) return;
     observer.disconnect();

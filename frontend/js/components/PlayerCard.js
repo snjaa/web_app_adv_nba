@@ -15,7 +15,14 @@ export function PlayerCard({ player, name, face, clubs = [], teamNames, format, 
       'div',
       { className: 'api-mini' },
       ...Object.entries({ points: 'Points', rebounds: 'Rebounds', assists: 'Assists' }).map(
-        ([key, label]) => h('span', { key }, `${format(player.average?.[key])} ${label}`)
+        ([key, label], i) =>
+          h(
+            'span',
+            { key },
+            format(player.average?.[key]),
+            h('span', { className: 'stat-title' }, ' ' + label),
+            h('small', { className: 'stat-code' }, ['PTS', 'REB', 'AST'][i])
+          )
       )
     )
   );

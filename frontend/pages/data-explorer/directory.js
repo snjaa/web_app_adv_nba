@@ -1,3 +1,5 @@
+import { sheet } from '../../js/components/MobileNavigation.js';
+import { icon } from '../../js/components/NavigationIcon.js';
 import { request } from '../../js/services/api.js';
 import { teamLogoUrl } from '../../js/core/theme.js';
 import { loader } from '../../js/components/LoadingIndicator.js';
@@ -119,6 +121,7 @@ export function playerDirectory({ root, filters, playerCard, season, stage, setC
     timer;
   function filter(key, value) {
     filters[key] = value;
+    filterCount();
     page = 1;
     hasNext = false;
     load(1, key === 'query' ? 270 : 0);
@@ -132,15 +135,56 @@ export function playerDirectory({ root, filters, playerCard, season, stage, setC
     ['F', 'Forward'],
     ['C', 'Center'],
   ];
-  position.set(
-    positions.map(([key, title]) => [
-      key,
-      title,
-      () => node('span', 'position-mark', key === 'all' ? '✦' : key),
-    ]),
-    filters.position
-  );
-  tools.append(field, team.wrapper, position.wrapper);
+  const positionOptions = positions.map(([key, title]) => [
+    key,
+    title,
+    () => node('span', 'position-mark', key === 'all' ? '✦' : key),
+  ]);
+  position.set(positionOptions, filters.position);
+  // Keep temporary sheet selections separate until Apply. Both layouts use
+  // the same directory query, pager, abort controller and list of clubs.
+  const launch = node('button', 'mobile-filters');
+  launch.type = 'button';
+  launch.setAttribute('aria-haspopup', 'dialog');
+  const count = node('span');
+  launch.append(icon('tune'), count);
+  function filterCount() {
+    const n = Number(filters.position !== 'all') + Number(filters.team !== 'all');
+    count.textContent = n ? 'Filters (' + n + ')' : 'Filters';
+  }
+  const picker = sheet('Player filters');
+  const select = (label, items) => {
+    const field = node('label', 'directory-field'),
+      input = node('select', 'formcontrol');
+    for (const [key, text] of items) input.add(new Option(text, key));
+    field.append(node('span', 'directory-label', label), input);
+    picker.dialog.append(field);
+    return input;
+  };
+  const clubSelect = select('Team', [['all', 'All teams']]);
+  const positionSelect = select('Position', positions);
+  const actions = node('div', 'filter-actions'),
+    reset = node('button', '', 'Reset'),
+    apply = node('button', '', 'Apply');
+  actions.append(reset, apply);
+  picker.dialog.append(actions);
+  launch.onclick = () => {
+    clubSelect.value = filters.team;
+    positionSelect.value = filters.position;
+    picker.open();
+  };
+  function commit(teamId, pos) {
+    picker.close();
+    if (teamId === filters.team && pos === filters.position) return;
+    filters.team = teamId;
+    if (clubs) fillTeams(clubs);
+    position.set(positionOptions, pos);
+    filter('position', pos);
+  }
+  reset.onclick = () => commit('all', 'all');
+  apply.onclick = () => commit(clubSelect.value, positionSelect.value);
+  tools.append(field, team.wrapper, position.wrapper, launch, picker.dialog);
+  filterCount();
   const grid = node('div', 'api-player-grid');
   const status = node('div', 'directory-message');
   status.setAttribute('role', 'status');
@@ -186,6 +230,9 @@ export function playerDirectory({ root, filters, playerCard, season, stage, setC
   function fillTeams(list) {
     clubs = list;
     setClubs(list);
+    clubSelect.length = 1;
+    for (const t of list)
+      clubSelect.add(new Option([t.market, t.name].filter(Boolean).join(' '), t.id));
     team.set(
       [
         ['all', 'All teams'],
@@ -264,6 +311,9 @@ export function playerDirectory({ root, filters, playerCard, season, stage, setC
     show() {
       if (!ready && !busy) load(page);
     },
-    cancel,
+    cancel() {
+      if (picker.dialog.open) picker.close(true);
+      cancel();
+    },
   };
 }
