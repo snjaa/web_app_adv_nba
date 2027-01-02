@@ -86,7 +86,8 @@ export function channel(io, id) {
               return c.send({ type: 'pong' });
             }
             await actor.command(c, m);
-            if (replyTo && m.action !== 'search') c.send({ type: 'ack', replyTo });
+            if (replyTo && !['search', 'history', 'replay'].includes(m.action))
+              c.send({ type: 'ack', replyTo });
           }).catch((e) => report(c, e, replyTo));
         },
         end() {

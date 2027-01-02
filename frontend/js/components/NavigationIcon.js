@@ -11,6 +11,7 @@ const shapes = {
   userMinus: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m1-7h6"/>',
   userCheck: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m0-7 2 2 5-5"/>',
   userX: '<circle cx="9" cy="8" r="4"/><path d="M2 21q0-6 7-6 4 0 6 3m2-10 5 5m0-5-5 5"/>',
+  play: '<path d="M6 4v16l13-8z" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
   trophy: '<path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5M12 15v6m-5 0h10"/>',

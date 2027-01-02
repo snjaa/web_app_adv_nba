@@ -215,21 +215,41 @@ export class Hub {
     } else if (action === 'unqueue') this.queue.delete(id);
     else if (['board', 'history'].includes(action)) {
       check(Number.isInteger(m.page) && m.page >= 0 && m.page < 10000);
+      if (action === 'history' && m.reply)
+        return c.send({ type: 'history', replyTo: m.seq, ...(await db.historyPage(id, to, m)) });
       const result =
         action === 'board' ? await db.board(id, m.scope, m.page) : await db.history(id, to, m.page);
       return c.send({ type: 'list', ...result });
     } else if (action === 'replay') {
       const row = await db.match(m.id);
-      check(row?.replay && (await db.visible(row, id)), 'Replay unavailable.');
+      check(
+        row?.replay &&
+          row.phase === 'finished' &&
+          row.finished != null &&
+          (await db.visible(row, id)),
+        'Replay unavailable.'
+      );
       const archive = await this.io.read(row.replay);
-      check(archive, 'Replay unavailable.');
+      check(
+        archive?.id === row.id &&
+          archive.phase === 'finished' &&
+          archive.frames?.length &&
+          archive.teams?.[0]?.user?.id === row.a &&
+          archive.teams?.[1]?.user?.id === row.b,
+        'Replay unavailable.'
+      );
       archive.teams.forEach((team, i) =>
         Object.assign(team.user, {
           username: i ? row.second_name : row.first_name,
           avatar: i ? row.second_avatar : row.first_avatar,
         })
       );
-      return c.send({ type: 'replay', room: archive, side: [row.a, row.b].indexOf(id) });
+      return c.send({
+        type: 'replay',
+        replyTo: m.reply ? m.seq : undefined,
+        room: archive,
+        side: [row.a, row.b].indexOf(id),
+      });
     } else if (action === 'watching') {
       if (m.id) {
         const r = await db.match(m.id);

@@ -33,8 +33,11 @@ const columns =
 const people = ' FROM users u LEFT JOIN arena_profiles p ON u.id=p.id ';
 const allowed =
   ' NOT EXISTS (SELECT 1 FROM arena_blocks WHERE (owner=?1 AND target=u.id) OR (owner=u.id AND target=?1)) ';
-export const matchSQL =
-  'SELECT m.*,u.username_key first_name,v.username_key second_name,pa.avatar_path first_avatar,pb.avatar_path second_avatar FROM arena_matches m JOIN users u ON m.a=u.id JOIN users v ON m.b=v.id LEFT JOIN arena_profiles pa ON pa.id=m.a LEFT JOIN arena_profiles pb ON pb.id=m.b ';
+const matchFields =
+  'm.*,u.username_key first_name,v.username_key second_name,pa.avatar_path first_avatar,pb.avatar_path second_avatar';
+const matchTables =
+  ' FROM arena_matches m JOIN users u ON m.a=u.id JOIN users v ON m.b=v.id LEFT JOIN arena_profiles pa ON pa.id=m.a LEFT JOIN arena_profiles pb ON pb.id=m.b ';
+export const matchSQL = 'SELECT ' + matchFields + matchTables;
 export class Store {
   constructor(db) {
     this.db = db;
@@ -274,6 +277,79 @@ export class Store {
       rows: items.map((m) => this.summary(m, this.permitted(m, id, permitted, blocked))),
       more: rows.length > n,
       page,
+    };
+  }
+  async historyPage(id, to, { page, filter = 'all', query = '' }) {
+    check(
+      ['all', 'wins', 'losses'].includes(filter) && typeof query === 'string' && query.length <= 80
+    );
+    if (id !== to) check(!['hidden', 'blocked'].includes(await this.relation(id, to)));
+    const size = 20;
+    // Rank visible finals first. Keep the latest outside the search, counts and
+    // page window. Only expand the selected games into profiles and box scores.
+    const games = await this.all(
+      `WITH finals AS (
+        SELECT m.id, w.coach winner, w.coach=?2 won, u.username_key opponent,
+               row_number() OVER (ORDER BY m.finished DESC, m.id DESC) position
+        FROM arena_matches m
+        JOIN users u ON u.id=CASE WHEN m.a=?2 THEN m.b ELSE m.a END
+        JOIN arena_results w ON w.match_id=m.id AND w.won=1 AND w.coach IN (m.a,m.b)
+        WHERE (m.a=?2 OR m.b=?2) AND m.phase='finished' AND m.finished IS NOT NULL
+          AND json_array_length(m.score)=2 AND json_type(m.score,'$[0]')='integer'
+          AND json_type(m.score,'$[1]')='integer' AND ${allowed}
+      ), filtered AS (
+        SELECT * FROM finals WHERE position>1 AND (?3='all' OR won=(?3='wins'))
+          AND instr(lower(opponent),?4)>0
+      ), totals AS (
+        SELECT count(*) games, coalesce(sum(won),0) wins,
+          (SELECT count(*) FROM filtered) matches FROM finals WHERE position>1
+      ), selected AS (
+        SELECT * FROM finals WHERE position=1
+        UNION ALL SELECT * FROM (
+          SELECT * FROM filtered ORDER BY position LIMIT ?5
+          OFFSET (SELECT min(?6, max(0,(matches-1)/?5))*?5 FROM totals)
+        )
+      )
+      SELECT ${matchFields}, s.winner, totals.*, r.box, r.awards ${matchTables}
+      JOIN selected s ON s.id=m.id JOIN arena_results r ON r.match_id=m.id AND r.coach=s.winner
+      CROSS JOIN totals ORDER BY s.position`,
+      id,
+      to,
+      filter,
+      query.trim().toLowerCase(),
+      size,
+      page
+    );
+    const friends = new Set(
+      id === to
+        ? []
+        : (await this.contacts(id)).filter((u) => u.relation === 'friend').map((u) => u.id)
+    );
+    const { games: all = 0, wins = 0, matches = 0 } = games[0] || {};
+    const pages = Math.ceil(matches / size);
+    const [latest, ...rows] = games.map((row) => {
+      const { minutes, overtime } = JSON.parse(row.settings);
+      // Five players accrue a second each per game second, including in old
+      // archives. Recover the exact OT count without downloading R2 replays.
+      const seconds = JSON.parse(row.box).reduce((sum, player) => sum + player.sec, 0) / 5;
+      const periods = (seconds / 60 - 4 * minutes) / overtime;
+      return {
+        ...this.summary(row, this.permitted(row, id, friends, new Set())),
+        ids: [row.a, row.b],
+        winnerId: row.winner,
+        phase: row.phase,
+        overtime:
+          Number.isInteger(periods) && periods > 0
+            ? periods
+            : Number(JSON.parse(row.awards).includes('Overtime win')),
+      };
+    });
+    return {
+      latest,
+      rows,
+      counts: { all, wins, losses: all - wins },
+      page: Math.min(page, Math.max(0, pages - 1)),
+      pages,
     };
   }
   async board(id, scope, page = 0, n = 20) {

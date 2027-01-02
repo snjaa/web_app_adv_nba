@@ -21,6 +21,7 @@ const groups = [
   ['.theme-options, .iq-modes', 'Appearance'],
   ['.ui-tabs', 'Options'],
   ['.a-sections', 'Arena navigation', '.a-wrap', '.a-page'],
+  ['.mh-tabs', 'Match results'],
   ['.a-presets', 'Lineup preset', '.a-stack', '.a-half'],
   ['.a-options', 'Arena options', '.a-section', ':scope > :not(h2,h3,.a-options)'],
   ['.a-cameras', 'Camera', '.a-stage', 'canvas'],

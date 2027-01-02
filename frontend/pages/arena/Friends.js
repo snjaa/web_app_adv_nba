@@ -210,46 +210,38 @@ export function Profile({ c }) {
   );
 }
 export function Listing({ c }) {
-  const board = c.tab === 'Leaderboard',
-    page = c.list.page || 0,
-    load = (page) => (board ? c.board(c.scope, page) : c.history(c.owner, page));
+  const page = c.list.page || 0;
   return div(
     'a-section',
     title(c.tab),
-    board &&
+    div(
+      'a-tabs a-options',
+      ['Global', 'Friends', 'Weekly', 'Season'].map((x) =>
+        btn(x, () => c.board(x), x === c.scope ? 'chosen' : '')
+      )
+    ),
+    muted(
+      'Your global position · #' + c.home.place + ' · Period boards sort by net rating change.'
+    ),
+    c.list.rows.map((u, i) =>
       div(
-        'a-tabs a-options',
-        ['Global', 'Friends', 'Weekly', 'Season'].map((x) =>
-          btn(x, () => c.board(x), x === c.scope ? 'chosen' : '')
-        )
-      ),
-    board &&
-      muted(
-        'Your global position · #' + c.home.place + ' · Period boards sort by net rating change.'
-      ),
-    board
-      ? c.list.rows.map((u, i) =>
-          div(
-            'a-line ' + (u.id === c.home.me.id ? 'mine' : ''),
-            text('strong', '#' + (page * 20 + i + 1), page === 0 && i < 3 ? 'podium' : ''),
-            initials(u),
-            div(
-              'a-grow',
-              btn(u.username, () => c.profile(u.id), 'link'),
-              muted(
-                teamLabel(u) + ' · ' + record(u) + ' · ' + win(u) + ' · ' + u.streak + ' streak'
-              )
-            ),
-            badge(u.rating),
-            u.delta != null && tag((u.delta > 0 ? '+' : '') + u.delta)
-          )
-        )
-      : historyList(c.list.rows, c),
+        'a-line ' + (u.id === c.home.me.id ? 'mine' : ''),
+        text('strong', '#' + (page * 20 + i + 1), page === 0 && i < 3 ? 'podium' : ''),
+        initials(u),
+        div(
+          'a-grow',
+          btn(u.username, () => c.profile(u.id), 'link'),
+          muted(teamLabel(u) + ' · ' + record(u) + ' · ' + win(u) + ' · ' + u.streak + ' streak')
+        ),
+        badge(u.rating),
+        u.delta != null && tag((u.delta > 0 ? '+' : '') + u.delta)
+      )
+    ),
     div(
       'a-line',
-      btn('Previous', () => load(page - 1), '', !page),
+      btn('Previous', () => c.board(c.scope, page - 1), '', !page),
       muted('Page ' + (page + 1)),
-      btn('Next', () => load(page + 1), '', !c.list.more)
+      btn('Next', () => c.board(c.scope, page + 1), '', !c.list.more)
     )
   );
 }

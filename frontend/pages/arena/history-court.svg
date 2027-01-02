@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 225" fill="none" stroke="white" stroke-width="1.6">
+  <g transform="translate(500 115) rotate(-19)">
+    <path d="M0-360V360M-205 160h-260v-320h260v320M465 160H205v-320h260ZM-465-260H465V260H-465Z"/>
+    <circle r="104"/><circle r="130"/><circle cx="-410" r="235"/><circle cx="410" r="235"/>
+    <circle cx="-205" r="86"/><circle cx="205" r="86"/>
+  </g>
+</svg>

@@ -18,6 +18,7 @@ import {
   win,
 } from './ui.js';
 import { Friends, Play, Listing, Profile, friend, challenges, historyList } from './Friends.js';
+import { MatchHistory } from './MatchHistory.js';
 import { Lobby, Draft, MyTeam } from './Draft.js';
 import { connect } from './MultiplayerClient.js';
 const tabs = [
@@ -165,7 +166,7 @@ function Page({ c }) {
       Friends,
       'My Team': MyTeam,
       Leaderboard: Listing,
-      'Match History': Listing,
+      'Match History': MatchHistory,
       Profile,
     }[tab];
     return h(Component, { key: tab, c });
@@ -270,20 +271,43 @@ export function mount(container) {
       c.go('Leaderboard', true);
       c.send('board', { scope, page });
     },
-    history(to = c.home.me.id, page = 0) {
-      c.owner = to;
+    history(to = c.home.me.id) {
+      if (!c.fromHistory || !c.replaying)
+        c.historyView = { to, filter: 'all', query: '', page: 0, unavailable: new Set() };
       c.go('Match History', true);
-      c.send('history', { to, page });
     },
     challenge(to) {
       c.to = to;
       c.go('Play');
     },
-    replay(id) {
-      c.go('Room');
-      c.replaying = true;
-      c.replayId = id;
-      c.send('replay', { id });
+    async replay(id) {
+      if (c.pendingReplay) return;
+      const request = new AbortController();
+      c.pendingReplay = request;
+      c.loadingReplay = id;
+      draw();
+      try {
+        const m = await c.request('replay', { id }, request.signal);
+        if (request.signal.aborted) return;
+        if (m.room?.id !== id) throw Error('Replay unavailable.');
+        const fromHistory = c.tab === 'Match History';
+        c.go('Room');
+        c.fromHistory = fromHistory;
+        c.replaying = true;
+        c.room = m.room;
+        c.side = m.side;
+      } catch (error) {
+        if (request.signal.aborted) return;
+        if (c.tab === 'Match History' && error.message === 'Replay unavailable.')
+          c.historyView.unavailable.add(id);
+        c.error(error.message);
+      } finally {
+        if (c.pendingReplay === request) {
+          c.pendingReplay = null;
+          c.loadingReplay = null;
+        }
+        draw();
+      }
     },
     go(tab, listing = false) {
       if (tab === 'Leaderboard' && !listing) return c.board('Global');
@@ -293,6 +317,10 @@ export function mount(container) {
       match = null;
       channel = null;
       recovering = false;
+      c.pendingReplay?.abort();
+      c.pendingReplay = null;
+      c.loadingReplay = null;
+      c.fromHistory = false;
       c.replaying = false;
       c.room = null;
       c.tab = tab;
@@ -364,7 +392,6 @@ export function mount(container) {
         if (m.profileChange) {
           c.identityVersion = (c.identityVersion || 0) + 1;
           if (c.tab === 'Leaderboard') c.send('board', { scope: c.scope, page: c.list.page || 0 });
-          if (c.tab === 'Match History') c.send('history', { to: c.owner, page: c.list.page || 0 });
           if (c.tab === 'Profile' && c.detail) c.send('profile', { to: c.detail.user.id });
         }
         if (resumeQueue) {
@@ -393,12 +420,6 @@ export function mount(container) {
         break;
       case 'pool':
         c.pool = m.players;
-        break;
-      case 'replay':
-        if (!c.replaying || m.room.id !== c.replayId) return;
-        c.replaying = true;
-        c.room = m.room;
-        c.side = m.side;
         break;
       case 'state':
         if (m.room.id !== channel) return;
@@ -454,6 +475,7 @@ export function mount(container) {
   }, 500);
   return () => {
     alive = false;
+    c.pendingReplay?.abort();
     container.removeEventListener('click', cue);
     sound.close();
     clearTimeout(delay);

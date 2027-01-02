@@ -189,6 +189,7 @@ function Coach({ v }) {
   );
 }
 function Game({ c, r, resume }) {
+  const back = () => c.go(c.fromHistory ? 'Match History' : 'Arena Home');
   const replay = c.replaying,
     finished = r.phase === 'finished';
   const [panel, show] = useState(''),
@@ -249,7 +250,7 @@ function Game({ c, r, resume }) {
     resume: resume.current,
   };
   useEffect(() => {
-    const studio = mount(host.current, game, true, () => c.go('Arena Home'), source);
+    const studio = mount(host.current, game, true, back, source);
     viewer.current = { studio, game, source };
     return () => studio.destroy();
   }, [r.id, replay]);
@@ -288,7 +289,7 @@ function Game({ c, r, resume }) {
         () => toggle('Sound'),
         panel === 'Sound' ? 'chosen' : ''
       ),
-      btn('Back to Arena', () => c.go('Arena Home'))
+      btn(c.fromHistory ? 'Back to Match History' : 'Back to Arena', back)
     ),
     div('a-broadcast', h('div', { ref: host, className: 'rs-studio' })),
     !finished &&
